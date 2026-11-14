@@ -61,9 +61,8 @@
       (lem/vector$a/defuns::name)))
 
   (defthm name-tp
-    (and (symbolp (name))
-         (not (equal (name) nil))
-         (not (equal (name) t)))
+    (and (atom (name))
+         (not (equal (name) nil)))
     :rule-classes :type-prescription)
 
   (local
@@ -147,15 +146,17 @@
                       :verify-guards nil))
       (lem/vector$a/defuns::fixer vector)))
 
+  (local
+    (in-theory
+      (e/d (lem/vector$a/defuns::fixer)
+           ((:e lem/vector$a/defuns::creator)))))
+
   (defthm fixer-def
     (equal (fixer vector)
            (if (recognizer vector)
                vector
                (creator)))
-    :rule-classes :definition
-    :hints
-    (("Goal"
-      :in-theory (enable lem/vector$a/defuns::fixer))))
+    :rule-classes :definition)
 
   (local
     (defun length (vector)
@@ -219,8 +220,7 @@
   (defthm recognizer-of-resizer
     (recognizer (resizer length vector))
     :rule-classes
-    ((:forward-chaining :trigger-terms
-                        ((resizer length vector)))))
+    ((:forward-chaining :trigger-terms ((resizer length vector)))))
 
   (defthm element-recognizer-of-accessor
     (element-recognizer (accessor index vector))
@@ -643,7 +643,8 @@
                (resizer length vector))))
 
 (defthm updater-of-resizer
-  (implies (element-equiv element (accessor index vector))
+  (implies (or (<= (nfix length) (nfix index))
+               (element-equiv element (accessor index vector)))
            (equal (updater index element (resizer length vector))
                   (resizer length vector))))
 
@@ -673,7 +674,7 @@
                   (updater index1 element vector))))
 
 (local
-  (defthm updater-of-updater-diff-lemam
+  (defthm updater-of-updater-diff-lemma
     (implies (not (nat-equiv index1 index2))
              (equiv-rec bound
                         (updater index1 element1

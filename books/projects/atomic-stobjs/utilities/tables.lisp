@@ -63,6 +63,7 @@
     resizer
     accessor
     updater)
+; TODO: Can I drop `CONTENTS' and `CONTENTS-RECOGNIZER'?
    (contents . contents-recognizer)
    (element-type initial-element . default-length)
    (resizable . memoizable)

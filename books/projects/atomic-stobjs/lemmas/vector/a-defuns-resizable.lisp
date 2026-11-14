@@ -45,9 +45,8 @@
       :||))
 
   (defthm name-tp
-    (and (symbolp (name))
-         (not (equal (name) nil))
-         (not (equal (name) t)))
+    (and (atom (name))
+         (not (equal (name) nil)))
     :rule-classes :type-prescription)
 
   (local
@@ -99,14 +98,19 @@
                     element))))
 
 
-;;;; Shared Definitions
-(defun recognizer (vector)
+;;;; Definitions
+(defun recognizer-rec (vector)
   (declare (xargs :guard t
                   :type-prescription :none))
   (if (consp vector)
       (and (element-recognizer (car vector))
-           (recognizer (cdr vector)))
+           (recognizer-rec (cdr vector)))
       (equal vector (name))))
+
+(defun recognizer (vector)
+  (declare (xargs :guard t
+                  :type-prescription :none))
+  (recognizer-rec vector))
 
 (defun creator-rec (length)
   (declare (xargs :guard (natp length)
@@ -178,7 +182,7 @@
   (if (consp vector)
       (if (zp index)
           (cons element
-                (fixer (cdr vector)))
+                (cdr vector))
           (cons (car vector)
                 (updater-rec (1- index)
                              element
@@ -196,8 +200,12 @@
 
 ;;;; Return Types
 (local
+  (in-theory
+    (disable (:e creator-rec))))
+
+(local
   (defthm recognizer-of-creator-rec
-    (recognizer (creator-rec length))
+    (recognizer-rec (creator-rec length))
     :rule-classes
     ((:forward-chaining :trigger-terms ((creator-rec length))))))
 
@@ -212,23 +220,18 @@
 
 (local
   (defthm recognizer-of-resizer-rec
-    (implies (recognizer vector)
-             (recognizer (resizer-rec length vector)))))
+    (implies (recognizer-rec vector)
+             (recognizer-rec (resizer-rec length vector)))))
 
 (defthm recognizer-of-resizer
   (recognizer (resizer length vector))
   :rule-classes
-  ((:forward-chaining :trigger-terms
-                      ((resizer length vector)))))
+  ((:forward-chaining :trigger-terms ((resizer length vector)))))
 
 (local
   (defthm element-recognizer-of-accessor-rec
-    (implies (recognizer vector)
+    (implies (recognizer-rec vector)
              (element-recognizer (accessor-rec index vector)))))
-
-(local
-  (in-theory
-    (disable (:e creator-rec))))
 
 (local
   (defthm car-of-creator-rec
@@ -258,8 +261,8 @@
 (local
   (defthm recognizer-of-updater-rec
     (implies (and (element-recognizer element)
-                  (recognizer vector))
-             (recognizer (updater-rec index element vector)))))
+                  (recognizer-rec vector))
+             (recognizer-rec (updater-rec index element vector)))))
 
 (defthm recognizer-of-updater
   (recognizer (updater index element vector))
@@ -351,7 +354,7 @@
 
 (local
   (defthm len-of-updater-rec
-    (implies (recognizer vector)
+    (implies (recognizer-rec vector)
              (equal (len (updater-rec index element vector))
                     (len vector)))
     :hints
@@ -385,7 +388,7 @@
 (local
   (defthm car-of-resizer-rec
     (implies (and (posp length)
-                  (recognizer vector))
+                  (recognizer-rec vector))
              (equal (car (resizer-rec length vector))
                     (if (consp vector)
                         (car vector)
@@ -408,7 +411,7 @@
   (defthm accessor-rec-of-resizer-rec
     (implies (and (natp index)
                   (natp length)
-                  (recognizer vector))
+                  (recognizer-rec vector))
              (equal (accessor-rec index (resizer-rec length vector))
                     (if (< index length)
                         (accessor-rec index vector)
@@ -436,7 +439,7 @@
                   (natp index2)
                   (< index2 (length vector))
                   (element-recognizer element)
-                  (recognizer vector))
+                  (recognizer-rec vector))
              (equal (accessor-rec index1 (updater-rec index2 element vector))
                     (if (equal index1 index2)
                         element
@@ -520,34 +523,9 @@
 
 
 ;;;; Constraints
-(defconst *interface* '(name
-                        default-length
-                        initial-element
-                        element-recognizer
-                        element-fixer
-                        recognizer
-                        creator-rec
-                        creator
-                        fixer
-                        length
-                        resizer-rec
-                        resizer
-                        accessor-rec
-                        accessor
-                        updater-rec
-                        updater
-                        equiv-rec))
-
-(encapsulate ()
-  (local
-    (include-book "../../utilities/top"))
-
-  (make-event
-    `(defconst *defun-constraints*
-       ',(collect-constraint-info *interface* (w state)))))
-
 (in-theory
-  (disable recognizer
+  (disable recognizer-rec
+           recognizer
            creator-rec
            creator
            fixer
@@ -560,14 +538,13 @@
            updater
            equiv-rec))
 
-
-;;;; Constraints
 (defconst *exports* '(name
                       default-length
                       initial-element
                       element-recognizer
                       element-fixer
 
+                      recognizer-rec
                       recognizer
                       creator-rec
                       creator

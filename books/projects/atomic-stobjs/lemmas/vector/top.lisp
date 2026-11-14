@@ -36,5 +36,7 @@
 (include-book "c-resizable")
 (include-book "c-fixed-length")
 (include-book "a-defuns-resizable")
+(include-book "a-defuns-fixed-length")
 (include-book "a-theory-resizable")
+(include-book "a-theory-fixed-length")
 |#
