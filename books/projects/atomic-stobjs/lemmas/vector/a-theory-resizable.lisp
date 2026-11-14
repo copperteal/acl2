@@ -401,7 +401,7 @@
   (implies (equiv-rec b x y)
            (equiv-rec b y x))
   :rule-classes
-  ((:rewrite :loop-stopper ((x y equiv-rec)))))
+  ((:rewrite :loop-stopper ((x y)))))
 
 (defthm equiv-rec-transitive
   (implies (and (equiv-rec b x y)
@@ -686,7 +686,7 @@
            (equal (updater index1 element1 (updater index2 element2 vector))
                   (updater index2 element2 (updater index1 element1 vector))))
   :rule-classes
-  ((:rewrite :loop-stopper ((index1 index2 updater)))))
+  ((:rewrite :loop-stopper ((index1 index2)))))
 
 
 ;;;; Constraints

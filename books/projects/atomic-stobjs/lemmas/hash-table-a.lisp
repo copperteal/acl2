@@ -1034,7 +1034,7 @@
            (equal (updater/unique %key %val (updater/unique key val hash-table))
                   (updater/unique key val (updater/unique %key %val hash-table))))
   :rule-classes
-  ((:rewrite :loop-stopper ((%key key updater/unique)))))
+  ((:rewrite :loop-stopper ((%key key)))))
 
 (defthm updater/unique-of-updater/unique
   (equal (updater/unique %key %val (updater/unique key val hash-table))
@@ -1042,7 +1042,7 @@
              (updater/unique %key %val hash-table)
              (updater/unique key val (updater/unique %key %val hash-table))))
   :rule-classes
-  ((:rewrite :loop-stopper ((%key key updater/unique))))
+  ((:rewrite :loop-stopper ((%key key))))
   :hints
   (("Goal"
     :cases ((key-equiv %key key)))
@@ -1355,7 +1355,7 @@
              (equal (omap::delete %key (omap::delete key map))
                     (omap::delete key (omap::delete %key map))))
     :rule-classes
-    ((:rewrite :loop-stopper ((%key key omap::delete))))
+    ((:rewrite :loop-stopper ((%key key))))
     :hints
     (("Goal"
       :induct (omap::size map)
@@ -1375,7 +1375,7 @@
                (omap::delete %key map)
                (omap::delete key (omap::delete %key map))))
     :rule-classes
-    ((:rewrite :loop-stopper ((%key key omap::delete))))))
+    ((:rewrite :loop-stopper ((%key key))))))
 
 (defthm remover/unique-of-remover/unique-same
   (implies (key-equiv %key key)
@@ -1387,7 +1387,7 @@
            (equal (remover/unique %key (remover/unique key hash-table))
                   (remover/unique key (remover/unique %key hash-table))))
   :rule-classes
-  ((:rewrite :loop-stopper ((%key key remover/unique)))))
+  ((:rewrite :loop-stopper ((%key key)))))
 
 (defthm remover/unique-of-remover/unique
   (equal (remover/unique %key (remover/unique key hash-table))
@@ -1395,7 +1395,7 @@
              (remover/unique %key hash-table)
              (remover/unique key (remover/unique %key hash-table))))
   :rule-classes
-  ((:rewrite :loop-stopper ((%key key remover/unique))))
+  ((:rewrite :loop-stopper ((%key key))))
   :hints
   (("Goal"
     :cases ((key-equiv %key key)))
@@ -2214,7 +2214,7 @@
            (equal (updater/copyable %key %val (updater/copyable key val hash-table))
                   (updater/copyable key val (updater/copyable %key %val hash-table))))
   :rule-classes
-  ((:rewrite :loop-stopper ((%key key updater/copyable)))))
+  ((:rewrite :loop-stopper ((%key key)))))
 
 (defthm updater/copyable-of-updater/copyable
   (equal (updater/copyable %key %val (updater/copyable key val hash-table))
@@ -2222,7 +2222,7 @@
              (updater/copyable %key %val hash-table)
              (updater/copyable key val (updater/copyable %key %val hash-table))))
   :rule-classes
-  ((:rewrite :loop-stopper ((%key key updater/copyable))))
+  ((:rewrite :loop-stopper ((%key key))))
   :hints
   (("Goal"
     :cases ((key-equiv %key key)))
@@ -2428,7 +2428,7 @@
            (equal (remover/copyable %key (remover/copyable key hash-table))
                   (remover/copyable key (remover/copyable %key hash-table))))
   :rule-classes
-  ((:rewrite :loop-stopper ((%key key remover/copyable)))))
+  ((:rewrite :loop-stopper ((%key key)))))
 
 (defthm remover/copyable-of-remover/copyable
   (equal (remover/copyable %key (remover/copyable key hash-table))
@@ -2436,7 +2436,7 @@
              (remover/copyable %key hash-table)
              (remover/copyable key (remover/copyable %key hash-table))))
   :rule-classes
-  ((:rewrite :loop-stopper ((%key key remover/copyable))))
+  ((:rewrite :loop-stopper ((%key key))))
   :hints
   (("Goal"
     :cases ((key-equiv %key key)))

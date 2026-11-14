@@ -755,7 +755,7 @@
            (equal (updater/resizable %index %value (updater/resizable index value vector))
                   (updater/resizable index value (updater/resizable %index %value vector))))
   :rule-classes
-  ((:rewrite :loop-stopper ((%index index updater/resizable))))
+  ((:rewrite :loop-stopper ((%index index))))
   :hints
   (("Goal"
     :in-theory (disable update-nth
@@ -767,7 +767,7 @@
              (updater/resizable %index %value vector)
              (updater/resizable index value (updater/resizable %index %value vector))))
   :rule-classes
-  ((:rewrite :loop-stopper ((%index index updater/resizable))))
+  ((:rewrite :loop-stopper ((%index index))))
   :hints
   (("Goal"
     :in-theory (disable updater/resizable))))
@@ -1129,7 +1129,7 @@
            (equal (updater/fixed %index %value (updater/fixed index value vector))
                   (updater/fixed index value (updater/fixed %index %value vector))))
   :rule-classes
-  ((:rewrite :loop-stopper ((%index index updater/fixed))))
+  ((:rewrite :loop-stopper ((%index index))))
   :hints
   (("Goal"
     :in-theory (disable update-nth
@@ -1141,7 +1141,7 @@
              (updater/fixed %index %value vector)
              (updater/fixed index value (updater/fixed %index %value vector))))
   :rule-classes
-  ((:rewrite :loop-stopper ((%index index updater/fixed))))
+  ((:rewrite :loop-stopper ((%index index))))
   :hints
   (("Goal"
     :in-theory (disable updater/fixed))))

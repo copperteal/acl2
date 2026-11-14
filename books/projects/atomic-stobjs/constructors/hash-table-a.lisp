@@ -2260,7 +2260,7 @@
                                (,updater ,%key ,%val ,hash-table)
                                (,updater ,key ,val (,updater ,%key ,%val ,hash-table))))
                     :rule-classes
-                    ((:rewrite :loop-stopper ((,%key ,key ,updater))))
+                    ((:rewrite :loop-stopper ((,%key ,key))))
                     :hints
                     (("Goal"
                       :by (:functional-instance
@@ -2286,7 +2286,7 @@
                              (equal (,updater ,%key ,%val (,updater ,key ,val ,hash-table))
                                     (,updater ,key ,val (,updater ,%key ,%val ,hash-table))))
                     :rule-classes
-                    ((:rewrite :loop-stopper ((,%key ,key ,updater))))
+                    ((:rewrite :loop-stopper ((,%key ,key))))
                     :hints
                     (("Goal"
                       :by (:functional-instance
@@ -2659,7 +2659,7 @@
                                (,remover ,%key ,hash-table)
                                (,remover ,key (,remover ,%key ,hash-table))))
                     :rule-classes
-                    ((:rewrite :loop-stopper ((,%key ,key ,remover))))
+                    ((:rewrite :loop-stopper ((,%key ,key))))
                     :hints
                     (("Goal"
                       :by (:functional-instance
@@ -2685,7 +2685,7 @@
                              (equal (,remover ,%key (,remover ,key ,hash-table))
                                     (,remover ,key (,remover ,%key ,hash-table))))
                     :rule-classes
-                    ((:rewrite :loop-stopper ((,%key ,key ,remover))))
+                    ((:rewrite :loop-stopper ((,%key ,key))))
                     :hints
                     (("Goal"
                       :by (:functional-instance
