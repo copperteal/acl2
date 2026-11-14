@@ -53,7 +53,8 @@
 
 ;;;; `MAKE-VECTOR-B*-EVENTS'
 (defun make-vector-b*-events (vector pkg-witness state)
-  (declare (xargs :stobjs state
+  (declare (xargs :mode :program
+                  :stobjs state
                   :guard (and (symbolp vector)
                               ;; (pkg-witness-p pkg-witness)
                               )
@@ -155,7 +156,8 @@
 
 ;;;; `MAKE-HASH-TABLE-B*-EVENTS'
 (defun make-hash-table-b*-events (hash-table pkg-witness state)
-  (declare (xargs :stobjs state
+  (declare (xargs :mode :program
+                  :stobjs state
                   :guard (and (symbolp hash-table)
                               ;; (pkg-witness-p pkg-witness)
                               )
@@ -257,7 +259,8 @@
 
 ;;;; `MAKE-FRAME-B*-EVENTS'
 (defun make-frame-b*-events (frame pkg-witness state)
-  (declare (xargs :stobjs state
+  (declare (xargs :mode :program
+                  :stobjs state
                   :guard (and (symbolp frame)
                               ;; (pkg-witness-p pkg-witness)
                               )

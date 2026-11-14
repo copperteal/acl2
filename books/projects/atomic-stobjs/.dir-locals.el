@@ -56,6 +56,7 @@
                (eval . (put 'def-b*-binder 'common-lisp-indent-function 1))
                (eval . (put 'definition-free-theory 'common-lisp-indent-function '(1)))
                (eval . (put 'definition-theory 'common-lisp-indent-function '(1)))
+               (eval . (put 'defredundant 'common-lisp-indent-function 0))
                (eval . (put 'defsection 'common-lisp-indent-function 1))
                (eval . (put 'defun-theory 'common-lisp-indent-function '(1)))
 

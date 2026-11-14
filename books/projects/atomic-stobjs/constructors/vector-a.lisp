@@ -270,7 +270,7 @@
               :initial-element initial-element
               :resizable resizable
               :theory (symbolicate$ pkg-witness name "-THEORY")
-              :fi-theorems (symbolicate$ pkg-witness "*" name "-FI-THEOREMS*")
+              :fi-constraints (symbolicate$ pkg-witness "*" name "-FI-CONSTRAINTS*")
               :pkg-witness pkg-witness))))
 
 

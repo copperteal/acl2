@@ -70,7 +70,8 @@
 
 ;;;; `MAKE-VECTOR-COPY-EVENTS'
 (defun make-vector-copy-events (vector pkg-witness debug state)
-  (declare (xargs :stobjs state
+  (declare (xargs :mode :program
+                  :stobjs state
                   :guard (and (symbolp vector)
                               ;; (pkg-witness-p pkg-witness)
                               (booleanp debug))
@@ -1018,7 +1019,8 @@
 
 ;;;; `MAKE-HASH-TABLE-COPY-EVENTS'
 (defun make-hash-table-copy-events (hash-table pkg-witness debug state)
-  (declare (xargs :stobjs state
+  (declare (xargs :mode :program
+                  :stobjs state
                   :guard (and (symbolp hash-table)
                               ;; (pkg-witness-p pkg-witness)
                               (booleanp debug))
@@ -2444,7 +2446,8 @@
 
 ;;;; `MAKE-FRAME-COPY-EVENTS'
 (defun make-frame-copy-events (frame pkg-witness debug state)
-  (declare (xargs :stobjs state
+  (declare (xargs :mode :program
+                  :stobjs state
                   :guard (and (symbolp frame)
                               ;; (pkg-witness-p pkg-witness)
                               (booleanp debug))

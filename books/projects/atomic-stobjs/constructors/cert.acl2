@@ -30,5 +30,6 @@
 (include-book "../portcullis")
 
 (defconst atomic-stobjs::*constructor-output*
+  ;; TODO: revisit constructor output settings
   '(:off (:other-than summary)
     :gag-mode t))

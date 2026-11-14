@@ -305,7 +305,7 @@
               :test test
               :memoizable memoizable
               :theory (symbolicate$ pkg-witness name "-THEORY")
-              :fi-theorems (symbolicate$ pkg-witness "*" name "-FI-THEOREMS*")
+              :fi-constraints (symbolicate$ pkg-witness "*" name "-FI-CONSTRAINTS*")
               :pkg-witness pkg-witness))))
 
 
@@ -552,7 +552,7 @@
        (default-value-name (access hash-table$c-property property :default-value))
        (copyable (access hash-table$c-property property :copyable))
        (fi-bindings (access hash-table$c-property property :fi-bindings))
-       (fi-theorems (access hash-table$c-property property :fi-theorems))
+       (fi-constraints (access hash-table$c-property property :fi-constraints))
        (pkg-witness (access hash-table$c-property property :pkg-witness))
 
        (element-recognizer (cdr (assoc :element-recognizer tmp)))
@@ -622,7 +622,7 @@
         `(encapsulate ()
            (set-ignore-ok t)
 
-           ,@(loop$ :for name :in ,fi-theorems
+           ,@(loop$ :for name :in ,fi-constraints
                    :as body :in (sublis ',(doublets-to-alist fi-bindings)
                                         ,(if copyable
                                              'lem-hash-table$c::*constraints/copyable*
@@ -998,20 +998,20 @@
 
               (make-event
 
-; The `FI-THEOREMS' constant must be defined inside the local context where
+; The `FI-CONSTRAINTS' constant must be defined inside the local context where
 ; `LEM-HASH-TABLE$C::*CONSTRAINTS/COPYABLE*' or
 ; `LEM-HASH-TABLE$C::*CONSTRAINTS/UNIQUE*' is a defined constant.
 
                 (list 'defconst ',(access hash-table$c-property
                                           property
-                                          :fi-theorems)
+                                          :fi-constraints)
                       (list 'quote
                             (loop$ :for n
                                   :from 0
                                   :to (1- (len ,(if copyable
                                                     'lem-hash-table$c::*constraints/copyable*
                                                     'lem-hash-table$c::*constraints/unique*)))
-                                  :collect (symbolicate$ ',pkg-witness ',hash-table "-FI-" n)))))
+                                  :collect (symbolicate$ ',pkg-witness ',hash-table "-FIC-" n)))))
 
               (defun-inline ,fixer (,hash-table)
                 (declare (xargs :stobjs ,hash-table))

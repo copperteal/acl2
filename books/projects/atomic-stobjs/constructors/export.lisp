@@ -43,7 +43,8 @@
 
 ;;;; `MAKE-VECTOR-EXPORT-EVENTS'
 (defun make-vector-export-events (vector pkg-witness state)
-  (declare (xargs :stobjs state
+  (declare (xargs :mode :program
+                  :stobjs state
                   :guard (and (symbolp vector)
                               ;; (pkg-witness-p pkg-witness)
                               )
@@ -949,7 +950,8 @@
 
 ;;;; `MAKE-HASH-TABLE-EXPORT-EVENTS'
 (defun make-hash-table-export-events (hash-table pkg-witness state)
-  (declare (xargs :stobjs state
+  (declare (xargs :mode :program
+                  :stobjs state
                   :guard (and (symbolp hash-table)
                               ;; (pkg-witness-p pkg-witness)
                               )
@@ -2249,7 +2251,8 @@
 
 ;;;; `MAKE-FRAME-EXPORT-EVENTS'
 (defun make-frame-export-events (frame pkg-witness state)
-  (declare (xargs :stobjs state
+  (declare (xargs :mode :program
+                  :stobjs state
                   :guard (and (symbolp frame)
                               ;; (pkg-witness-p pkg-witness)
                               )

@@ -66,7 +66,7 @@
    (contents . contents-recognizer)
    (element-type initial-element . default-length)
    (resizable . memoizable)
-   (theory fi-bindings . fi-theorems)
+   (theory fi-bindings . fi-constraints)
    pkg-witness)
   nil)
 
@@ -88,7 +88,7 @@
        (booleanp (access vector$c-property x :memoizable))
        (symbolp (access vector$c-property x :theory))
        (symbol-doublet-listp (access vector$c-property x :fi-bindings))
-       (legal-constantp (access vector$c-property x :fi-theorems))
+       (legal-constantp (access vector$c-property x :fi-constraints))
        (pkg-witness-p (access vector$c-property x :pkg-witness))))
 
 (defrec hash-table$c-property
@@ -108,7 +108,7 @@
    ;; TODO: drop copyable
    (element-type default-value . copyable)
    (test . memoizable)
-   (theory fi-bindings . fi-theorems)
+   (theory fi-bindings . fi-constraints)
    pkg-witness)
   nil)
 
@@ -141,7 +141,7 @@
        (booleanp (access hash-table$c-property x :memoizable))
        (symbolp (access hash-table$c-property x :theory))
        (symbol-doublet-listp (access hash-table$c-property x :fi-bindings))
-       (legal-constantp (access hash-table$c-property x :fi-theorems))
+       (legal-constantp (access hash-table$c-property x :fi-constraints))
        (pkg-witness-p (access hash-table$c-property x :pkg-witness))))
 
 (defrec frame$c-property
@@ -153,7 +153,7 @@
    (fields element-types initial-elements)
    memoizable
    ;; TODO: drop bindings?
-   (theory fi-bindings . fi-theorems)
+   (theory fi-bindings . fi-constraints)
    pkg-witness)
   nil)
 
@@ -178,7 +178,7 @@
        (booleanp (access frame$c-property x :memoizable))
        (symbolp (access frame$c-property x :theory))
        (symbol-doublet-listp (access frame$c-property x :fi-bindings))
-       (true-list-listp (access frame$c-property x :fi-theorems))
+       (true-list-listp (access frame$c-property x :fi-constraints))
        (pkg-witness-p (access frame$c-property x :pkg-witness))
        (let ((n (len (access frame$c-property x :fields))))
          (and (int= n (len (access frame$c-property x :recognizers)))
@@ -202,14 +202,12 @@
 (table stobj$c nil nil :clear)
 
 (defun stobj$c-property (name wrld)
-  (declare (xargs :guard (and (symbolp name)
+  (declare (xargs :mode :program
+                  :guard (and (symbolp name)
                               (plist-worldp wrld))))
-  ;; TODO: How do I prove that table-alist always returns an alist?
-  (cdr (assoc name (let ((alist (table-alist 'stobj$c wrld)))
-                     (and (alistp alist)
-                          alist)))))
+  (cdr (assoc name (table-alist 'stobj$c wrld))))
 
-(defwarrant stobj$c-property)
+(defbadge stobj$c-property)
 
 
 ;;;; `STOBJ$A' Table
@@ -247,7 +245,7 @@
      resizer
      accessor
      updater)
-    (theory fi-bindings . fi-theorems)
+    (theory fi-bindings . fi-constraints)
     pkg-witness))
   nil)
 
@@ -272,7 +270,7 @@
        (legal-variablep (access vector$a-property x :updater))
        (symbolp (access vector$a-property x :theory))
        (symbol-doublet-listp (access vector$a-property x :fi-bindings))
-       (legal-constantp (access vector$a-property x :fi-theorems))
+       (legal-constantp (access vector$a-property x :fi-constraints))
        (pkg-witness-p (access vector$a-property x :pkg-witness))))
 
 (defrec hash-table$a-property
@@ -389,11 +387,9 @@
 (table stobj$a nil nil :clear)
 
 (defun stobj$a-property (name wrld)
-  (declare (xargs :guard (and (symbolp name)
+  (declare (xargs :mode :program
+                  :guard (and (symbolp name)
                               (plist-worldp wrld))))
-  ;; TODO: How do I prove that table-alist always returns an alist?
-  (cdr (assoc name (let ((alist (table-alist 'stobj$a wrld)))
-                     (and (alistp alist)
-                          alist)))))
+  (cdr (assoc name (table-alist 'stobj$a wrld))))
 
-(defwarrant stobj$a-property)
+(defbadge stobj$a-property)
