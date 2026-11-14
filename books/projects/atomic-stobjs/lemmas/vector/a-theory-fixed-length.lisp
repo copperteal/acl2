@@ -84,11 +84,11 @@
       (lem/vector$a/defuns::initial-element)))
 
   (local
-    (defun element-recognizer (element)
+    (defun element-recognizer (x)
       (declare (xargs :guard t
                       :type-prescription :none
                       :verify-guards nil))
-      (lem/vector$a/defuns::element-recognizer element)))
+      (lem/vector$a/defuns::element-recognizer x)))
 
   (defthm element-recognizer-of-initial-element
     (element-recognizer (initial-element))
@@ -126,11 +126,11 @@
                   (element-fixer element2))))
 
   (local
-    (defun recognizer (vector)
+    (defun recognizer (x)
       (declare (xargs :guard t
                       :type-prescription :none
                       :verify-guards nil))
-      (lem/vector$a/defuns::recognizer vector)))
+      (lem/vector$a/defuns::recognizer x)))
 
   (local
     (defun creator ()
@@ -193,19 +193,19 @@
                       :verify-guards nil))
       (if (zp bound)
           t
-          (let ((bound (1- bound)))
-            (and (equal (accessor bound vector1)
-                        (accessor bound vector2))
-                 (equiv-rec bound vector1 vector2))))))
+          (let ((index (1- bound)))
+            (and (equal (accessor index vector1)
+                        (accessor index vector2))
+                 (equiv-rec index vector1 vector2))))))
 
   (defthm equiv-rec-def
     (equal (equiv-rec bound vector1 vector2)
            (if (zp bound)
                t
-               (let ((bound (1- bound)))
-                 (and (equal (accessor bound vector1)
-                             (accessor bound vector2))
-                      (equiv-rec bound vector1 vector2)))))
+               (let ((index (1- bound)))
+                 (and (equal (accessor index vector1)
+                             (accessor index vector2))
+                      (equiv-rec index vector1 vector2)))))
     :rule-classes :definition)
 
   (defthm recognizer-of-creator
@@ -596,13 +596,13 @@
                   :type-prescription :none))
   (if (zp bound)
       (fixer vector1)
-      (let* ((bound (1- bound))
-             (element1 (accessor bound vector1))
-             (element2 (accessor bound vector2))
+      (let* ((index (1- bound))
+             (element1 (accessor index vector1))
+             (element2 (accessor index vector2))
              (element1 (element-copy element1 element2))
-             (vector1 (updater bound element1 vector1))
-             (vector2 (updater bound element2 vector2)))
-        (copy-rec bound vector1 vector2))))
+             (vector1 (updater index element1 vector1))
+             (vector2 (updater index element2 vector2)))
+        (copy-rec index vector1 vector2))))
 
 (local
   (defthm recognizer-of-copy-rec
@@ -697,6 +697,356 @@
     (disable copy)))
 
 
+;;;; Element Export
+(encapsulate (((element-export-p *) => *)
+              ((element-export *) => *)
+              ((element-import * *) => *))
+  (local
+    (defun element-export-p (export)
+      (declare (xargs :guard t
+                      :type-prescription :none
+                      :verify-guards nil))
+      (element-recognizer export)))
+
+  (local
+    (defun element-export (element)
+      (declare (xargs :guard t
+                      :type-prescription :none
+                      :verify-guards nil))
+      (element-fixer element)))
+
+  (defthm element-export-p-of-element-export
+    (element-export-p (element-export element))
+    :rule-classes
+    ((:forward-chaining :trigger-terms ((element-export element)))))
+
+  (defcong element-equiv equal (element-export element) 1)
+
+  (local
+    (defun element-import (export element)
+      (declare (xargs :guard t
+                      :type-prescription :none
+                      :verify-guards nil)
+               (ignore element))
+      (element-fixer export)))
+
+  (defthm element-recognizer-of-element-import
+    (element-recognizer (element-import export element))
+    :rule-classes
+    ((:forward-chaining :trigger-terms ((element-import export element)))))
+
+  (defcong element-equiv equal (element-import export element) 2)
+
+  (defthm element-import-ignores-2
+    (equal (element-import export element)
+           (element-import export 'ignore))
+    :rule-classes
+    ((:rewrite :corollary (implies (syntaxp (not (equal element ''ignore)))
+                                   (equal (element-import export element)
+                                          (element-import export 'ignore))))))
+
+  (defthm element-export-of-element-import
+    (implies (element-export-p export)
+             (equal (element-export (element-import export element))
+                    export)))
+
+  (defthm element-import-of-element-export
+    (equal (element-import (element-export element1) element2)
+           (element-fixer element1))))
+
+
+;;;; `EXPORTP-REC'
+(defun exportp-rec (x)
+  (declare (xargs :guard t
+                  :type-prescription :none))
+  (if (atom x)
+      (null x)
+      (and (element-export-p (car x))
+           (exportp-rec (cdr x)))))
+
+(defthm exportp-rec-tp
+  (booleanp (exportp-rec x))
+  :rule-classes :type-prescription)
+
+(defthm exportp-rec-cr
+  (implies (exportp-rec x)
+           (true-listp x))
+  :rule-classes :compound-recognizer)
+
+(local
+  (defthm element-export-p-of-nth
+    (implies (and (natp n)
+                  (< n (len x))
+                  (exportp-rec x))
+             (element-export-p (nth n x)))))
+
+
+;;;; `EXPORTP'
+(defun exportp (x)
+  (declare (xargs :guard t
+                  :type-prescription :none))
+  (and (consp x)
+       (equal (car x) (name))
+       (equal (len (cdr x)) (default-length))
+       (exportp-rec (cdr x))))
+
+(defthm exportp-tp
+  (booleanp (exportp x))
+  :rule-classes :type-prescription)
+
+(defthm exportp-cr
+  (implies (exportp x)
+           (true-listp x))
+  :rule-classes :compound-recognizer)
+
+
+;;;; `EXPORT-ACC'
+(defun export-acc (bound acc vector)
+  (declare (xargs :guard (natp bound)
+                  :type-prescription :none))
+  (if (zp bound)
+      acc
+      (let* ((index (1- bound))
+             (element (accessor index vector))
+             (element-export (element-export element)))
+        (export-acc index (cons element-export acc) vector))))
+
+(defthm export-acc-tp
+  (equal (true-listp (export-acc bound acc vector))
+         (true-listp acc))
+  :rule-classes
+  ((:type-prescription :typed-term (export-acc bound acc vector)
+                       :corollary (implies (true-listp acc)
+                                           (true-listp (export-acc bound acc vector))))))
+
+(defthm exportp-rec-of-export-acc
+  (equal (exportp-rec (export-acc bound acc vector))
+         (exportp-rec acc)))
+
+(defcong nat-equiv equal (export-acc bound acc vector) 1
+  :hints
+  (("Goal"
+    :in-theory (enable natp
+                       nfix
+                       nat-equiv))))
+
+(defcong equiv equal (export-acc bound acc vector) 3)
+
+(defthm len-of-export-acc
+  (equal (len (export-acc bound acc vector))
+         (+ (nfix bound) (len acc)))
+  :hints
+  (("Goal"
+    :in-theory (enable nfix))))
+
+(encapsulate ()
+  (local
+    (defthm nth-of-export-acc-lemma
+      (implies (and (natp n)
+                    (natp bound))
+               (equal (nth n (export-acc bound acc vector))
+                      (cond
+                        ((< n bound)
+                         (element-export (accessor (double-rewrite n) vector)))
+                        ((< n (+ bound (len acc)))
+                         (nth (- n bound) acc))
+                        (t
+                         nil))))))
+
+  (defthm nth-of-export-acc
+    (equal (nth n (export-acc bound acc vector))
+           (let ((n (nfix n))
+                 (bound (nfix bound)))
+             (cond
+               ((< n bound)
+                (element-export (accessor n vector)))
+               ((< n (+ bound (len acc)))
+                (nth (- n bound) acc))
+               (t
+                nil))))
+    :hints
+    (("Goal"
+      :use ((:instance nth-of-export-acc-lemma
+                       (n (nfix n))
+                       (bound (nfix bound))))))))
+
+
+;;;; `EXPORT'
+(defun export (vector)
+  (declare (xargs :guard t
+                  :type-prescription :none))
+  (cons (name)
+        (export-acc (default-length) nil vector)))
+
+(defthm export-tp
+  (and (consp (export vector))
+       (true-listp (export vector)))
+  :rule-classes :type-prescription)
+
+(defthm exportp-of-export
+  (exportp (export vector))
+  :rule-classes
+  ((:forward-chaining :trigger-terms ((export vector)))))
+
+(defcong equiv equal (export vector) 1)
+
+
+;;;; `IMPORT-REC'
+(defun import-rec (list index vector)
+  (declare (xargs :guard t
+                  :type-prescription :none))
+  (if (atom list)
+      (fixer vector)
+      (let* ((index (nfix index))
+             (element (accessor index vector))
+             (element (element-import (car list) element))
+             (vector (updater index element vector)))
+        (import-rec (cdr list) (1+ index) vector))))
+
+(defthm recognizer-of-import-rec
+  (recognizer (import-rec list index vector))
+  :rule-classes
+  ((:forward-chaining :trigger-terms ((import-rec list index vector)))))
+
+(defcong nat-equiv equal (import-rec list index vector) 2)
+
+(defcong equiv equal (import-rec list index vector) 3)
+
+(defthm length-of-import-rec
+  (equal (length (import-rec list index vector))
+         (default-length)))
+
+(encapsulate ()
+  (local
+    (in-theory
+      (disable vector-equality)))
+
+  (local
+    (defthm import-rec-of-updater
+      (implies (and (natp index1)
+                    (natp index2))
+               (equal (import-rec list index1 (updater index2 element vector))
+                      (if (or (atom list)
+                              (< index2 index1)
+                              (<= (+ (len list) index1) index2))
+                          (updater index2 element (import-rec list index1 vector))
+                          (import-rec list index1 vector))))
+      :hints
+      (("goal"
+        :in-theory (enable natp
+                           nfix
+                           nat-equiv)))))
+
+  (local
+    (defthm accessor-of-import-rec-lemma
+      (implies (and (natp index1)
+                    (natp index2))
+               (equal (accessor index1 (import-rec list index2 vector))
+                      (cond
+                        ((or (< index1 index2)
+                             (<= (default-length) index1))
+                         (accessor index1 vector))
+                        ((< index1 (+ (len list) index2))
+                         (element-import (nth (- index1 index2) list)
+                                         'ignore))
+                        (t
+                         (accessor index1 vector)))))
+      :hints
+      (("Goal"
+        :in-theory (enable natp
+                           nfix
+                           nat-equiv)))))
+
+  (defthm accessor-of-import-rec
+    (equal (accessor index1 (import-rec list index2 vector))
+           (let ((index1 (nfix index1))
+                 (index2 (nfix index2)))
+             (cond
+               ((or (< index1 index2)
+                    (<= (default-length) index1))
+                (accessor index1 vector))
+               ((< index1 (+ (len list) index2))
+                (element-import (nth (- index1 index2) list)
+                                'ignore))
+               (t
+                (accessor index1 vector)))))
+    :hints
+    (("Goal"
+      :use ((:instance accessor-of-import-rec-lemma
+                       (index1 (nfix index1))
+                       (index2 (nfix index2))))))))
+
+
+;;;; `IMPORT'
+(defun import (export vector)
+  (declare (xargs :guard t
+                  :type-prescription :none))
+  (if (exportp export)
+      (import-rec (cdr export) 0 vector)
+      (creator)))
+
+(defthm recognizer-of-import
+  (recognizer (import export vector))
+  :rule-classes
+  ((:forward-chaining :trigger-terms ((import export vector)))))
+
+(defcong equiv equal (import export vector) 2)
+
+(encapsulate ()
+  (local
+    (defthm import-ignores-2-lemma
+      (implies (and (integerp b)
+                    (<= b (len list))
+                    (exportp-rec list))
+               (equiv-rec b
+                          (import-rec list 0 vector)
+                          (import-rec list 0 'ignore)))
+      :hints
+      (("Goal"
+        :induct (equiv-rec-induction b vector 'ignore)))))
+
+  (defthm import-ignores-2
+    (equal (import export vector)
+           (import export 'ignore))
+    :rule-classes
+    ((:rewrite :corollary (implies (syntaxp (not (equal vector ''ignore)))
+                                   (equal (import export vector)
+                                          (import export 'ignore)))))))
+
+
+;;;; `EXPORT' and `IMPORT' Compositions
+(encapsulate ()
+  (local
+    (include-book "std/lists/nth" :dir :system))
+
+  (local
+    (defthm nth-of-cons
+      (equal (nth n (cons a d))
+             (if (zp n)
+                 a
+                 (nth (1- n) d)))))
+
+  (defthm export-of-import
+    (implies (exportp export)
+             (equal (export (import export vector))
+                    export))
+    :hints
+    ((acl2::equal-by-nths-hint))))
+
+(encapsulate ()
+  (local
+    (defthm import-of-export-lemma
+      (equiv-rec b
+                 vector1
+                 (import-rec (export-acc (default-length)
+                                         nil vector1)
+                             0 'ignore))))
+
+  (defthm import-of-export
+    (equal (import (export vector1) vector2)
+           (fixer vector1))))
+
+
 ;;;; Constraints
 (defconst *exports* '(name
                       default-length
@@ -705,6 +1055,9 @@
                       element-fixer
                       element-equiv
                       element-copy
+                      element-export-p
+                      element-export
+                      element-import
 
                       recognizer
                       creator
@@ -716,7 +1069,13 @@
                       equiv-rec
                       equiv
                       copy-rec
-                      copy))
+                      copy
+                      exportp-rec
+                      exportp
+                      export-acc
+                      export
+                      import-rec
+                      import))
 
 (encapsulate ()
   (local

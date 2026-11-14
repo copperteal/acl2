@@ -68,11 +68,11 @@
       nil))
 
   (local
-    (defun element-recognizer (element)
+    (defun element-recognizer (x)
       (declare (xargs :guard t
                       :type-prescription :none
                       :verify-guards nil)
-               (ignore element))
+               (ignore x))
       t))
 
   (defthm element-recognizer-of-initial-element
@@ -99,20 +99,20 @@
 
 
 ;;;; Definitions
-(defun recognizer-rec (vector)
+(defun recognizer-rec (x)
   (declare (xargs :guard t
                   :type-prescription :none))
-  (if (consp vector)
-      (and (element-recognizer (car vector))
-           (recognizer-rec (cdr vector)))
-      (equal vector (name))))
+  (if (consp x)
+      (and (element-recognizer (car x))
+           (recognizer-rec (cdr x)))
+      (equal x (name))))
 
-(defun recognizer (vector)
+(defun recognizer (x)
   (declare (xargs :guard t
                   :type-prescription :none))
-  (and (equal (len vector)
+  (and (equal (len x)
               (default-length))
-       (recognizer-rec vector)))
+       (recognizer-rec x)))
 
 (defun creator-rec (length)
   (declare (xargs :guard (natp length)
@@ -404,10 +404,10 @@
                   :type-prescription :none))
   (if (zp bound)
       t
-      (let ((bound (1- bound)))
-        (and (equal (accessor bound vector1)
-                    (accessor bound vector2))
-             (equiv-rec bound vector1 vector2)))))
+      (let ((index (1- bound)))
+        (and (equal (accessor index vector1)
+                    (accessor index vector2))
+             (equiv-rec index vector1 vector2)))))
 
 (encapsulate ()
   (local

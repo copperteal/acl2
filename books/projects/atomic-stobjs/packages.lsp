@@ -150,5 +150,7 @@
              *acl2-exports*
              '(collect-constraint-info
                nat-equiv))
-   '(length)))
+   '(length
+     export
+     import)))
 
