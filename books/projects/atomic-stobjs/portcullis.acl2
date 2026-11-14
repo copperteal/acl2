@@ -28,4 +28,4 @@
 
 
 (include-book "projects/type-spec/portcullis" :dir :system)
-(ld "package.lsp")
+(ld "packages.lsp")

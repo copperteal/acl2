@@ -29,5 +29,5 @@
 
 (include-book "std/portcullis" :dir :system)
 
-(ld "package.lsp")
+(ld "packages.lsp")
 (ld "constants.lsp")

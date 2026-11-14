@@ -32,8 +32,6 @@
 
 #|
 (include-book "vector/top")
-(include-book "vector-c-fixed-length")
-(include-book "vector-c-resizable")
 (include-book "vector-a")
 (include-book "hash-table-c")
 (include-book "hash-table-a")

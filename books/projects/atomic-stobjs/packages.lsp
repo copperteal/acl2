@@ -1,4 +1,4 @@
-;;; Copyright 2026 J. David Taylor
+;;; Copyright 2025 J. David Taylor
 ;;;
 ;;; Redistribution and use in source and binary forms, with or without
 ;;; modification, are permitted provided that the following conditions are met:
@@ -29,6 +29,106 @@
 
 (in-package "ACL2")
 
+(defpkg "ATOMIC-STOBJS"
+  (set-difference-eq
+   (union-eq *common-lisp-symbols-from-main-lisp-package*
+             *acl2-exports*
+             type-spec::*exports*
+             '(pkg-witness-p
+               pkg-witness-fix
+               symbolicate$
+               with-books
+               make-predicate-suffix
+               coupledp
+               mv-er
+               collect-constraint-info
+               defthm-fi
+               strip-theory)
+             '(<<
+               nat-equiv
+
+               remove-keyword
+               assoc-equal-cadr
+               legal-constantp
+               legal-variablep
+
+               doublets-to-alist
+
+               b*
+               def-b*-binder
+               args
+               forms
+               rest-expr
+
+               inline
+               memoizable
+               executable
+               debug))
+
+   '(
+     ;; VECTOR Construction Variables
+     vector
+     dimensions
+     default-length
+     specialize-element-type
+     initial-element
+     resizable
+     index
+     %index
+     element-recognizer
+     element-fixer
+     element
+     %element
+     element-type
+     default-value
+
+     ;; HASH-TABLE Construction Variables
+     hash-table
+     test
+     size
+     copyable
+     key-recognizer
+     key-fixer
+     key
+     %key
+     default-key
+     val-recognizer
+     val-fixer
+     val
+     %val
+     default-val
+     set
+     %set
+
+     contents
+     contents-recognizer
+     recognizer
+     creator
+     fixer
+     length
+     resizer
+     accessor
+     updater
+     boundp
+     getp
+     remover
+     count
+     clear
+     init
+     keysp
+     keys
+     keys-set
+
+     ;; Table Names
+     copy
+     corr
+     equality
+     fixer
+     pkg-witness
+     stobj$a-property
+     view
+     )))
+
 (defpkg "LEM/VECTOR$C"
   (set-difference-eq
    (union-eq *common-lisp-symbols-from-main-lisp-package*
@@ -51,3 +151,4 @@
              '(collect-constraint-info
                nat-equiv))
    '(length)))
+

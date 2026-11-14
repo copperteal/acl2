@@ -31,8 +31,8 @@
 (set-verify-guards-eagerness 2)
 
 #|
-(include-book "../lemmas/vector-c-fixed-length")
-(include-book "../lemmas/vector-c-resizable")
+(include-book "../lemmas/vector/c-fixed-length")
+(include-book "../lemmas/vector/c-resizable")
 |#
 
 (include-book "std/util/bstar" :dir :system)
@@ -431,22 +431,22 @@
         (resizer (access vector$c-property property :resizer))
         (accessor (access vector$c-property property :accessor))
         (updater (access vector$c-property property :updater)))
-    `((lem-vector$c::default-length (lambda ()
+    `((lem/vector$c::default-length (lambda ()
                                       ,default-length))
-      (lem-vector$c::element-recognizer ,(or element-recognizer$a
+      (lem/vector$c::element-recognizer ,(or element-recognizer$a
                                              `(lambda (element)
                                                 ,(typep$expansion 'element element-type))))
-      (lem-vector$c::initial-element ,(or element-creator$a
+      (lem/vector$c::initial-element ,(or element-creator$a
                                           `(lambda ()
                                              ,initial-element)))
-      (lem-vector$c::contents-recognizer ,contents-recognizer)
-      (lem-vector$c::recognizer ,recognizer)
-      (lem-vector$c::creator ,creator)
-      (lem-vector$c::fixer ,fixer)
-      (lem-vector$c::length ,length)
-      (lem-vector$c::resizer ,resizer)
-      (lem-vector$c::accessor ,accessor)
-      (lem-vector$c::updater ,updater))))
+      (lem/vector$c::contents-recognizer ,contents-recognizer)
+      (lem/vector$c::recognizer ,recognizer)
+      (lem/vector$c::creator ,creator)
+      (lem/vector$c::fixer ,fixer)
+      (lem/vector$c::length ,length)
+      (lem/vector$c::resizer ,resizer)
+      (lem/vector$c::accessor ,accessor)
+      (lem/vector$c::updater ,updater))))
 
 
 ;;;; `DEFINE-VECTOR$C/MAKE-THEOREMS'
@@ -510,7 +510,7 @@
 
            ,@(loop$ :for name :in ,fi-constraints
                    :as body :in (sublis ',(doublets-to-alist fi-bindings)
-                                        lem-vector$c::*constraints*)
+                                        lem/vector$c::*constraints*)
                    :collect `(defthm ,name
                                ,body
                                :rule-classes nil))))
@@ -528,18 +528,18 @@
 
       (defthm-fi ,recognizer-of-creator
         (,recognizer (,creator))
-        :theorem lem-vector$c::recognizer-of-creator
+        :theorem lem/vector$c::recognizer-of-creator
         :bindings ,fi-bindings)
 
       (defthm-fi ,recognizer-of-fixer
         (,recognizer (,fixer ,vector))
-        :theorem lem-vector$c::recognizer-of-fixer
+        :theorem lem/vector$c::recognizer-of-fixer
         :bindings ,fi-bindings)
 
       (defthm-fi ,recognizer-of-resizer
         (implies (,recognizer ,vector)
                  (,recognizer (,resizer length ,vector)))
-        :theorem lem-vector$c::recognizer-of-resizer
+        :theorem lem/vector$c::recognizer-of-resizer
         :bindings ,fi-bindings)
 
       (defthm-fi ,recognizer-of-updater
@@ -553,21 +553,21 @@
                                  `(,(typep$expansion 'element element-type))))
                       (,recognizer ,vector))
                  (,recognizer (,updater index element ,vector)))
-        :theorem lem-vector$c::recognizer-of-updater
+        :theorem lem/vector$c::recognizer-of-updater
         :bindings ,fi-bindings)
 
       ,@(if resizable
             `((defthm-fi ,length-of-creator
                 (equal (,length (,creator))
                        ,default-length)
-                :theorem lem-vector$c::length-of-creator
+                :theorem lem/vector$c::length-of-creator
                 :bindings ,fi-bindings)
 
               (defthm-fi ,length-of-resizer
                 (implies (natp length)
                          (equal (,length (,resizer length ,vector))
                                 length))
-                :theorem lem-vector$c::length-of-resizer
+                :theorem lem/vector$c::length-of-resizer
                 :bindings ,fi-bindings)
 
               (defthm-fi ,length-of-updater
@@ -575,20 +575,20 @@
                               (< index (,length ,vector)))
                          (equal (,length (,updater index element ,vector))
                                 (,length ,vector)))
-                :theorem lem-vector$c::length-of-updater
+                :theorem lem/vector$c::length-of-updater
                 :bindings ,fi-bindings))
 
             `((defthm-fi ,length-rw
                 (equal (,length ,vector)
                        ,default-length)
-                :theorem lem-vector$c::length-rw
+                :theorem lem/vector$c::length-rw
                 :bindings ,fi-bindings)))
 
       ,@(and (not resizable)
              `((defthm-fi ,resizer-rw
                  (equal (,resizer length ,vector)
                         ,vector)
-                 :theorem lem-vector$c::resizer-rw
+                 :theorem lem/vector$c::resizer-rw
                  :bindings ,fi-bindings)))
 
       (defthm-fi ,accessor-of-creator
@@ -598,7 +598,7 @@
                         ,(if element-creator$a
                              `(,element-creator$a)
                              initial-element)))
-        :theorem lem-vector$c::accessor-of-creator
+        :theorem lem/vector$c::accessor-of-creator
         :bindings ,fi-bindings)
 
       ,@(and resizable
@@ -609,7 +609,7 @@
                                (< index (,length ,vector)))
                           (equal (,accessor index (,resizer length ,vector))
                                  (,accessor index ,vector)))
-                 :theorem lem-vector$c::accessor-of-resizer-inner
+                 :theorem lem/vector$c::accessor-of-resizer-inner
                  :bindings ,fi-bindings)
 
                (defthm-fi ,accessor-of-resizer-outer
@@ -621,14 +621,14 @@
                                  ,(if element-creator$a
                                       `(,element-creator$a)
                                       initial-element)))
-                 :theorem lem-vector$c::accessor-of-resizer-outer
+                 :theorem lem/vector$c::accessor-of-resizer-outer
                  :bindings ,fi-bindings)))
 
       (defthm-fi ,accessor-of-updater-same
         (implies (equal index1 index2)
                  (equal (,accessor index1 (,updater index2 element ,vector))
                         element))
-        :theorem lem-vector$c::accessor-of-updater-same
+        :theorem lem/vector$c::accessor-of-updater-same
         :bindings ,fi-bindings)
 
       (defthm-fi ,accessor-of-updater-diff
@@ -637,7 +637,7 @@
                       (natp index2))
                  (equal (,accessor index1 (,updater index2 element ,vector))
                         (,accessor index1 ,vector)))
-        :theorem lem-vector$c::accessor-of-updater-diff
+        :theorem lem/vector$c::accessor-of-updater-diff
         :bindings ,fi-bindings))))
 
 
@@ -707,8 +707,8 @@
 
               (local
                 ,(if (access vector$c-property property :resizable)
-                     '(include-book "projects/atomic-stobjs/lemmas/vector-c-resizable" :dir :system)
-                     '(include-book "projects/atomic-stobjs/lemmas/vector-c-fixed-length" :dir :system)))
+                     '(include-book "projects/atomic-stobjs/lemmas/vector/c-resizable" :dir :system)
+                     '(include-book "projects/atomic-stobjs/lemmas/vector/c-fixed-length" :dir :system)))
 
               (local
                 (table acl2::theory-invariant-table nil nil :clear))
@@ -737,12 +737,12 @@
 
               (make-event
 ; The `FI-CONSTRAINTS' constant must be defined inside the local context where
-; `LEM-VECTOR$C::*CONSTRAINTS*' is a defined constant.
+; `LEM/VECTOR$C::*CONSTRAINTS*' is a defined constant.
                 (list 'defconst ',(access vector$c-property property :fi-constraints)
                       (list 'quote
                             (loop$ :for n
                                   :from 0
-                                  :to (1- (len lem-vector$c::*constraints*))
+                                  :to (1- (len lem/vector$c::*constraints*))
                                   :collect (symbolicate$ ',pkg-witness ',vector "-FIC-" n)))))
 
               (defun-inline ,fixer (,vector)
