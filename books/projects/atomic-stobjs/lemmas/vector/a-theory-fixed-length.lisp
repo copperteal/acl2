@@ -405,8 +405,9 @@
   (("Goal"
     :in-theory (enable vector-equality))))
 
-(in-theory
-  (disable equiv))
+(local
+  (in-theory
+    (disable equiv)))
 
 (defequiv equiv)
 
@@ -459,6 +460,10 @@
   (defcong equiv equal (equiv-rec bound vector1 vector2) 2)
 
   (defcong equiv equal (equiv-rec bound vector1 vector2) 3))
+
+(local
+  (in-theory
+    (disable equiv-def)))
 
 
 ;;;; Bounding Theorems
@@ -565,6 +570,133 @@
   ((:rewrite :loop-stopper ((index1 index2)))))
 
 
+;;;; Element Copy
+(defun element-copy (element1 element2)
+  (declare (xargs :guard t
+                  :type-prescription :none)
+           (ignore element1))
+  (element-fixer element2))
+
+(defcong element-equiv equal (element-copy element1 element2) 1)
+
+(defcong element-equiv equal (element-copy element1 element2) 2)
+
+(defthm element-copy-rw
+  (equal (element-copy element1 element2)
+         (element-fixer element2)))
+
+(local
+  (in-theory
+    (disable element-copy)))
+
+
+;;;; `COPY-REC'
+(defun copy-rec (bound vector1 vector2)
+  (declare (xargs :guard (natp bound)
+                  :type-prescription :none))
+  (if (zp bound)
+      (fixer vector1)
+      (let* ((bound (1- bound))
+             (element1 (accessor bound vector1))
+             (element2 (accessor bound vector2))
+             (element1 (element-copy element1 element2))
+             (vector1 (updater bound element1 vector1))
+             (vector2 (updater bound element2 vector2)))
+        (copy-rec bound vector1 vector2))))
+
+(local
+  (defthm recognizer-of-copy-rec
+    (recognizer (copy-rec bound vector1 vector2))
+    :rule-classes
+    ((:forward-chaining :trigger-terms ((copy-rec bound vector1 vector2))))))
+
+(local
+  (encapsulate ()
+    (local
+      (defthm length-of-copy-rec-lemma
+        (equal (length (copy-rec bound vector1 vector2))
+               (default-length))))
+
+    (local
+      (defthm accessor-of-copy-rec-lemma
+        (equal (accessor index (copy-rec bound vector1 vector2))
+               (cond
+                 ((<= (default-length) (nfix index))
+                  (initial-element))
+                 ((< (nfix index) (nfix (double-rewrite bound)))
+                  (accessor index (double-rewrite vector2)))
+                 (t
+                  (accessor index (double-rewrite vector1)))))
+        :hints
+        (("Goal"
+          :in-theory (enable natp
+                             nfix
+                             nat-equiv)))))
+
+    (local
+      (defthm nat-equiv-implies-equal-copy-rec-1-lemma
+        (implies (nat-equiv (double-rewrite bound)
+                            (double-rewrite bound-equiv))
+                 (equiv-rec b
+                            (copy-rec bound vector1 vector2)
+                            (copy-rec bound-equiv vector1 vector2)))
+        :hints
+        (("Goal"
+          :induct (equiv-rec-induction b vector1 vector2)))))
+
+    (defcong nat-equiv equal (copy-rec bound vector1 vector2) 1)
+
+    (defcong equiv equal (copy-rec bound vector1 vector2) 2)
+
+    (defcong equiv equal (copy-rec bound vector1 vector2) 3)
+
+    (defthm length-of-copy-rec
+      (equal (length (copy-rec bound vector1 vector2))
+             (default-length)))
+
+    (defthm accessor-of-copy-rec
+      (equal (accessor index (copy-rec bound vector1 vector2))
+             (cond
+               ((<= (default-length) (nfix index))
+                (initial-element))
+               ((< (nfix index) (nfix bound))
+                (accessor index vector2))
+               (t
+                (accessor index vector1)))))))
+
+
+;;;; `COPY'
+(defun copy (vector1 vector2)
+  (declare (xargs :guard t
+                  :type-prescription :none))
+  (copy-rec (default-length) vector1 vector2))
+
+(defthm recognizer-of-copy
+  (recognizer (copy vector1 vector2))
+  :rule-classes
+  ((:forward-chaining :trigger-terms ((copy vector1 vector2)))))
+
+(defcong equiv equal (copy vector1 vector2) 1)
+
+(defcong equiv equal (copy vector1 vector2) 2)
+
+(encapsulate ()
+  (local
+    (defthm copy-rw-lemma
+      (equiv-rec b
+                 vector2
+                 (copy-rec (default-length)
+                           vector1 vector2))))
+
+  (defthm copy-rw
+    (equal (copy vector1 vector2)
+           (fixer vector2))))
+
+(local
+  (in-theory
+    (disable copy)))
+
+
 ;;;; Constraints
 (defconst *exports* '(name
                       default-length
@@ -572,6 +704,7 @@
                       element-recognizer
                       element-fixer
                       element-equiv
+                      element-copy
 
                       recognizer
                       creator
@@ -581,7 +714,9 @@
                       accessor
                       updater
                       equiv-rec
-                      equiv))
+                      equiv
+                      copy-rec
+                      copy))
 
 (encapsulate ()
   (local

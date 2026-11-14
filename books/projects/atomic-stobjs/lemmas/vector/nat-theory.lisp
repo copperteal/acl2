@@ -20,6 +20,10 @@
                nat-equiv-implies-equal-nfix-1
                nfix-under-nat-equiv))))
 
+(defthm zp-rw
+  (equal (zp x)
+         (nat-equiv x 0)))
+
 (in-theory
   (disable natp
            nfix
