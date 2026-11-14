@@ -58,7 +58,8 @@
       (disable explode-nonnegative-integer)))
 
   (defun symbolicate$-coerce (expr)
-    (declare (xargs :guard t))
+    (declare (xargs :guard t
+                    :type-prescription (stringp (symbolicate$-coerce expr))))
     (cond
       ((symbolp expr)
        (symbol-name expr))
@@ -68,13 +69,6 @@
        (coerce (explode-nonnegative-integer expr 10 nil) 'string))
       (t
        ""))))
-
-(local
-  (thm ; Ensure `SYMBOLICATE-COERCE' is known to return a string.
-    (stringp (symbolicate$-coerce expr))
-    :hints
-    (("Goal"
-      :in-theory '((:t symbolicate$-coerce))))))
 
 (defwarrant symbolicate$-coerce)
 
