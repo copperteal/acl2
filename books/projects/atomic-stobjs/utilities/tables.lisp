@@ -43,7 +43,7 @@
 ; Generic property for the `STOBJ$C' table.
   (type
    name
-   (recognizer creator . fixer)
+   (recognizer . creator)
    . extra)
   t)
 
@@ -53,12 +53,11 @@
        (legal-variablep (access stobj$c-property x :type))
        (legal-variablep (access stobj$c-property x :name))
        (legal-variablep (access stobj$c-property x :recognizer))
-       (legal-variablep (access stobj$c-property x :creator))
-       (legal-variablep (access stobj$c-property x :fixer))))
+       (legal-variablep (access stobj$c-property x :creator))))
 
 (defrec vector$c-property
   (name
-   (recognizer creator . fixer)
+   (recognizer . creator)
    (length
     resizer
     accessor
@@ -94,7 +93,7 @@
 
 (defrec hash-table$c-property
   (name
-   (recognizer creator . fixer)
+   (recognizer . creator)
    (accessor
     updater
     boundp
@@ -147,7 +146,7 @@
 
 (defrec frame$c-property
   (name
-   (recognizer creator . fixer)
+   (recognizer . creator)
    (recognizers
     accessors
     updaters)

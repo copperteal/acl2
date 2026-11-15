@@ -27,7 +27,6 @@
 ;;; POSSIBILITY OF SUCH DAMAGE.
 
 
-(in-package "ACL2")
 
 (defpkg "LEM-VECTOR$A"
   (union-eq *common-lisp-symbols-from-main-lisp-package*

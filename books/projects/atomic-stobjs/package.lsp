@@ -144,7 +144,7 @@
              '(collect-constraint-info))
    '(length)))
 
-(defpkg "LEM/VECTOR$A/THEORY"
+(defpkg "LEM/VECTOR$A"
   (set-difference-eq
    (union-eq *common-lisp-symbols-from-main-lisp-package*
              *acl2-exports*
@@ -154,3 +154,37 @@
      export
      import)))
 
+(defpkg "LEM/VECTOR$ABS"
+  (set-difference-eq
+   (union-eq *common-lisp-symbols-from-main-lisp-package*
+             *acl2-exports*
+             '(collect-constraint-info
+               nat-equiv))
+   '()))
+
+(defpkg "LEM/HASH-TABLE$C"
+  (set-difference-eq
+   (union-eq *common-lisp-symbols-from-main-lisp-package*
+             *acl2-exports*
+             '(collect-constraint-info)
+             '(hons-remove-assoc
+               alist-fix
+               equal-by-nths-hint))
+   '(boundp
+     count)))
+
+(defpkg "LEM/HASH-TABLE$A/DEFUNS"
+  (set-difference-eq
+   (union-eq *common-lisp-symbols-from-main-lisp-package*
+             *acl2-exports*
+             '(<< collect-constraint-info))
+   '(boundp
+     count)))
+
+(defpkg "LEM/HASH-TABLE$A"
+  (set-difference-eq
+   (union-eq *common-lisp-symbols-from-main-lisp-package*
+             *acl2-exports*
+             '(<< collect-constraint-info))
+   '(boundp
+     count)))

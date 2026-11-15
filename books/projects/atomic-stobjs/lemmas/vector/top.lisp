@@ -39,4 +39,6 @@
 (include-book "a-defuns-fixed-length")
 (include-book "a-theory-resizable")
 (include-book "a-theory-fixed-length")
+(include-book "abs-resizable")
+(include-book "abs-fixed-length")
 |#

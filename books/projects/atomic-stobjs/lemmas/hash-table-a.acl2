@@ -27,7 +27,6 @@
 ;;; POSSIBILITY OF SUCH DAMAGE.
 
 
-(in-package "ACL2")
 
 (include-book "std/portcullis" :dir :system)
 (include-book "std/omaps/portcullis" :dir :system)

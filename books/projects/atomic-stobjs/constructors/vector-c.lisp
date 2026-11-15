@@ -133,13 +133,6 @@
        ((unless (legal-variablep creator))
         (mv-er 2 hard 'define-vector$c
                "~x0 is not a legal variable name." creator))
-       (fixer (let ((fixer (assoc-keyword :fixer kvl)))
-                (if fixer
-                    (cadr fixer)
-                    (symbolicate$ pkg-witness name "-FIX"))))
-       ((unless (legal-variablep fixer))
-        (mv-er 2 hard 'define-vector$c
-               "~x0 is not a legal variable name." fixer))
        (length (let ((length (assoc-keyword :length kvl)))
                  (if length
                      (cadr length)
@@ -289,7 +282,6 @@
               :default-length default-length
               :recognizer recognizer
               :creator creator
-              :fixer fixer
               :length length
               :resizer resizer
               :accessor accessor
@@ -396,23 +388,6 @@
        :non-executable ,(not executable))))
 
 
-;;;; `DEFINE-VECTOR$C/APPLY-FIXER-HACK'
-(defun define-vector$c/apply-fixer-hack (property form)
-  (declare (xargs :mode :program))
-  (b* ((pkg-witness (access vector$c-property property :pkg-witness))
-       (vector (access vector$c-property property :name))
-       (kvl (list* :congruent-to vector
-                   :non-executable t
-                   (remove-keyword :renaming
-                                   (remove-keyword :non-executable
-                                                   (cdddr form)))))
-       (name (symbolicate$ pkg-witness vector "/FIXER-HACK"))
-       (contents (access vector$c-property property :contents))
-       (field-spec (cons (symbolicate$ pkg-witness contents "/FIXER-HACK")
-                         (cdaddr form))))
-    (list* 'defstobj name field-spec kvl)))
-
-
 ;;;; `DEFINE-VECTOR$C/MAKE-FI-BINDINGS'
 (defun define-vector$c/make-fi-bindings (tmp property)
   (declare (xargs :mode :program
@@ -426,7 +401,6 @@
         (contents-recognizer (access vector$c-property property :contents-recognizer))
         (recognizer (access vector$c-property property :recognizer))
         (creator (access vector$c-property property :creator))
-        (fixer (access vector$c-property property :fixer))
         (length (access vector$c-property property :length))
         (resizer (access vector$c-property property :resizer))
         (accessor (access vector$c-property property :accessor))
@@ -442,7 +416,6 @@
       (lem/vector$c::contents-recognizer ,contents-recognizer)
       (lem/vector$c::recognizer ,recognizer)
       (lem/vector$c::creator ,creator)
-      (lem/vector$c::fixer ,fixer)
       (lem/vector$c::length ,length)
       (lem/vector$c::resizer ,resizer)
       (lem/vector$c::accessor ,accessor)
@@ -457,7 +430,6 @@
   (b* ((vector (access vector$c-property property :name))
        (recognizer (access vector$c-property property :recognizer))
        (creator (access vector$c-property property :creator))
-       (fixer (access vector$c-property property :fixer))
        (length (access vector$c-property property :length))
        (resizer (access vector$c-property property :resizer))
        (accessor (access vector$c-property property :accessor))
@@ -474,9 +446,7 @@
        (element-creator$a (cdr (assoc :element-creator$a tmp)))
 
        ;; Theorem Names
-       (fixer-def (symbolicate$ pkg-witness fixer "-DEF"))
        (recognizer-of-creator (symbolicate$ pkg-witness recognizer "-OF-" creator))
-       (recognizer-of-fixer (symbolicate$ pkg-witness recognizer "-OF-" fixer))
        (recognizer-of-resizer (symbolicate$ pkg-witness recognizer "-OF-" resizer))
        (recognizer-of-updater (symbolicate$ pkg-witness recognizer "-OF-" updater))
 
@@ -489,20 +459,8 @@
 
        (accessor-of-creator (symbolicate$ pkg-witness accessor "-OF-" creator))
        (accessor-of-resizer (symbolicate$ pkg-witness accessor "-OF-" resizer))
-       (accessor-of-resizer-inner (symbolicate$ pkg-witness accessor-of-resizer "-INNER"))
-       (accessor-of-resizer-outer (symbolicate$ pkg-witness accessor-of-resizer "-OUTER"))
-       (accessor-of-updater (symbolicate$ pkg-witness accessor "-OF-" updater))
-       (accessor-of-updater-same (symbolicate$ pkg-witness accessor-of-updater "-SAME"))
-       (accessor-of-updater-diff (symbolicate$ pkg-witness accessor-of-updater "-DIFF")))
-    `(
-      (defthm ,fixer-def
-        (equal (,fixer ,vector)
-               (if (,recognizer ,vector)
-                   ,vector
-                   (,creator)))
-        :rule-classes :definition)
-
-      (make-event
+       (accessor-of-updater (symbolicate$ pkg-witness accessor "-OF-" updater)))
+    `((make-event
 ; Prove that all `VECTOR$C' constraints are satisfied, and save the theorem
 ; names.
         `(encapsulate ()
@@ -523,17 +481,11 @@
            (strip-theory (set-difference-theories
                           (current-theory :here)
                           (current-theory 'working-theory)))
-           (current-theory 'working-theory)
-           '((:d ,fixer-def)))))
+           (current-theory 'working-theory))))
 
       (defthm-fi ,recognizer-of-creator
         (,recognizer (,creator))
         :theorem lem/vector$c::recognizer-of-creator
-        :bindings ,fi-bindings)
-
-      (defthm-fi ,recognizer-of-fixer
-        (,recognizer (,fixer ,vector))
-        :theorem lem/vector$c::recognizer-of-fixer
         :bindings ,fi-bindings)
 
       (defthm-fi ,recognizer-of-resizer
@@ -602,42 +554,27 @@
         :bindings ,fi-bindings)
 
       ,@(and resizable
-             `((defthm-fi ,accessor-of-resizer-inner
+             `((defthm-fi ,accessor-of-resizer
                  (implies (and (natp index)
                                (natp length)
-                               (< index length)
-                               (< index (,length ,vector)))
+                               (< index length))
                           (equal (,accessor index (,resizer length ,vector))
-                                 (,accessor index ,vector)))
-                 :theorem lem/vector$c::accessor-of-resizer-inner
-                 :bindings ,fi-bindings)
-
-               (defthm-fi ,accessor-of-resizer-outer
-                 (implies (and (natp index)
-                               (natp length)
-                               (< index length)
-                               (<= (,length ,vector) index))
-                          (equal (,accessor index (,resizer length ,vector))
-                                 ,(if element-creator$a
-                                      `(,element-creator$a)
-                                      initial-element)))
-                 :theorem lem/vector$c::accessor-of-resizer-outer
+                                 (if (< index (,length ,vector))
+                                     (,accessor index ,vector)
+                                     ,(if element-creator$a
+                                          `(,element-creator$a)
+                                          initial-element))))
+                 :theorem lem/vector$c::accessor-of-resizer
                  :bindings ,fi-bindings)))
 
-      (defthm-fi ,accessor-of-updater-same
-        (implies (equal index1 index2)
-                 (equal (,accessor index1 (,updater index2 element ,vector))
-                        element))
-        :theorem lem/vector$c::accessor-of-updater-same
-        :bindings ,fi-bindings)
-
-      (defthm-fi ,accessor-of-updater-diff
-        (implies (and (not (equal index1 index2))
-                      (natp index1)
+      (defthm-fi ,accessor-of-updater
+        (implies (and (natp index1)
                       (natp index2))
                  (equal (,accessor index1 (,updater index2 element ,vector))
-                        (,accessor index1 ,vector)))
-        :theorem lem/vector$c::accessor-of-updater-diff
+                        (if (equal index1 index2)
+                            element
+                            (,accessor index1 ,vector))))
+        :theorem lem/vector$c::accessor-of-updater
         :bindings ,fi-bindings))))
 
 
@@ -655,8 +592,6 @@
                               :fi-bindings fi-bindings))
 
             (vector (access vector$c-property property :name))
-            (recognizer (access vector$c-property property :recognizer))
-            (fixer (access vector$c-property property :fixer))
             (element-stobj-property (cdr (assoc :element-stobj-property tmp)))
             (pkg-witness (access vector$c-property property :pkg-witness))
 
@@ -664,9 +599,7 @@
             (end-label (cdr (assoc :end-label tmp)))
             (theory (access vector$c-property property :theory))
 
-            (defstobj-form (define-vector$c/make-defstobj-form tmp property))
-            (fixer-hack-form (define-vector$c/apply-fixer-hack property defstobj-form))
-            (fixer-hack (second fixer-hack-form)))
+            (defstobj-form (define-vector$c/make-defstobj-form tmp property)))
 
          `(progn
             (deflabel ,begin-label)
@@ -690,8 +623,6 @@
                      `((defconst ,initial-element ,initial-element-val))))
 
             ,defstobj-form
-
-            ,fixer-hack-form
 
             (encapsulate ()
 
@@ -745,27 +676,15 @@
                                   :to (1- (len lem/vector$c::*constraints*))
                                   :collect (symbolicate$ ',pkg-witness ',vector "-FIC-" n)))))
 
-              (defun-inline ,fixer (,vector)
-                (declare (xargs :stobjs ,vector))
-                (mbe :logic (if (,recognizer ,vector)
-                                ,vector
-                                (with-local-stobj ,fixer-hack
-                                  (mv-let (,vector ,fixer-hack)
-                                          (swap-stobjs ,vector ,fixer-hack)
-                                    ,vector)))
-                     :exec ,vector))
-
               ,@(define-vector$c/make-theorems tmp property))
 
             (deflabel ,end-label)
 
             (deftheory-static ,theory
-              (union-theories
-               (strip-theory
-                (set-difference-theories
-                 (current-theory ',end-label)
-                 (current-theory ',begin-label)))
-               '((:d ,(symbolicate$ pkg-witness fixer "-DEF")))))
+              (strip-theory
+               (set-difference-theories
+                (current-theory ',end-label)
+                (current-theory ',begin-label))))
 
             (in-theory
               (union-theories (current-theory ',begin-label)
@@ -792,7 +711,6 @@
        (contents-recognizer 'nil)
        (recognizer 'nil)
        (creator 'nil)
-       (fixer 'nil)
        (length 'nil)
        (resizer 'nil)
        (accessor 'nil)
@@ -811,7 +729,6 @@
                    contents-recognizer
                    recognizer
                    creator
-                   fixer
                    length
                    resizer
                    accessor

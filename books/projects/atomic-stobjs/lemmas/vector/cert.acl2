@@ -27,6 +27,5 @@
 ;;; POSSIBILITY OF SUCH DAMAGE.
 
 
-(in-package "ACL2")
 
 (include-book "../../portcullis")

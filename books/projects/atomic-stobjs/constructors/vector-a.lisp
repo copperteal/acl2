@@ -40,7 +40,7 @@
 
 
 ;;;; `DEFINE-VECTOR$A/PARSE-FORM'
-(defun define-vector$a/parse-form (form state)
+(defun define-vector$a/parse-form (form state) ; HERE
   (declare (xargs :mode :program
                   :stobjs state
                   :guard (true-listp form)))

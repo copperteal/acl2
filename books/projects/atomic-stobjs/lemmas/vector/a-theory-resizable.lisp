@@ -27,7 +27,7 @@
 ;;; POSSIBILITY OF SUCH DAMAGE.
 
 
-(in-package "LEM/VECTOR$A/THEORY")
+(in-package "LEM/VECTOR$A")
 (set-verify-guards-eagerness 2)
 
 (include-book "nat-defuns")
@@ -1214,3 +1214,14 @@
   (make-event
     `(defconst *constraints*
        ',(collect-constraint-info *exports* (w state)))))
+
+(in-theory
+  (disable equiv
+           copy-rec
+           copy
+           exportp-rec
+           exportp
+           export-acc
+           export
+           import-rec
+           import))

@@ -81,12 +81,6 @@
   (list (make-list (default-length)
                    :initial-element (initial-element))))
 
-(defun fixer (vector)
-  (declare (xargs :guard (recognizer vector)))
-  (if (recognizer vector)
-      vector
-      (creator)))
-
 (defun length (vector)
   (declare (xargs :guard (recognizer vector)))
   (len (nth 0 vector)))
@@ -163,9 +157,6 @@
 (defthm recognizer-of-creator
   (recognizer (creator)))
 
-(defthm recognizer-of-fixer
-  (recognizer (fixer vector)))
-
 (defthm recognizer-of-resizer
   (implies (recognizer vector)
            (recognizer (resizer length vector))))
@@ -202,33 +193,22 @@
            (equal (accessor index (creator))
                   (initial-element))))
 
-(defthm accessor-of-resizer-inner
+(defthm accessor-of-resizer
   (implies (and (natp index)
                 (natp length)
-                (< index length)
-                (< index (length vector)))
+                (< index length))
            (equal (accessor index (resizer length vector))
-                  (accessor index vector))))
+                  (if (< index (length vector))
+                      (accessor index vector)
+                      (initial-element)))))
 
-(defthm accessor-of-resizer-outer
-  (implies (and (natp index)
-                (natp length)
-                (< index length)
-                (<= (length vector) index))
-           (equal (accessor index (resizer length vector))
-                  (initial-element))))
-
-(defthm accessor-of-updater-same
-  (implies (equal index1 index2)
-           (equal (accessor index1 (updater index2 element vector))
-                  element)))
-
-(defthm accessor-of-updater-diff
-  (implies (and (not (equal index1 index2))
-                (natp index1)
+(defthm accessor-of-updater
+  (implies (and (natp index1)
                 (natp index2))
            (equal (accessor index1 (updater index2 element vector))
-                  (accessor index1 vector))))
+                  (if (equal index1 index2)
+                      element
+                      (accessor index1 vector)))))
 
 
 ;;;; Constraints
@@ -238,7 +218,6 @@
                       contents-recognizer
                       recognizer
                       creator
-                      fixer
                       length
                       resizer
                       accessor
@@ -251,3 +230,12 @@
   (make-event
     `(defconst *constraints*
        ',(collect-constraint-info *exports* (w state)))))
+
+(in-theory
+  (disable contents-recognizer
+           recognizer
+           creator
+           length
+           resizer
+           accessor
+           updater))
