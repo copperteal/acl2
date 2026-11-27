@@ -79,20 +79,6 @@
                   '*compound-real-type-specifier-names*
                   (list 'quote *compound-real-type-specifier-names*)))`)")
 
-#!ACL2
-(encapsulate ()
-  (local
-    (include-book "std/lists/remove-duplicates" :dir :system))
-
-  (local
-    (include-book "std/util/defredundant" :dir :system))
-
-  (make-event
-    `(std::defredundant :names (revappend-without-guard
-                                rev
-                                hons-remove-duplicates1
-                                hons-remove-duplicates))))
-
 
 (defsection interval-designator-p
   :parents (acl2-type-spec-p)
@@ -350,33 +336,176 @@
 (defun flatten-cd (name nest)
 ; Flatten nest of conjunctions or disjunctions without exponential blowup.
 ; `NAME' is `AND' or `OR', and `NEST' is the list of conjoined or disjoined
-; untranslated terms.  `FLATTEN-CD' returns a list of untranslated terms such
-; that evaluating (CONS NAME (FLATTEN-CD NAME NEST)) is logically equivalent to
-; evaluating (CONS NAME NEST).  However, this is a meta-theorem.  We cannot
-; prove it with `EV$' because macros cannot be `APPLY$'ed.
+; untranslated terms.  NEST is implicitly converted to a true list.
+;
+; `FLATTEN-CD' returns a list of untranslated terms such that the evaluation of
+; (CONS NAME (FLATTEN-CD NAME NEST)) is equal to the evaluation of (CONS NAME
+; NEST).  However, this is a meta-theorem.  We cannot prove it
+; with `EV$' because macros cannot be `APPLY$'ed.
   (declare (xargs :guard (member-eq name '(and or))
                   :type-prescription (true-listp (flatten-cd name nest)))
            (type (member and or) name))
   (cond
-; Our meta theorem is trivially true here.
     ((atom nest)
+; (CONS NAME NEST) and (CONS NAME NIL) have the same evaluation when NEST is an
+; ATOM.
      nil)
+
     ((consp (car nest))
-; We explain our meta reasoning for this case:
+; NEST is a CONSP and (CAR NEST) is a CONSP.
      (let* ((op (caar nest))
             (forms (if (member-eq op '(and or))
-; We make an inductive assumption of our meta theorem here with (CAR NEST) as
-; (CONS OP NEST'), that when the `MEMBER' condition holds, the terms obtained
-; from consing `NAME' onto either of these `IF'-branches are logically
-; equivalent.
                        (if (eq op name)
                            (flatten-cd name (cdar nest))
                            (list (cons op (flatten-cd op (cdar nest)))))
                        (list (car nest)))))
-; We use a second induction assumption here:
+; We must justify ourselves in three distinct cases:
+
+; 1. Suppose `OP' is neither 'AND' nor 'OR'.  We have the following
+; identifications:
+;
+; (CONS NAME
+;       (APPEND (LIST (CAR NEST))
+;               (FLATTEN-CD NAME (CDR NEST))))
+;
+; by definition of APPEND, evaluates as
+;
+; (CONS NAME
+;       (CONS (CAR NEST)
+;             (FLATTEN-CD NAME (CDR NEST))))
+;
+; by associativity of NAME, evaluates as
+;
+; (CONS NAME
+;       (CONS (CAR NEST)
+;             (CONS NAME
+;                   (FLATTEN-CD NAME (CDR NEST)))))
+;
+; by induction, evaluates as
+;
+; (CONS NAME
+;       (CONS (CAR NEST)
+;             (CONS NAME (CDR NEST))))
+;
+; by associativity of NAME, evaluates as
+;
+; (CONS NAME
+;       (CONS (CAR NEST)
+;             (CDR NEST)))
+;
+; by ACL2::CONS-CAR-CDR, evaluates as
+;
+; (CONS NAME NEST)
+
+; 2. Suppose `OP' is NAME.  We have the following identifications:
+;
+; (CONS NAME
+;       (APPEND (FLATTEN-CD NAME (CDAR NEST))
+;               (FLATTEN-CD NAME (CDR NEST))))
+;
+; by associativity of NAME, evaluates as
+;
+; (CONS NAME
+;       (APPEND (LIST (CONS NAME
+;                           (FLATTEN-CD NAME (CDAR NEST))))
+;               (LIST (CONS NAME
+;                           (FLATTEN-CD NAME (CDR NEST))))))
+;
+; by the definition of APPEND, evaluates as
+;
+; (CONS NAME
+;       (LIST (CONS NAME
+;                   (FLATTEN-CD NAME (CDAR NEST)))
+;             (CONS NAME
+;                   (FLATTEN-CD NAME (CDR NEST)))))
+;
+; by induction, evaluates as
+;
+; (CONS NAME
+;       (LIST (CONS NAME (CDAR NEST))
+;             (CONS NAME (CDR NEST))))
+;
+; by associativity of NAME, evaluates as
+;
+; (CONS NAME
+;       (CONS (CAR NEST)
+;             (CDR NEST)))
+;
+; by ACL2::CONS-CAR-CDR, evalues as
+;
+; (CONS NAME NEST)
+
+; 3. Suppose `OP' and NAME are not equal, but one is `and' and the other is
+; `OR'. We have the following identifications:
+;
+; (CONS NAME
+;       (APPEND (LIST (CONS OP (FLATTEN-CD OP (CDAR NEST))))
+;               (FLATTEN-CD NAME (CDR NEST))))
+;
+; by definition of APPEND, evaluates as
+;
+; (CONS NAME
+;       (CONS (CONS OP (FLATTEN-CD OP (CDAR NEST)))
+;             (FLATTEN-CD NAME (CDR NEST))))
+;
+; by associativity of NAME, evaluates as
+;
+; (CONS NAME
+;       (CONS (CONS OP (FLATTEN-CD OP (CDAR NEST)))
+;             (CONS NAME
+;                   (FLATTEN-CD NAME (CDR NEST)))))
+;
+; by induction, evaluates as
+;
+; (CONS NAME
+;       (CONS (CONS OP (CDAR NEST))
+;             (CONS NAME (CDR NEST))))
+;
+; by associativity of NAME and choice of OP, evaluates as
+;
+; (CONS NAME
+;       (CONS (CAR NEST)
+;             (CDR NEST)))
+;
+; by ACL2::CONS-CAR-CDR, evaluates as
+;
+; (CONS NAME NEST)
+
        (append forms (flatten-cd name (cdr nest)))))
+
     (t
-; Our meta theorem is true here by induction.
+; NEST is a CONSP, but (CAR NEST) is an ATOM.
+;
+; Suppose (CONS NAME (FLATTEN-CD NAME (CDR NEST))) has the same evaluation as
+; (CONS NAME (CDR NEST)).  Then we have the following identifications:
+;
+; (CONS NAME
+;       (CONS (CAR NEST)
+;             (FLATTEN-CD NAME (CDR NEST))))
+;
+; by associativity of NAME, evaluates as
+;
+; (CONS NAME
+;       (CONS (CAR NEST)
+;             (CONS NAME
+;                   (FLATTEN-CD NAME (CDR NEST)))))
+;
+; by substitution of our induction hypothesis, evaluates as
+;
+; (CONS NAME
+;       (CONS (CAR NEST)
+;             (CONS NAME (CDR NEST))))
+;
+; by associativity of NAME, evaluates as
+;
+; (CONS NAME
+;       (CONS (CAR NEST)
+;             (CDR NEST)))
+;
+; by ACL2::CONS-CAR-CDR, evaluates as
+;
+; (CONS NAME NEST)
+;
      (cons (car nest)
            (flatten-cd name (cdr nest))))))
 
@@ -449,10 +578,16 @@
                   ;; (name . (type1 ... typek))
                   (t
                    (cons name
-                         (acl2::hons-remove-duplicates
-                          (flatten-cd name
-                                      (list (typep$expansion object (car params))
-                                            (typep$expansion object (cons name (cdr params))))))))))
+; We would like to remove duplicates here.  We cannot naively apply
+; `ACL2::REMOVE-DUPLICATES-EQUAL' because some terms may serve as guards for
+; others (e.g. `SATISFIES').  We cannot naively apply
+; `ACL2::HONS-REMOVE-DUPLICATES' because the final term of some conjunction or
+; disjunction (possibly nested) may be a `SATISFIES' or `MEMBER' and that would
+; alter the value of a generalized boolean while preserving its truthiness.  We
+; leave this optimization for now.
+                         (flatten-cd name
+                                     (list (typep$expansion object (car params))
+                                           (typep$expansion object (cons name (cdr params)))))))))
                (complex ; (complex . (type-spec))
                 (let ((type-spec (car params)))
                   (append `(and (complex/complex-rationalp ,object))
@@ -506,14 +641,11 @@
   '(complex (integer (-3) 7)))') returns
   @(`(:code (typep$expansion 'x '(complex (integer (-3) 7))))`)</p>
 
-  <p>@('typep$expansion') is has two optimizations over the naive expansion of a
-  type specifier.  First, if the expansion would have nested @('and') forms,
-  then @('typep$expansion') flattens them.  This is done similarly with nested
+  <p>@('typep$expansion') has an optimization over the naive expansion of a type
+  specifier.  If the expansion would have nested @('and') forms, then
+  @('typep$expansion') flattens them.  This is done similarly with nested
   @('or') forms, and is recursive.  However, @('typep$expansion') does not
-  distibute conjunction over disjunction nor the reverse.  Second, if the
-  expansion would have repeated checks, these redundancies are sometimes
-  detected and removed.  For example, @('(typep$expansion 'x '(and integer
-  unsigned-byte))') only checks if @('x') is an integer once.</p>
+  distibute conjunction over disjunction nor the reverse.</p>
 
   <p>This function is warranted.</p>"
 
@@ -534,6 +666,13 @@
   @(tsee defabbrev).</p>"
 
   (defmacro typep$ (object type-spec)
+; The justification that `TYPEP$' is semantically consistent regardless of its
+; arguments depends on two things:
+;
+; 1. The meta-theorem established in the comments of `FLATTEN-CD', and
+; 2. The implementation of `TYPEP$RUNTIME' and `TYPEP$EXPANSION' are consistent.
+;
+; Both of these currently rely on manual checks.
     (declare (xargs :guard t))
 ; If `TYPE-SPEC' is a quoted constant and `OBJECT' is not, then we macro expand
 ; into the appropriate conjunction or disjunction of recognizers applied to
@@ -863,4 +1002,4 @@
   :long
   "@(`(:code (list 'deftheory 'theory
                    (list 'quote (let ((world (w state)))
-                                  (acl2::rev (acl2::theory 'theory))))))`)")
+                                  (reverse (acl2::theory 'theory))))))`)")
