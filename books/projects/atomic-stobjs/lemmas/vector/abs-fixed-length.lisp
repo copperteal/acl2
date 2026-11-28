@@ -31,7 +31,7 @@
 (set-verify-guards-eagerness 2)
 
 (include-book "c-fixed-length")
-(include-book "a-theory-fixed-length")
+(include-book "a-fixed-length")
 
 
 ;;;; `VECTOR$CORR-CONTENTS'

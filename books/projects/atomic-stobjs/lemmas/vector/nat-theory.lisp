@@ -20,6 +20,11 @@
                nat-equiv-implies-equal-nfix-1
                nfix-under-nat-equiv))))
 
+(defthm nfix-when-not-natp
+  (implies (or (zp x)
+               (not (natp x)))
+           (equal (nfix x) 0)))
+
 (defcong nat-equiv equal (nth n l) 1)
 
 (in-theory

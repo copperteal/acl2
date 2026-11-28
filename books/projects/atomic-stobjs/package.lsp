@@ -137,13 +137,6 @@
                repeat))
    '(length)))
 
-(defpkg "LEM/VECTOR$A/DEFUNS"
-  (set-difference-eq
-   (union-eq *common-lisp-symbols-from-main-lisp-package*
-             *acl2-exports*
-             '(collect-constraint-info))
-   '(length)))
-
 (defpkg "LEM/VECTOR$A"
   (set-difference-eq
    (union-eq *common-lisp-symbols-from-main-lisp-package*
@@ -170,14 +163,6 @@
              '(hons-remove-assoc
                alist-fix
                equal-by-nths-hint))
-   '(boundp
-     count)))
-
-(defpkg "LEM/HASH-TABLE$A/DEFUNS"
-  (set-difference-eq
-   (union-eq *common-lisp-symbols-from-main-lisp-package*
-             *acl2-exports*
-             '(<< collect-constraint-info))
    '(boundp
      count)))
 

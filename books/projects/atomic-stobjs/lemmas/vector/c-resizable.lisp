@@ -233,9 +233,16 @@
 
 (in-theory
   (disable contents-recognizer
+           (contents-recognizer)
            recognizer
+           (recognizer)
            creator
+           (creator)
            length
+           (length)
            resizer
+           (resizer)
            accessor
-           updater))
+           (accessor)
+           updater
+           (updater)))

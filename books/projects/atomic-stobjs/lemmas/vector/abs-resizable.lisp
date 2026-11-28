@@ -31,7 +31,7 @@
 (set-verify-guards-eagerness 2)
 
 (include-book "c-resizable")
-(include-book "a-theory-resizable")
+(include-book "a-resizable")
 
 
 ;;;; `VECTOR$CORR-CONTENTS'
