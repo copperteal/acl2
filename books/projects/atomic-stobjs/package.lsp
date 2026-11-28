@@ -162,7 +162,10 @@
              '(collect-constraint-info)
              '(hons-remove-assoc
                alist-fix
-               equal-by-nths-hint))
+               alist-keys
+               equal-by-nths-hint
+               remove-adjacent-duplicates
+               merge-sort-lexorder))
    '(boundp
      count)))
 
