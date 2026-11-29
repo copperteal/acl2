@@ -36,12 +36,25 @@
 
 
 ;;;; Element Constraints
-(encapsulate (((name) => *)
-              ((default-length) => *)
-              ((initial-element) => *)
-              ((element-recognizer *) => *)
-              ((element-fixer *) => *)
-              ((element-equiv * *) => *))
+(encapsulate (((name) => *
+               :formals ()
+               :guard t)
+              ((default-length) => *
+               :formals ()
+               :guard t)
+              ((initial-element) => *
+               :formals ()
+               :guard t)
+              ((element-recognizer *) => *
+               :formals (x)
+               :guard t)
+              ((element-fixer *) => *
+               :formals (element)
+               :guard (element-recognizer element))
+              ((element-equiv * *) => *
+               :formals (element1 element2)
+               :guard (and (element-recognizer element1)
+                           (element-recognizer element2))))
   (local
     (defun name ()
       (declare (xargs :guard t
@@ -234,6 +247,7 @@
                               (<= bound (default-length))
                               (recognizer vector2)
                               (<= bound (default-length)))
+                  :verify-guards nil
                   :type-prescription :none))
   (if (zp bound)
       t
@@ -245,6 +259,7 @@
 (defun equiv (vector1 vector2)
   (declare (xargs :guard (and (recognizer vector1)
                               (recognizer vector2))
+                  :verify-guards nil
                   :type-prescription :none))
   (equiv-rec (default-length) vector1 vector2))
 
@@ -325,6 +340,10 @@
   :rule-classes
   ((:rewrite :corollary (equal (element-recognizer (accessor index vector)) t))
    (:forward-chaining :trigger-terms ((accessor index vector)))))
+
+(verify-guards equiv-rec)
+
+(verify-guards equiv)
 
 (local
   (defthm recognizer-rec-of-updater-rec
@@ -854,7 +873,10 @@
 
 
 ;;;; Element Copy
-(encapsulate (((element-copy * *) => *))
+(encapsulate (((element-copy * *) => *
+               :formals (element1 element2)
+               :guard (and (element-recognizer element1)
+                           (element-recognizer element2))))
   (local
     (defun element-copy (element1 element2)
       (declare (xargs :guard t
@@ -1001,9 +1023,16 @@
 
 
 ;;;; Element Export
-(encapsulate (((element-export-p *) => *)
-              ((element-export *) => *)
-              ((element-import * *) => *))
+(encapsulate (((element-export-p *) => *
+               :formals (x)
+               :guard t)
+              ((element-export *) => *
+               :formals (element)
+               :guard (element-recognizer element))
+              ((element-import * *) => *
+               :formals (export element)
+               :guard (and (element-export-p export)
+                           (element-recognizer element))))
   (local
     (defun element-export-p (x)
       (declare (xargs :guard t

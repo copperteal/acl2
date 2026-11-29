@@ -35,9 +35,15 @@
 
 
 ;;;; Element Constraints
-(encapsulate (((default-length) => *)
-              ((element-recognizer *) => *)
-              ((initial-element) => *))
+(encapsulate (((default-length) => *
+               :formals ()
+               :guard t)
+              ((element-recognizer *) => *
+               :formals (x)
+               :guard t)
+              ((initial-element) => *
+               :formals ()
+               :guard t))
   (local
     (defun default-length ()
       (declare (xargs :guard t))
