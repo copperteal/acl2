@@ -25,6 +25,27 @@
                (not (natp x)))
            (equal (nfix x) 0)))
 
+(defthm nat-equiv-when-equal-nfix
+  (implies (equal (nfix x) (nfix y))
+           (nat-equiv x y)))
+
+(defthm nat-equiv-when-natp
+  (implies (and (natp x)
+                (natp y))
+           (equal (nat-equiv x y)
+                  (equal x y))))
+
+(defthm nat-equiv-when-zp
+  (and (implies (zp x)
+                (nat-equiv x 0))
+       (implies (zp y)
+                (nat-equiv 0 y)))
+  :rule-classes
+  ((:forward-chaining :corollary (implies (zp x)
+                                          (nat-equiv x 0)))
+   (:forward-chaining :corollary (implies (zp y)
+                                          (nat-equiv 0 y)))))
+
 (defcong nat-equiv equal (nth n l) 1)
 
 (in-theory

@@ -30,6 +30,7 @@
 (in-package "LEM/VECTOR$A")
 (set-verify-guards-eagerness 2)
 
+(include-book "std/lists/list-fix" :dir :system)
 (include-book "nat-defuns")
 (local
   (include-book "nat-theory"))
@@ -138,6 +139,20 @@
 
 (defthm element-fixer-mod-element-equiv
   (element-equiv (element-fixer element) element))
+
+(defthm element-equiv-when-equal-element-fixer
+  (implies (equal (element-fixer element1) (element-fixer element2))
+           (element-equiv element1 element2)))
+
+(defthm element-equiv-when-element-recognizer
+  (implies (and (element-recognizer element1)
+                (element-recognizer element2))
+           (equal (element-equiv element1 element2)
+                  (equal element1 element2))))
+
+(local
+  (in-theory
+    (disable element-equiv-rw)))
 
 
 ;;;; Definitions
@@ -413,14 +428,14 @@
                     (accessor 0 vector)))))
 
 (local
-  (defun double-dec-ind (index length)
-    (declare (xargs :guard (and (natp index)
-                                (natp length))))
-    (if (or (zp index)
-            (zp length))
-        (list index length)
-        (double-dec-ind (1- index)
-                        (1- length)))))
+  (defun double-dec-ind (index1 index2)
+    (declare (xargs :guard (and (natp index1)
+                                (natp index2))))
+    (if (or (zp index1)
+            (zp index2))
+        (list index1 index2)
+        (double-dec-ind (1- index1)
+                        (1- index2)))))
 
 (local
   (defthm accessor-rec-of-creator-rec
@@ -497,9 +512,8 @@
 (defcong nat-equiv equal (equiv-rec bound vector1 vector2) 1
   :hints
   (("Goal"
-    :in-theory (e/d (nat-equiv
-                     nfix)
-                    (accessor)))))
+    :induct (double-dec-ind bound bound-equiv)
+    :in-theory (disable accessor))))
 
 
 ;;;; Lengths
@@ -740,8 +754,6 @@
 
 
 ;;;; EQUIV Congruences
-(defcong equiv equal (length vector) 1)
-
 (defcong equiv equal (fixer vector) 1)
 
 (defthm fixer-mod-equiv
@@ -758,6 +770,8 @@
   (("Goal"
     :in-theory (e/d (fixer)
                     (vector-equality)))))
+
+(defcong equiv equal (length vector) 1)
 
 (defcong equiv equal (resizer length vector) 2
   :hints
@@ -832,8 +846,7 @@
             (accessor index1 vector))))
   :hints
   (("Goal"
-    :in-theory (e/d (nat-equiv)
-                    (accessor-of-updater-weak))
+    :in-theory (disable accessor-of-updater-weak)
     :use ((:instance accessor-of-updater-weak
                      (index1 (nfix index1))
                      (index2 (nfix index2))
@@ -842,14 +855,14 @@
 (local
   (defthm updater-of-updater-same-lemma
     (equiv-rec bound
-               (updater index1 element
+               (updater index1 element1
                         (updater index1 element2 vector))
-               (updater index1 element vector))))
+               (updater index1 element1 vector))))
 
 (defthm updater-of-updater-same
   (implies (nat-equiv index1 index2)
-           (equal (updater index1 element (updater index2 element2 vector))
-                  (updater index1 element vector))))
+           (equal (updater index1 element1 (updater index2 element2 vector))
+                  (updater index1 element1 vector))))
 
 (local
   (defthm updater-of-updater-diff-lemma
@@ -865,14 +878,14 @@
            (equal (updater index1 element1 (updater index2 element2 vector))
                   (updater index2 element2 (updater index1 element1 vector))))
   :rule-classes
-  ((:rewrite :loop-stopper ((index1 index2)))))
+  ((:rewrite :loop-stopper ((index1 index2 updater)))))
 
 (local
   (in-theory
     (disable equiv-def)))
 
 
-;;;; Element Copy
+;;;; ELEMENT-COPY
 (encapsulate (((element-copy * *) => *
                :formals (element1 element2)
                :guard (and (element-recognizer element1)
@@ -935,12 +948,7 @@
                  ((< (nfix index) (nfix (double-rewrite bound)))
                   (accessor index (double-rewrite vector2)))
                  (t
-                  (accessor index (double-rewrite vector1)))))
-        :hints
-        (("Goal"
-          :in-theory (enable natp
-                             nfix
-                             nat-equiv)))))
+                  (accessor index (double-rewrite vector1)))))))
 
     (local
       (in-theory
@@ -985,6 +993,10 @@
                 (accessor index vector2))
                (t
                 (accessor index vector1)))))))
+
+(local
+  (in-theory
+    (disable copy-rec)))
 
 
 ;;;; `COPY'
@@ -1131,53 +1143,58 @@
 
 (defthm exportp-cr
   (implies (exportp x)
-           (true-listp x))
+           (and (consp x)
+                (true-listp x)))
   :rule-classes :compound-recognizer)
 
 
 ;;;; `EXPORT-ACC'
 (defun export-acc (bound acc vector)
   (declare (xargs :guard (and (natp bound)
+                              (true-listp acc)
                               (exportp-rec acc)
                               (recognizer vector)
                               (<= bound (default-length)))
                   :type-prescription :none))
   (if (zp bound)
-      acc
+      (acl2::llist-fix acc)
       (let* ((index (1- bound))
              (element (accessor index vector))
              (element-export (element-export element)))
-        (export-acc index (cons element-export acc) vector))))
+        (export-acc index
+                    (cons element-export acc)
+                    vector))))
 
 (defthm export-acc-tp
-  (equal (true-listp (export-acc bound acc vector))
-         (true-listp acc))
+  (true-listp (export-acc bound acc vector))
   :rule-classes
-  ((:type-prescription :typed-term (export-acc bound acc vector)
+  ((:rewrite :corollary (equal (true-listp (export-acc bound acc vector)) t))
+   (:type-prescription :typed-term (export-acc bound acc vector)
                        :corollary (implies (true-listp acc)
                                            (true-listp (export-acc bound acc vector))))))
 
 (defthm exportp-rec-of-export-acc
-  (equal (exportp-rec (export-acc bound acc vector))
-         (exportp-rec acc)))
+  (implies (true-listp acc)
+           (equal (exportp-rec (export-acc bound acc vector))
+                  (exportp-rec acc))))
 
 (defcong nat-equiv equal (export-acc bound acc vector) 1
   :hints
   (("Goal"
-    :in-theory (enable natp
-                       nfix
-                       nat-equiv))))
+    :induct (double-dec-ind bound bound-equiv))))
 
 (defcong equiv equal (export-acc bound acc vector) 3)
 
 (defthm len-of-export-acc
   (equal (len (export-acc bound acc vector))
-         (+ (nfix bound) (len acc)))
-  :hints
-  (("Goal"
-    :in-theory (enable nfix))))
+         (+ (nfix bound) (len acc))))
 
 (encapsulate ()
+  (local
+    (defthm nth-of-true-list-fix
+      (equal (nth n (true-list-fix x))
+             (nth n x))))
+
   (local
     (defthm nth-of-export-acc-lemma
       (implies (and (natp n)
@@ -1273,12 +1290,7 @@
                               (< index2 index1)
                               (<= (+ (len list) index1) index2))
                           (updater index2 element (import-rec list index1 vector))
-                          (import-rec list index1 vector))))
-      :hints
-      (("goal"
-        :in-theory (enable natp
-                           nfix
-                           nat-equiv)))))
+                          (import-rec list index1 vector))))))
 
   (local
     (defthm accessor-of-import-rec-lemma
@@ -1293,12 +1305,7 @@
                          (element-import (nth (- index1 index2) list)
                                          :ignore))
                         (t
-                         (accessor index1 vector)))))
-      :hints
-      (("Goal"
-        :in-theory (enable natp
-                           nfix
-                           nat-equiv)))))
+                         (accessor index1 vector)))))))
 
   (defthm accessor-of-import-rec
     (equal (accessor index1 (import-rec list index2 vector))
