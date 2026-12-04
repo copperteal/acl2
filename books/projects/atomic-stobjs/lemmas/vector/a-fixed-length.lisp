@@ -318,12 +318,14 @@
 (defthm natp-of-length
   (natp (length vector))
   :rule-classes
-  ((:type-prescription :typed-term (length vector))))
+  ((:rewrite :corollary (equal (natp (length vector)) t))
+   (:type-prescription :typed-term (length vector))))
 
 (defthm recognizer-of-resizer
   (recognizer (resizer length vector))
   :rule-classes
-  ((:forward-chaining :trigger-terms ((resizer length vector)))))
+  ((:rewrite :corollary (equal (recognizer (resizer length vector)) t))
+   (:forward-chaining :trigger-terms ((resizer length vector)))))
 
 (local
   (defthm element-recognizer-of-accessor-rec
@@ -516,6 +518,16 @@
     :in-theory (disable accessor))))
 
 
+;;;; FIXER
+(defthm fixer-when-recognizer
+  (implies (recognizer vector)
+           (equal (fixer vector) vector)))
+
+(defthm fixer-when-not-recognizer
+  (implies (not (recognizer vector))
+           (equal (fixer vector) (creator))))
+
+
 ;;;; Lengths
 (defthm length-rw
   (equal (length vector)
@@ -657,72 +669,73 @@
            (equiv-rec bound x z))
   :rule-classes nil)
 
-(encapsulate ()
-  (local
-    (defun equiv-rec/shim (bound vector1 vector2)
-      (declare (xargs :guard (natp bound)
-                      :type-prescription :none))
-      (if (zp bound)
-          t
-          (let ((bound (1- bound)))
-            (and (equal (accessor-rec bound vector1)
-                        (accessor-rec bound vector2))
-                 (equiv-rec/shim bound vector1 vector2))))))
+(local
+  (encapsulate ()
+    (local
+      (defun equiv-rec/shim (bound vector1 vector2)
+        (declare (xargs :guard (natp bound)
+                        :type-prescription :none))
+        (if (zp bound)
+            t
+            (let ((bound (1- bound)))
+              (and (equal (accessor-rec bound vector1)
+                          (accessor-rec bound vector2))
+                   (equiv-rec/shim bound vector1 vector2))))))
 
-  (local
-    (defun subgoal-8-ind (vector1 vector2)
-      (declare (xargs :guard t))
-      (if (or (atom vector1)
-              (atom vector2))
-          (list vector1 vector2)
-          (subgoal-8-ind (cdr vector1) (cdr vector2)))))
+    (local
+      (defun subgoal-8-ind (vector1 vector2)
+        (declare (xargs :guard t))
+        (if (or (atom vector1)
+                (atom vector2))
+            (list vector1 vector2)
+            (subgoal-8-ind (cdr vector1) (cdr vector2)))))
 
-  (local
-    (defthm subgoal-8
-      (implies (and (recognizer-rec vector1)
-                    (not (equal vector1 vector2))
-                    (recognizer-rec vector2)
-                    (equal (len vector2) (len vector1)))
-               (not (equiv-rec/shim (len vector1) vector1 vector2)))
-      :hints
-      (("Goal"
-        :induct (subgoal-8-ind vector1 vector2)))))
+    (local
+      (defthm subgoal-8
+        (implies (and (recognizer-rec vector1)
+                      (not (equal vector1 vector2))
+                      (recognizer-rec vector2)
+                      (equal (len vector2) (len vector1)))
+                 (not (equiv-rec/shim (len vector1) vector1 vector2)))
+        :hints
+        (("Goal"
+          :induct (subgoal-8-ind vector1 vector2)))))
 
-  (local
-    (defthm equiv-rec/shim-symmetric
-      (equal (equiv-rec/shim bound vector1 vector1)
-             t)))
+    (local
+      (defthm equiv-rec/shim-symmetric
+        (equal (equiv-rec/shim bound vector1 vector1)
+               t)))
 
-  (local
-    (defthm vector-equality/shim
+    (local
+      (defthm vector-equality/shim
+        (implies (or (recognizer vector1)
+                     (recognizer vector2))
+                 (equal (equal vector1 vector2)
+                        (and (recognizer vector1)
+                             (recognizer vector2)
+                             (equiv-rec/shim (default-length)
+                                             vector1 vector2))))
+        :hints
+        (("Goal"
+          :do-not-induct t))))
+
+    (local
+      (defthm equiv-rec/shim-rw
+        (implies (and (recognizer vector1)
+                      (recognizer vector2))
+                 (equal (equiv-rec bound vector1 vector2)
+                        (equiv-rec/shim bound vector1 vector2)))))
+
+    (defthmd vector-equality
       (implies (or (recognizer vector1)
                    (recognizer vector2))
                (equal (equal vector1 vector2)
                       (and (recognizer vector1)
                            (recognizer vector2)
-                           (equiv-rec/shim (default-length)
-                                           vector1 vector2))))
+                           (equiv-rec (default-length) vector1 vector2))))
       :hints
       (("Goal"
-        :do-not-induct t))))
-
-  (local
-    (defthm equiv-rec/shim-rw
-      (implies (and (recognizer vector1)
-                    (recognizer vector2))
-               (equal (equiv-rec bound vector1 vector2)
-                      (equiv-rec/shim bound vector1 vector2)))))
-
-  (defthm vector-equality
-    (implies (or (recognizer vector1)
-                 (recognizer vector2))
-             (equal (equal vector1 vector2)
-                    (and (recognizer vector1)
-                         (recognizer vector2)
-                         (equiv-rec (default-length) vector1 vector2))))
-    :hints
-    (("Goal"
-      :do-not-induct t))))
+        :do-not-induct t)))))
 
 (local
   (in-theory
@@ -746,57 +759,56 @@
 (defthm equiv-def
   (equal (equiv vector1 vector2)
          (equal (fixer vector1) (fixer vector2)))
-  :rule-classes :definition)
+  :rule-classes :definition
+  :hints
+  (("Goal"
+    :in-theory (enable vector-equality))))
 
 (local
   (in-theory
     (disable equiv)))
 
+(defthm equiv-when-equal-fixer
+  (implies (equal (fixer vector1) (fixer vector2))
+           (equiv vector1 vector2)))
+
+(defthm equiv-when-recognizer
+  (implies (and (recognizer vector1)
+                (recognizer vector2))
+           (equal (equiv vector1 vector2)
+                  (equal vector1 vector2))))
+
+(local
+  (in-theory
+    (disable equiv-def)))
+
 
 ;;;; EQUIV Congruences
-(defcong equiv equal (fixer vector) 1)
+(defcong equiv equal (fixer vector) 1
+  :hints
+  (("Goal"
+    :in-theory (enable equiv-def))))
 
 (defthm fixer-mod-equiv
   (equiv (fixer vector) vector))
 
-(defcong equiv equal (equiv-rec bound vector1 vector2) 2
-  :hints
-  (("Goal"
-    :in-theory (e/d (fixer)
-                    (vector-equality)))))
-
-(defcong equiv equal (equiv-rec bound vector1 vector2) 3
-  :hints
-  (("Goal"
-    :in-theory (e/d (fixer)
-                    (vector-equality)))))
-
 (defcong equiv equal (length vector) 1)
 
-(defcong equiv equal (resizer length vector) 2
-  :hints
-  (("Goal"
-    :in-theory (enable fixer))))
+(defcong equiv equal (resizer length vector) 2)
 
 (defcong equiv equal (accessor index vector) 2
   :hints
   (("Goal"
-    :in-theory (enable fixer))))
+    :in-theory (enable accessor))))
 
 (defcong equiv equal (updater index element vector) 3
   :hints
   (("Goal"
-    :in-theory (enable fixer))))
+    :in-theory (enable updater))))
 
-
-;;;; FIXER
-(defthm fixer-when-recognizer
-  (implies (recognizer vector)
-           (equal (fixer vector) vector)))
+(defcong equiv equal (equiv-rec bound vector1 vector2) 2)
 
-(defthm fixer-when-not-recognizer
-  (implies (not (recognizer vector))
-           (equal (fixer vector) (creator))))
+(defcong equiv equal (equiv-rec bound vector1 vector2) 3)
 
 
 ;;;; Out of Bounds
@@ -819,6 +831,10 @@
                           (updater index element (creator))
                           (creator)))
       :rule-classes nil))
+
+  (local
+    (in-theory
+      (enable vector-equality)))
 
   (defthm updater-oob
     (implies (<= (default-length) (nfix index))
@@ -862,7 +878,10 @@
 (defthm updater-of-updater-same
   (implies (nat-equiv index1 index2)
            (equal (updater index1 element1 (updater index2 element2 vector))
-                  (updater index1 element1 vector))))
+                  (updater index1 element1 vector)))
+  :hints
+  (("Goal"
+    :in-theory (enable vector-equality))))
 
 (local
   (defthm updater-of-updater-diff-lemma
@@ -878,11 +897,133 @@
            (equal (updater index1 element1 (updater index2 element2 vector))
                   (updater index2 element2 (updater index1 element1 vector))))
   :rule-classes
-  ((:rewrite :loop-stopper ((index1 index2 updater)))))
+  ((:rewrite :loop-stopper ((index1 index2 updater))))
+  :hints
+  (("Goal"
+    :in-theory (enable vector-equality))))
 
 (local
   (in-theory
     (disable equiv-def)))
+
+
+;;;; Extensionality
+(defun-sk vector-same-elements (vector1 vector2)
+  (declare (xargs :guard (and (recognizer vector1)
+                              (recognizer vector2))
+                  :type-prescription :none))
+  (forall index
+    (non-exec
+      (element-equiv (accessor index vector1)
+                     (accessor index vector2))))
+  :rewrite :direct
+  :skolem-name vector-index)
+
+(defthm booleanp-of-vector-same-elements
+  (booleanp (vector-same-elements vector1 vector2))
+  :rule-classes :type-prescription)
+
+(local
+  (in-theory
+    (disable vector-same-elements
+             vector-same-elements-necc)))
+
+(encapsulate ()
+  (local
+    (defthm vector-same-elements-reflexive
+      (vector-same-elements x x)
+      :hints
+      (("Goal"
+        :expand ((vector-same-elements x x))))))
+
+  (local
+    (defthm vector-same-elements-symmetric
+      (implies (vector-same-elements x y)
+               (vector-same-elements y x))
+      :hints
+      (("Goal"
+        :in-theory (enable vector-same-elements-necc)
+        :expand ((vector-same-elements y x))))))
+
+  (local
+    (defthm vector-same-elements-transitive
+      (implies (and (vector-same-elements x y)
+                    (vector-same-elements y z))
+               (vector-same-elements x z))
+      :rule-classes nil
+      :hints
+      (("Goal"
+        :in-theory (enable vector-same-elements-necc)
+        :expand ((vector-same-elements x z))))))
+
+  (defequiv vector-same-elements
+    :hints
+    (("Goal"
+      :use vector-same-elements-transitive))))
+
+(defrefinement equiv vector-same-elements
+  :hints
+  (("Goal"
+    :expand ((vector-same-elements x y)))))
+
+(encapsulate ()
+  (local
+    (defthm vector-extensionality-lemma-2
+      (implies (and (recognizer vector1)
+                    (recognizer vector2)
+                    (vector-same-elements vector1 vector2))
+               (equiv-rec bound vector1 vector2))
+      :rule-classes nil
+      :hints
+      (("Subgoal *1/2"
+        :use ((:instance vector-same-elements-necc
+                         (index (+ -1 bound))))))))
+
+  (local
+    (defthm vector-extensionality-lemma-1
+      (implies (and (recognizer vector1)
+                    (recognizer vector2)
+                    (equiv-rec (length vector1)
+                               vector1 vector2))
+               (vector-same-elements vector1 vector2))
+      :rule-classes nil
+      :hints
+      (("Goal"
+        :in-theory (disable equiv-def)
+        :use equiv
+        :expand ((vector-same-elements vector1 vector2))))))
+
+  (local
+    (defthm vector-extensionality-lemma-0
+      (implies (and (recognizer vector1)
+                    (recognizer vector2))
+               (iff (equiv-rec (length vector1) vector1 vector2)
+                    (vector-same-elements vector1 vector2)))
+      :rule-classes nil
+      :hints
+      (("Subgoal 2"
+        :use ((:instance vector-extensionality-lemma-2
+                         (bound (length vector1)))))
+       ("Subgoal 1"
+        :use vector-extensionality-lemma-1))))
+
+  (defthm vector-extensionality
+    (implies (and (recognizer vector1)
+                  (recognizer vector2))
+             (equal (equal vector1 vector2)
+                    (let ((index (vector-index vector1 vector2)))
+                      (element-equiv (accessor index vector1)
+                                     (accessor index vector2)))))
+    :hints
+    (("Goal"
+      :do-not-induct t
+      :in-theory (enable vector-same-elements
+                         vector-equality)
+      :use vector-extensionality-lemma-0))))
+
+(local
+  (in-theory
+    (disable vector-extensionality)))
 
 
 ;;;; ELEMENT-COPY
@@ -952,7 +1093,8 @@
 
     (local
       (in-theory
-        (disable (:i copy-rec))))
+        (e/d (vector-extensionality)
+             ((:i copy-rec)))))
 
     (local
       (defthm nat-equiv-implies-equal-copy-rec-1-lemma
@@ -1024,6 +1166,10 @@
                            vector1
                            vector2)
                  vector2)))
+
+  (local
+    (in-theory
+      (enable vector-extensionality)))
 
   (defthm copy-rw
     (equal (copy vector1 vector2)
@@ -1278,10 +1424,6 @@
 
 (encapsulate ()
   (local
-    (in-theory
-      (disable vector-equality)))
-
-  (local
     (defthm import-rec-of-updater
       (implies (and (natp index1)
                     (natp index2))
@@ -1363,7 +1505,8 @@
 
   (local
     (in-theory
-      (disable (:e fixer))))
+      (e/d (vector-extensionality)
+           ((:e fixer)))))
 
   (defthm import-ignores-2
     (equal (import export vector)
@@ -1404,7 +1547,8 @@
 
   (local
     (in-theory
-      (disable (:e fixer))))
+      (e/d (vector-extensionality)
+           ((:e fixer)))))
 
   (defthm import-of-export
     (equal (import (export vector1) vector2)
@@ -1437,6 +1581,8 @@
                       equiv-rec
                       equiv
                       equiv-rec-induction
+                      vector-same-elements
+                      vector-index
                       copy-rec
                       copy
                       exportp-rec
@@ -1483,6 +1629,7 @@
            (equiv)
            equiv-rec-induction
            (equiv-rec-induction)
+           vector-same-elements
            copy-rec
            (copy-rec)
            copy
