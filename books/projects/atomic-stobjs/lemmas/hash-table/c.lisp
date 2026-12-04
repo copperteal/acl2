@@ -69,18 +69,24 @@
 
 
 ;;;; Key-Value Constraints
-(encapsulate (((key-guard *) => *)
-              ((element-recognizer *) => *)
-              ((default-value) => *))
+(encapsulate (((key-guard *) => *
+               :formals (x)
+               :guard t)
+              ((element-recognizer *) => *
+               :formals (x)
+               :guard t)
+              ((default-value) => *
+               :formals ()
+               :guard t))
   (local
-    (defun key-guard (key)
+    (defun key-guard (x)
       (declare (xargs :guard t))
-      (symbolp key)))
+      (symbolp x)))
 
   (local
-    (defun element-recognizer (value)
+    (defun element-recognizer (x)
       (declare (xargs :guard t))
-      (symbolp value)))
+      (symbolp x)))
 
   (local
     (defun default-value ()
