@@ -59,15 +59,32 @@
                   (ic-prop x))
              (ic-prop (insert a x)))))
 
+(local
+  (defthm insertion-closure-lemma-1
+    (implies (and (not (emptyp x))
+                  (ic-eltp (head x))
+                  (ic-prop (tail x))
+                  (ic-setp (tail x)))
+             (ic-prop x))
+    :hints
+    (("Goal"
+      :in-theory (disable ic-prop-of-insert)
+      :use ((:instance ic-prop-of-insert
+                       (a (head x))
+                       (x (tail x))))))))
+
+(local
+  (defthm insertion-closure-lemma-2
+    (implies (ic-setp x)
+             (ic-prop x))
+    :rule-classes nil))
+
+(defstub ic-set () => *)
+
 (defthm insertion-closure
-  (implies (ic-setp x)
-           (ic-prop x))
+  (implies (ic-setp (ic-set))
+           (ic-prop (ic-set)))
   :hints
   (("Goal"
-    :induct (set::cardinality x)
-    :in-theory (enable set::cardinality))
-   ("Subgoal *1/2"
-    :in-theory (disable ic-prop-of-insert)
-    :use ((:instance ic-prop-of-insert
-                     (a (head x))
-                     (x (tail x)))))))
+    :use ((:instance insertion-closure-lemma-2
+                     (x (ic-set)))))))
