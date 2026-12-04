@@ -54,9 +54,9 @@
     :rule-classes :type-prescription)
 
   (local
-    (defun element-recognizer (element)
+    (defun element-recognizer (x)
       (declare (xargs :guard t))
-      (integerp element)))
+      (integerp x)))
 
   (local
     (defun initial-element ()
