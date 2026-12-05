@@ -667,7 +667,7 @@
   (implies (and (equiv-rec bound x y)
                 (equiv-rec bound y z))
            (equiv-rec bound x z))
-  :rule-classes nil)
+  :rule-classes ())
 
 (local
   (encapsulate ()
@@ -830,7 +830,7 @@
                (equiv-rec bound
                           (updater index element (creator))
                           (creator)))
-      :rule-classes nil))
+      :rule-classes ()))
 
   (local
     (in-theory
@@ -950,7 +950,7 @@
       (implies (and (vector-same-elements x y)
                     (vector-same-elements y z))
                (vector-same-elements x z))
-      :rule-classes nil
+      :rule-classes ()
       :hints
       (("Goal"
         :in-theory (enable vector-same-elements-necc)
@@ -973,7 +973,7 @@
                     (recognizer vector2)
                     (vector-same-elements vector1 vector2))
                (equiv-rec bound vector1 vector2))
-      :rule-classes nil
+      :rule-classes ()
       :hints
       (("Subgoal *1/2"
         :use ((:instance vector-same-elements-necc
@@ -986,7 +986,7 @@
                     (equiv-rec (length vector1)
                                vector1 vector2))
                (vector-same-elements vector1 vector2))
-      :rule-classes nil
+      :rule-classes ()
       :hints
       (("Goal"
         :in-theory (disable equiv-def)
@@ -999,7 +999,7 @@
                     (recognizer vector2))
                (iff (equiv-rec (length vector1) vector1 vector2)
                     (vector-same-elements vector1 vector2)))
-      :rule-classes nil
+      :rule-classes ()
       :hints
       (("Subgoal 2"
         :use ((:instance vector-extensionality-lemma-2

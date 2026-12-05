@@ -401,23 +401,23 @@
               (progn
                 (defthm ,creator{correspondence}
                   (,hash-table$corr (,creator$c) (,creator$a))
-                  :rule-classes nil)
+                  :rule-classes ())
 
                 (defthm ,creator{preserved}
                   (,recognizer$a (,creator$a))
-                  :rule-classes nil)
+                  :rule-classes ())
 
                 (defthm ,fixer{correspondence}
                   (implies (and (,hash-table$corr ,hash-table$c ,hash-table)
                                 (,recognizer$a ,hash-table))
                            (,hash-table$corr (,fixer$c ,hash-table$c)
                                              (,fixer$a ,hash-table)))
-                  :rule-classes nil)
+                  :rule-classes ())
 
                 (defthm ,fixer{preserved}
                   (implies (,recognizer$a ,hash-table)
                            (,recognizer$a (,fixer$a ,hash-table)))
-                  :rule-classes nil)
+                  :rule-classes ())
 
                 (defthm ,accessor{correspondence}
                   (implies (and (,hash-table$corr ,hash-table$c ,hash-table)
@@ -426,7 +426,7 @@
                                 (,recognizer$a ,hash-table))
                            (equal (,accessor$c ,accessor$c-key ,hash-table$c)
                                   (,accessor$a ,accessor$c-key ,hash-table)))
-                  :rule-classes nil
+                  :rule-classes ()
                   :hints
                   (("Goal"
                     :in-theory (disable ,hash-table$corr-vals))))
@@ -441,7 +441,7 @@
                                     ,(if (eq test 'eq)
                                          `(symbolp ,accessor$c-key)
                                          `(eqlablep ,accessor$c-key)))
-                           :rule-classes nil)))
+                           :rule-classes ())))
 
                 (defthm ,updater{correspondence}
                   (implies (and (,hash-table$corr ,hash-table$c ,hash-table)
@@ -452,7 +452,7 @@
                                 (,recognizer$a ,hash-table))
                            (,hash-table$corr (,updater$c ,updater$c-key ,updater$c-val ,hash-table$c)
                                              (,updater$a ,updater$c-key ,updater$c-val ,hash-table)))
-                  :rule-classes nil
+                  :rule-classes ()
                   :hints
                   (("Goal"
                     :in-theory (e/d (,aggressive$a)
@@ -474,7 +474,7 @@
                                     ,(if (null (cdr updater$c-guard))
                                          (car updater$c-guard)
                                          (cons 'and updater$c-guard)))
-                           :rule-classes nil)))
+                           :rule-classes ())))
 
                 (defthm ,updater{preserved}
                   (implies (and ,@(and key-recognizer
@@ -483,7 +483,7 @@
                                        `((,val-recognizer ,updater$c-val)))
                                 (,recognizer$a ,hash-table))
                            (,recognizer$a (,updater$a ,accessor$c-key ,updater$c-val ,hash-table)))
-                  :rule-classes nil)
+                  :rule-classes ())
 
                 (defthm ,boundp{correspondence}
                   (implies (and (,hash-table$corr ,hash-table$c ,hash-table)
@@ -492,7 +492,7 @@
                                 (,recognizer$a ,hash-table))
                            (equal (,boundp$c ,boundp$c-key ,hash-table$c)
                                   (,boundp$a ,boundp$c-key ,hash-table)))
-                  :rule-classes nil
+                  :rule-classes ()
                   :hints
                   (("Goal"
                     :in-theory (disable ,hash-table$corr-keys))))
@@ -507,7 +507,7 @@
                                     ,(if (eq test 'eq)
                                          `(symbolp ,boundp$c-key)
                                          `(eqlablep ,boundp$c-key)))
-                           :rule-classes nil)))
+                           :rule-classes ())))
 
                 (defthm ,getp{correspondence}
                   (implies (and (,hash-table$corr ,hash-table$c ,hash-table)
@@ -518,7 +518,7 @@
                                  (rhs (,getp$a ,getp$c-key ,hash-table)))
                              (and (equal (mv-nth 0 lhs) (mv-nth 0 rhs))
                                   (equal (mv-nth 1 lhs) (mv-nth 1 rhs)))))
-                  :rule-classes nil
+                  :rule-classes ()
                   :hints
                   (("Goal"
                     :in-theory (disable ,hash-table$corr-keys
@@ -534,7 +534,7 @@
                                     ,(if (eq test 'eq)
                                          `(symbolp ,getp$c-key)
                                          `(eqlablep ,getp$c-key)))
-                           :rule-classes nil)))
+                           :rule-classes ())))
 
                 (defthm ,remover{correspondence}
                   (implies (and (,hash-table$corr ,hash-table$c ,hash-table)
@@ -543,7 +543,7 @@
                                 (,recognizer$a ,hash-table))
                            (,hash-table$corr (,remover$c ,remover$c-key ,hash-table$c)
                                              (,remover$a ,remover$c-key ,hash-table)))
-                  :rule-classes nil
+                  :rule-classes ()
                   :hints
                   (("Goal"
                     :in-theory (e/d (,aggressive$a)
@@ -564,33 +564,33 @@
                                     ,(if (eq test 'eq)
                                          `(symbolp ,remover$c-key)
                                          `(eqlablep ,remover$c-key)))
-                           :rule-classes nil)))
+                           :rule-classes ())))
 
                 (defthm ,remover{preserved}
                   (implies (and ,@(and key-recognizer
                                        `((,key-recognizer ,remover$c-key)))
                                 (,recognizer$a ,hash-table))
                            (,recognizer$a (,remover$a ,remover$c-key ,hash-table)))
-                  :rule-classes nil)
+                  :rule-classes ())
 
                 (defthm ,count{correspondence}
                   (implies (and (,hash-table$corr ,hash-table$c ,hash-table)
                                 (,recognizer$a ,hash-table))
                            (equal (,count$c ,hash-table$c)
                                   (,count$a ,hash-table)))
-                  :rule-classes nil)
+                  :rule-classes ())
 
                 (defthm ,clear{correspondence}
                   (implies (and (,hash-table$corr ,hash-table$c ,hash-table)
                                 (,recognizer$a ,hash-table))
                            (,hash-table$corr (,clear$c ,hash-table$c)
                                              (,clear$a ,hash-table)))
-                  :rule-classes nil)
+                  :rule-classes ())
 
                 (defthm ,clear{preserved}
                   (implies (,recognizer$a ,hash-table)
                            (,recognizer$a (,clear$a ,hash-table)))
-                  :rule-classes nil)
+                  :rule-classes ())
 
                 (defthm ,init{correspondence}
                   (implies (and (,hash-table$corr ,hash-table$c ,hash-table)
@@ -612,7 +612,7 @@
                                                       rehash-size
                                                       rehash-threshold
                                                       ,hash-table)))
-                  :rule-classes nil)
+                  :rule-classes ())
 
                 (defthm ,init{guard-thm}
                   (implies (and (,hash-table$corr ,hash-table$c ,hash-table)
@@ -634,7 +634,7 @@
                                          (<= 0 rehash-threshold)
                                          (<= rehash-threshold 1))
                                     (not rehash-threshold))))
-                  :rule-classes nil)
+                  :rule-classes ())
 
                 (defthm ,init{preserved}
                   (implies (and (,recognizer$a ,hash-table)
@@ -651,7 +651,7 @@
                                                    rehash-size
                                                    rehash-threshold
                                                    ,hash-table)))
-                  :rule-classes nil)
+                  :rule-classes ())
 
                 ,@(and copyable
                        `((defthm ,keys{correspondence}
@@ -659,7 +659,7 @@
                                          (,recognizer$a ,hash-table))
                                     (equal (,keys$c ,hash-table$c)
                                            (,keys$a ,hash-table)))
-                           :rule-classes nil)
+                           :rule-classes ())
 
                          (defthm ,keys-set{correspondence}
                            (implies (and (,hash-table$corr ,hash-table$c,hash-table)
@@ -667,7 +667,7 @@
                                          (,recognizer$a ,hash-table))
                                     (,hash-table$corr (,keys-set$c ,keys-set$c-set ,hash-table$c)
                                                       (,keys-set$a ,keys-set$c-set ,hash-table)))
-                           :rule-classes nil
+                           :rule-classes ()
                            :hints
                            (("Goal"
                              :in-theory (e/d (,aggressive$a)
@@ -682,7 +682,7 @@
                            (implies (and (,keys$ap v)
                                          (,recognizer$a ,hash-table))
                                     (,recognizer$a (,keys-set$a v ,hash-table)))
-                           :rule-classes nil)))))
+                           :rule-classes ())))))
 
             (defabsstobj ,hash-table
               :foundation ,hash-table$c

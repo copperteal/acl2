@@ -471,7 +471,7 @@
                                         lem/vector$c::*constraints*)
                    :collect `(defthm ,name
                                ,body
-                               :rule-classes nil))))
+                               :rule-classes ()))))
 
       (local
         (in-theory

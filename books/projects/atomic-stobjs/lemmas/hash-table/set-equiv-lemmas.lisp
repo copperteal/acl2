@@ -127,7 +127,7 @@
                   (not (equal l1 l2))
                   (subsetp l1 l2))
              (not (subsetp l2 l1)))
-    :rule-classes nil
+    :rule-classes ()
     :hints
     (("Goal"
       :induct (main-lemma-induction l1 l2)))))
@@ -141,7 +141,7 @@
                 (lexorderedp l2)
                 (set-equiv l1 l2))
            (equal l1 l2))
-  :rule-classes nil
+  :rule-classes ()
   :hints
   (("Goal"
     :do-not-induct t

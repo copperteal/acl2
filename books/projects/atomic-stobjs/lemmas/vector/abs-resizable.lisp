@@ -75,18 +75,18 @@
                        (lem/vector$a::default-length)))
            (vector$corr (lem/vector$c::creator)
                         (lem/vector$a::creator)))
-  :rule-classes nil)
+  :rule-classes ())
 
 (defthm creator{preserved}
   (lem/vector$a::recognizer (lem/vector$a::creator))
-  :rule-classes nil)
+  :rule-classes ())
 
 (defthm length{correspondence}
   (implies (and (vector$corr vector$c vector)
                 (lem/vector$a::recognizer vector))
            (equal (lem/vector$c::length vector$c)
                   (lem/vector$a::length vector)))
-  :rule-classes nil)
+  :rule-classes ())
 
 (defthm resizer{correspondence}
   (implies (and (equal (lem/vector$c::initial-element)
@@ -98,7 +98,7 @@
                 (lem/vector$a::recognizer vector))
            (vector$corr (lem/vector$c::resizer index vector$c)
                         (lem/vector$a::resizer index vector)))
-  :rule-classes nil
+  :rule-classes ()
   :hints
   (("Goal"
     :in-theory (disable vector$corr-contents)
@@ -109,7 +109,7 @@
   (implies (and (natp index)
                 (lem/vector$a::recognizer vector))
            (lem/vector$a::recognizer (lem/vector$a::resizer index vector)))
-  :rule-classes nil)
+  :rule-classes ())
 
 (defthm accessor{correspondence}
   (implies (and (vector$corr vector$c vector)
@@ -118,7 +118,7 @@
                 (< index (lem/vector$a::length vector)))
            (equal (lem/vector$c::accessor index vector$c)
                   (lem/vector$a::accessor index vector)))
-  :rule-classes nil
+  :rule-classes ()
   :hints
   (("Goal"
     :in-theory (disable vector$corr-contents))))
@@ -131,7 +131,7 @@
            (and (integerp index)
                 (<= 0 index)
                 (< index (lem/vector$c::length vector$c))))
-  :rule-classes nil)
+  :rule-classes ())
 
 (defthm updater{correspondence}
   (implies (and (iff (lem/vector$c::element-recognizer element)
@@ -143,7 +143,7 @@
                 (< index (lem/vector$a::length vector)))
            (vector$corr (lem/vector$c::updater index element vector$c)
                         (lem/vector$a::updater index element vector)))
-  :rule-classes nil
+  :rule-classes ()
   :hints
   (("Goal"
     :in-theory (disable vector$corr-contents)
@@ -161,7 +161,7 @@
                 (< index (lem/vector$c::length vector$c))
                 (lem/vector$c::element-recognizer element)
                 (lem/vector$c::recognizer vector$c)))
-  :rule-classes nil)
+  :rule-classes ())
 
 (defthm updater{preserved}
   (implies (and (natp index)
@@ -169,7 +169,7 @@
                 (lem/vector$a::recognizer vector)
                 (< index (lem/vector$a::length vector)))
            (lem/vector$a::recognizer (lem/vector$a::updater index element vector)))
-  :rule-classes nil)
+  :rule-classes ())
 
 
 ;;;; Constraints

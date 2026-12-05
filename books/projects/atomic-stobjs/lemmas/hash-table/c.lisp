@@ -304,7 +304,7 @@
                     (no-duplicatesp-equal y)
                     (subsetp-equal x y))
                (<= (len x) (len y)))
-      :rule-classes nil
+      :rule-classes ()
       :hints
       (("Goal"
         :induct (rem-ind x y)
@@ -316,7 +316,7 @@
                     (no-duplicatesp x)
                     (no-duplicatesp y))
                (not (acl2::set-equiv x y)))
-      :rule-classes nil
+      :rule-classes ()
       :hints
       (("Goal"
         :do-not-induct t

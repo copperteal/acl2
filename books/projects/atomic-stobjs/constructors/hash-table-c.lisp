@@ -629,7 +629,7 @@
                                              'lem-hash-table$c::*constraints/unique*))
                    :collect `(defthm ,name
                                ,body
-                               :rule-classes nil))))
+                               :rule-classes ()))))
 
       (local
         (in-theory

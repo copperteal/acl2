@@ -77,7 +77,7 @@
   (defthm insertion-closure-lemma-2
     (implies (ic-setp x)
              (ic-prop x))
-    :rule-classes nil))
+    :rule-classes ()))
 
 (defstub ic-set () => *)
 

@@ -285,30 +285,30 @@
               (progn
                 (defthm ,creator{correspondence}
                   (,vector$corr (,creator$c) (,creator$a))
-                  :rule-classes nil)
+                  :rule-classes ())
 
                 (defthm ,creator{preserved}
                   (,recognizer$a (,creator$a))
-                  :rule-classes nil)
+                  :rule-classes ())
 
                 (defthm ,fixer{correspondence}
                   (implies (and (,vector$corr ,vector$c ,vector)
                                 (,recognizer$a ,vector))
                            (,vector$corr (,fixer$c ,vector$c)
                                          (,fixer$a ,vector)))
-                  :rule-classes nil)
+                  :rule-classes ())
 
                 (defthm ,fixer{preserved}
                   (implies (,recognizer$a ,vector)
                            (,recognizer$a (,fixer$a ,vector)))
-                  :rule-classes nil)
+                  :rule-classes ())
 
                 (defthm ,length{correspondence}
                   (implies (and (,vector$corr ,vector$c ,vector)
                                 (,recognizer$a ,vector))
                            (equal (,length$c ,vector$c)
                                   (,length$a ,vector)))
-                  :rule-classes nil)
+                  :rule-classes ())
 
                 (defthm ,resizer{correspondence}
                   (implies (and (,vector$corr ,vector$c ,vector)
@@ -316,7 +316,7 @@
                                 (,recognizer$a ,vector))
                            (,vector$corr (,resizer$c ,resizer$c-index ,vector$c)
                                          (,resizer$a ,resizer$c-index ,vector)))
-                  :rule-classes nil
+                  :rule-classes ()
                   :hints
                   (("Goal"
                     :cases ((< (,vector$corr-contents-witness (,resizer$c ,resizer$c-index ,vector$c)
@@ -331,7 +331,7 @@
                   (implies (and (natp ,resizer$c-index)
                                 (,recognizer$a ,vector))
                            (,recognizer$a (,resizer$a ,resizer$c-index ,vector)))
-                  :rule-classes nil)
+                  :rule-classes ())
 
                 (defthm ,accessor{correspondence}
                   (implies (and (,vector$corr ,vector$c ,vector)
@@ -342,7 +342,7 @@
                                                           default-length-name)))
                            (equal (,accessor$c ,accessor$c-index ,vector$c)
                                   (,accessor$a ,accessor$c-index ,vector)))
-                  :rule-classes nil
+                  :rule-classes ()
                   :hints
                   (("Goal"
                     :in-theory (e/d (,aggressive$a)
@@ -358,7 +358,7 @@
                            (and (integerp ,accessor$c-index)
                                 (<= 0 ,accessor$c-index)
                                 (< ,accessor$c-index (,length$c ,vector$c))))
-                  :rule-classes nil)
+                  :rule-classes ())
 
                 (defthm ,updater{correspondence}
                   (implies (and (,vector$corr ,vector$c ,vector)
@@ -371,7 +371,7 @@
                                                          default-length-name)))
                            (,vector$corr (,updater$c ,updater$c-index ,updater$c-value ,vector$c)
                                          (,updater$a ,updater$c-index ,updater$c-value ,vector)))
-                  :rule-classes nil
+                  :rule-classes ()
                   :hints
                   (("Goal"
                     :in-theory (e/d (,aggressive$a)
@@ -389,7 +389,7 @@
                                                          `(,length$a ,vector)
                                                          default-length-name)))
                            (and ,@updater$c-guard))
-                  :rule-classes nil)
+                  :rule-classes ())
 
                 (defthm ,updater{preserved}
                   (implies (and (natp ,updater$c-index)
@@ -400,7 +400,7 @@
                                                          `(,length$a ,vector)
                                                          default-length-name)))
                            (,recognizer$a (,updater$a ,updater$c-index ,updater$c-value ,vector)))
-                  :rule-classes nil)))
+                  :rule-classes ())))
 
             (defabsstobj ,vector
               :foundation ,vector$c

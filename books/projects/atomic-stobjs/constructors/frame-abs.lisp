@@ -619,18 +619,18 @@
                 (progn
                   (defthm ,creator{correspondence}
                     (,frame$corr (,creator$c) (,creator$a))
-                    :rule-classes nil)
+                    :rule-classes ())
 
                   (defthm ,creator{preserved}
                     (,recognizer$a (,creator$a))
-                    :rule-classes nil)
+                    :rule-classes ())
 
                   (defthm ,fixer{correspondence}
                     (implies (and (,frame$corr ,frame$c ,frame)
                                   (,recognizer$a ,frame))
                              (,frame$corr (,fixer$c ,frame$c)
                                           (,fixer$a ,frame)))
-                    :rule-classes nil
+                    :rule-classes ()
                     :hints
                     (("Goal"
                       :in-theory (enable ,fixer$c))))
@@ -638,7 +638,7 @@
                   (defthm ,fixer{preserved}
                     (implies (,recognizer$a ,frame)
                              (,recognizer$a (,fixer$a ,frame)))
-                    :rule-classes nil)
+                    :rule-classes ())
 
                   ,@(loop$ :for accessor :in accessors
                           :as accessor$c :in accessors$c
@@ -648,7 +648,7 @@
                                                     (,recognizer$a ,frame))
                                                (equal (,accessor$c ,frame$c)
                                                       (,accessor$a ,frame)))
-                                      :rule-classes nil))
+                                      :rule-classes ()))
 
                   ,@(loop$ :for updater :in updaters
                           :as updater$c :in updaters$c
@@ -662,7 +662,7 @@
                                                     (,recognizer$a ,frame))
                                                (,frame$corr (,updater$c ,updater$c-field ,frame$c)
                                                             (,updater$a ,updater$c-field ,frame)))
-                                      :rule-classes nil))
+                                      :rule-classes ()))
 
                   ,@(loop$ :for updater :in updaters
                           :as updater$c-guard :in updater$c-guards
@@ -674,7 +674,7 @@
                                                            `((,field-recognizer ,updater$c-field)))
                                                     (,recognizer$a ,frame))
                                                ,updater$c-guard)
-                                      :rule-classes nil))
+                                      :rule-classes ()))
 
                   ,@(loop$ :for updater :in updaters
                           :as updater$a :in updaters$a
@@ -686,7 +686,7 @@
                                                           (,recognizer$a ,frame))
                                                     `(,recognizer$a ,frame))
                                                (,recognizer$a (,updater$a ,updater$c-field ,frame)))
-                                      :rule-classes nil))))
+                                      :rule-classes ()))))
 
               (defabsstobj ,frame
                 :foundation ,frame$c
