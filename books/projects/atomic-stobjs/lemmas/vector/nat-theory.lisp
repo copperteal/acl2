@@ -46,6 +46,21 @@
    (:forward-chaining :corollary (implies (zp y)
                                           (nat-equiv 0 y)))))
 
+(defthm nat-equiv-0-when-natp
+  (and (implies (and (nat-equiv x 0)
+                     (natp x))
+                (equal x 0))
+       (implies (and (nat-equiv 0 y)
+                     (natp y))
+                (equal y 0)))
+  :rule-classes
+  ((:forward-chaining :corollary (implies (and (nat-equiv x 0)
+                                               (natp x))
+                                          (equal x 0)))
+   (:forward-chaining :corollary (implies (and (nat-equiv 0 y)
+                                               (natp y))
+                                          (equal y 0)))))
+
 (defcong nat-equiv equal (nth n l) 1)
 
 (in-theory
