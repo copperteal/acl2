@@ -63,7 +63,16 @@
   (make-event
     `(std::defredundant
        :names (nat-equiv-implies-equal-nfix-1
-               nfix-under-nat-equiv)))
+               nfix-under-nat-equiv
+               nat-equiv-implies-equal-zp-1)))
+
+  (defthm zp-when-not-natp
+    (implies (not (natp x))
+             (zp x))
+    :rule-classes
+    ((:rewrite :corollary (implies (not (natp x))
+                                   (equal (zp x) t)))
+     :forward-chaining))
 
   (defthm nat-equiv-when-zp
     (and (implies (zp x)
@@ -94,7 +103,7 @@
 (defcong nat-equiv equal (nth n l) 1)
 
 (in-theory
-  (disable zp
-           natp
+  (disable natp
            nfix
-           nat-equiv))
+           nat-equiv
+           zp))

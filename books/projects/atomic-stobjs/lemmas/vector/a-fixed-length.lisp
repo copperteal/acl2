@@ -30,10 +30,10 @@
 (in-package "LEM/VECTOR$A")
 (set-verify-guards-eagerness 2)
 
-(include-book "std/lists/list-fix" :dir :system)
 (include-book "nat-defuns")
 (local
-  (include-book "nat-theory"))
+  (include-book "nat-types"))
+(include-book "std/lists/list-fix" :dir :system)
 
 
 ;;;; Element Constraints
@@ -515,7 +515,8 @@
   :hints
   (("Goal"
     :induct (double-dec-ind bound bound-equiv)
-    :in-theory (disable accessor))))
+    :in-theory (disable accessor
+                        acl2::nat-equiv-implies-equal-zp-1))))
 
 
 ;;;; FIXER
@@ -1327,7 +1328,8 @@
 (defcong nat-equiv equal (export-acc bound acc vector) 1
   :hints
   (("Goal"
-    :induct (double-dec-ind bound bound-equiv))))
+    :induct (double-dec-ind bound bound-equiv)
+    :in-theory (disable acl2::nat-equiv-implies-equal-zp-1))))
 
 (defcong equiv equal (export-acc bound acc vector) 3)
 
