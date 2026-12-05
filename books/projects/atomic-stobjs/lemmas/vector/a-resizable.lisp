@@ -64,8 +64,9 @@
       :||))
 
   (defthm name-tp
-    (and (atom (name))
-         (not (equal (name) nil)))
+    (and (symbolp (name))
+         (not (equal (name) nil))
+         (not (equal (name) t)))
     :rule-classes :type-prescription)
 
   (local
@@ -274,19 +275,17 @@
                               (<= bound (length vector1))
                               (recognizer vector2)
                               (<= bound (length vector2)))
-                  :verify-guards nil
                   :type-prescription :none))
   (if (zp bound)
       t
       (let ((index (1- bound)))
-        (and (element-equiv (accessor index vector1)
-                            (accessor index vector2))
+        (and (equal (accessor index vector1)
+                    (accessor index vector2))
              (equiv-rec index vector1 vector2)))))
 
 (defun equiv (vector1 vector2)
   (declare (xargs :guard (and (recognizer vector1)
                               (recognizer vector2))
-                  :verify-guards nil
                   :type-prescription :none))
   (and (equal (length vector1) (length vector2))
        (equiv-rec (length vector1) vector1 vector2)))
@@ -303,6 +302,15 @@
   :rule-classes
   ((:rewrite :corollary (equal (booleanp (recognizer x)) t))
    (:type-prescription :typed-term (recognizer x))))
+
+(defthm recognizer-cr
+  (implies (recognizer x)
+           (or (and (consp x)
+                    (not (true-listp x)))
+               (and (symbolp x)
+                    (not (equal x nil))
+                    (not (equal x t)))))
+  :rule-classes :compound-recognizer)
 
 (local
   (defthm recognizer-rec-of-creator-rec
@@ -369,10 +377,6 @@
   :rule-classes
   ((:rewrite :corollary (equal (element-recognizer (accessor index vector)) t))
    (:forward-chaining :trigger-terms ((accessor index vector)))))
-
-(verify-guards equiv-rec)
-
-(verify-guards equiv)
 
 (local
   (defthm recognizer-rec-of-updater-rec
@@ -985,8 +989,8 @@
                   :type-prescription :none))
   (forall index
     (non-exec
-      (element-equiv (accessor index vector1)
-                     (accessor index vector2))))
+      (equal (accessor index vector1)
+             (accessor index vector2))))
   :rewrite :direct
   :skolem-name vector-index)
 
@@ -1039,7 +1043,7 @@
 
 (encapsulate ()
   (local
-    (defthm vector-extensionality-lemma-2
+    (defthm %vector-extensionality-lemma-2
       (implies (and (recognizer vector1)
                     (recognizer vector2)
                     (equal (length vector1)
@@ -1053,7 +1057,7 @@
                          (index (+ -1 bound))))))))
 
   (local
-    (defthm vector-extensionality-lemma-1
+    (defthm %vector-extensionality-lemma-1
       (implies (and (recognizer vector1)
                     (recognizer vector2)
                     (equal (length vector1)
@@ -1069,7 +1073,7 @@
         :expand ((vector-same-elements vector1 vector2))))))
 
   (local
-    (defthm vector-extensionality-lemma-0
+    (defthm %vector-extensionality-lemma-0
       (implies (and (recognizer vector1)
                     (recognizer vector2)
                     (equal (length vector1)
@@ -1079,35 +1083,37 @@
       :rule-classes ()
       :hints
       (("Subgoal 2"
-        :use ((:instance vector-extensionality-lemma-2
+        :use ((:instance %vector-extensionality-lemma-2
                          (bound (length vector1)))))
        ("Subgoal 1"
-        :use vector-extensionality-lemma-1))))
+        :use %vector-extensionality-lemma-1))))
 
   (defthm vector-extensionality
     (implies (and (recognizer vector1)
                   (recognizer vector2))
              (equal (equal vector1 vector2)
-                    (and (equal (length vector1) (length vector2))
+                    (and (nat-equiv (length vector1) (length vector2))
                          (let ((index (vector-index vector1 vector2)))
                            (element-equiv (accessor index vector1)
                                           (accessor index vector2))))))
     :rule-classes
     ((:rewrite :corollary
-               (implies (and (recognizer vector1)
-                             (recognizer vector2))
+               (implies (or (recognizer vector1)
+                            (recognizer vector2))
                         (equal (equal vector1 vector2)
-                               (and (equal (length (double-rewrite vector1))
+                               (and (recognizer vector1)
+                                    (recognizer vector2)
+                                    (equal (length (double-rewrite vector1))
                                            (length (double-rewrite vector2)))
                                     (let ((index (vector-index vector1 vector2)))
-                                      (element-equiv (accessor index vector1)
-                                                     (accessor index vector2))))))))
+                                      (equal (accessor index vector1)
+                                             (accessor index vector2))))))))
     :hints
     (("Goal"
       :do-not-induct t
       :in-theory (enable vector-same-elements
                          vector-equality)
-      :use vector-extensionality-lemma-0))))
+      :use %vector-extensionality-lemma-0))))
 
 (local
   (in-theory
@@ -1259,7 +1265,7 @@
 
 (encapsulate ()
   (local
-    (defthm copy-rw-lemma
+    (defthm %copy-rw-lemma
       (equiv-rec b
                  (copy-rec (length vector2)
                            (resizer (length vector2) vector1)
