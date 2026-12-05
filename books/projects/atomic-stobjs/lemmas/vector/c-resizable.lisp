@@ -46,7 +46,9 @@
                :guard t))
   (local
     (defun default-length ()
-      (declare (xargs :guard t))
+      (declare (xargs :guard t
+                      :verify-guards nil
+                      :type-prescription :none))
       0))
 
   (defthm natp-of-default-length
@@ -55,12 +57,16 @@
 
   (local
     (defun element-recognizer (x)
-      (declare (xargs :guard t))
+      (declare (xargs :guard t
+                      :verify-guards nil
+                      :type-prescription :none))
       (integerp x)))
 
   (local
     (defun initial-element ()
-      (declare (xargs :guard t))
+      (declare (xargs :guard t
+                      :verify-guards nil
+                      :type-prescription :none))
       0))
 
   (defthm element-recognizer-of-initial-element

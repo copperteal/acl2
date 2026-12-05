@@ -59,8 +59,8 @@
   (local
     (defun name ()
       (declare (xargs :guard t
-                      :type-prescription :none
-                      :verify-guards nil))
+                      :verify-guards nil
+                      :type-prescription :none))
       :||))
 
   (defthm name-tp
@@ -71,8 +71,8 @@
   (local
     (defun default-length ()
       (declare (xargs :guard t
-                      :type-prescription :none
-                      :verify-guards nil))
+                      :verify-guards nil
+                      :type-prescription :none))
       0))
 
   (defthm default-length-tp
@@ -82,15 +82,15 @@
   (local
     (defun initial-element ()
       (declare (xargs :guard t
-                      :type-prescription :none
-                      :verify-guards nil))
+                      :verify-guards nil
+                      :type-prescription :none))
       nil))
 
   (local
     (defun element-recognizer (x)
       (declare (xargs :guard t
-                      :type-prescription :none
-                      :verify-guards nil)
+                      :verify-guards nil
+                      :type-prescription :none)
                (ignore x))
       t))
 
@@ -106,8 +106,8 @@
   (local
     (defun element-fixer (element)
       (declare (xargs :guard t
-                      :type-prescription :none
-                      :verify-guards nil))
+                      :verify-guards nil
+                      :type-prescription :none))
       element))
 
   (defthm element-recognizer-of-element-fixer
@@ -123,8 +123,8 @@
   (local
     (defun element-equiv (element1 element2)
       (declare (xargs :guard t
-                      :type-prescription :none
-                      :verify-guards nil))
+                      :verify-guards nil
+                      :type-prescription :none))
       (equal (element-fixer element1)
              (element-fixer element2))))
 
@@ -1035,8 +1035,8 @@
   (local
     (defun element-copy (element1 element2)
       (declare (xargs :guard t
-                      :type-prescription :none
-                      :verify-guards nil)
+                      :verify-guards nil
+                      :type-prescription :none)
                (ignore element1))
       (element-fixer element2)))
 
@@ -1195,8 +1195,8 @@
   (local
     (defun element-export-p (x)
       (declare (xargs :guard t
-                      :type-prescription :none
-                      :verify-guards nil))
+                      :verify-guards nil
+                      :type-prescription :none))
       (element-recognizer x)))
 
   (defthm booleanp-of-element-export-p
@@ -1206,8 +1206,8 @@
   (local
     (defun element-export (element)
       (declare (xargs :guard t
-                      :type-prescription :none
-                      :verify-guards nil))
+                      :verify-guards nil
+                      :type-prescription :none))
       (element-fixer element)))
 
   (defthm element-export-p-of-element-export
@@ -1220,8 +1220,8 @@
   (local
     (defun element-import (export element)
       (declare (xargs :guard t
-                      :type-prescription :none
-                      :verify-guards nil)
+                      :verify-guards nil
+                      :type-prescription :none)
                (ignore element))
       (element-fixer export)))
 

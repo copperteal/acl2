@@ -80,17 +80,23 @@
                :guard t))
   (local
     (defun key-guard (x)
-      (declare (xargs :guard t))
+      (declare (xargs :guard t
+                      :verify-guards nil
+                      :type-prescription :none))
       (symbolp x)))
 
   (local
     (defun element-recognizer (x)
-      (declare (xargs :guard t))
+      (declare (xargs :guard t
+                      :verify-guards nil
+                      :type-prescription :none))
       (symbolp x)))
 
   (local
     (defun default-value ()
-      (declare (xargs :guard t))
+      (declare (xargs :guard t
+                      :verify-guards nil
+                      :type-prescription :none))
       '||))
 
   (defthm default-value-constraint
