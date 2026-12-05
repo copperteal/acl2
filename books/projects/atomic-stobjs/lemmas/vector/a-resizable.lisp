@@ -135,11 +135,6 @@
 
 (defequiv element-equiv)
 
-(defcong element-equiv equal (element-fixer element) 1)
-
-(defthm element-fixer-mod-element-equiv
-  (element-equiv (element-fixer element) element))
-
 (defthm element-equiv-when-equal-element-fixer
   (implies (equal (element-fixer element1) (element-fixer element2))
            (element-equiv element1 element2)))
@@ -149,6 +144,11 @@
                 (element-recognizer element2))
            (equal (element-equiv element1 element2)
                   (equal element1 element2))))
+
+(defcong element-equiv equal (element-fixer element) 1)
+
+(defthm element-fixer-mod-element-equiv
+  (element-equiv (element-fixer element) element))
 
 (local
   (in-theory
