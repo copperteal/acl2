@@ -37,28 +37,3 @@
 (include-book "copy")
 (include-book "export")
 (include-book "bstar")
-
-(defconst *exports*
-  '(define-vector$c
-    define-vector$a
-    define-vector$corr
-    define-vector$abs
-    define-vector
-
-    define-hash-table$c
-    define-hash-table$a
-    define-hash-table$corr
-    define-hash-table$abs
-    define-hash-table
-
-    define-frame$c
-    define-frame$a
-    define-frame$corr
-    define-frame$abs
-    define-frame
-
-    define-congruent
-    coupledp
-    define-copy
-    define-export
-    define-b*))

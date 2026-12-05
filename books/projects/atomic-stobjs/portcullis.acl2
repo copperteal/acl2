@@ -32,3 +32,4 @@
 (include-book "std/omaps/portcullis" :dir :system)
 (include-book "projects/type-spec/portcullis" :dir :system)
 (ld "package.lsp")
+(ld "constants.lsp")
