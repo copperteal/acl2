@@ -167,6 +167,83 @@ such a theorem ought to be needed only rarely.
 The export for a vector is a linked list whose ~CAR~ is the vector's stobj name
 and whose ~CDR~ is a linked list of the exports of its contents.
 
+** Hash Table Theory
+A hash table is completely characterized by its set of keys and their associated
+values.  This is captured by the theorem [[file:lemmas/hash-table/a.lisp::(defthmd hash-table-extensionality][HASH-TABLE-EXTENSIONALITY]]
+(~HASH-TABLE-KEY~ is a skolem witness):
+#+BEGIN_SRC lisp
+  (implies (and (recognizer hash-table1)
+                (recognizer hash-table2))
+           (equal (equal hash-table1 hash-table2)
+                  (and (keys-equiv (keys hash-table1) (keys hash-table2))
+                       (let ((key (hash-table-key hash-table1 hash-table2)))
+                         (val-equiv (accessor key hash-table1)
+                                    (accessor key hash-table2))))))
+#+END_SRC
+
+Each hash-table has a recognizer, fixer, and equivalence for its keys, a default
+value, a recognizer, fixer, and equivalence for its values, and a recognizer,
+fixer, and equivalence for its key set.  The key and value fixers are not
+required to be base point fixers.  The value fixer is not required to map bad
+values to the hash table's default value.  The key set recognizer is required to
+recognize precisely osets of valid keys.  The key set fixer is required to be
+the base point fixer with the empty set as base point.
+
+By default, several interface functions are rewritten away:
+#+BEGIN_SRC lisp
+  (defthm boundp-rw
+    (equal (boundp key hash-table)
+           (set::in (key-fixer key) (keys hash-table))))
+
+  (defthm getp-rw
+    (equal (getp key hash-table)
+           (mv (accessor key hash-table)
+               (boundp key hash-table))))
+
+  (defthm count-rw-keys
+    (equal (count hash-table)
+           (set::cardinality (keys hash-table))))
+
+  (defthm clear-rw
+    (equal (clear hash-table)
+           (creator)))
+
+  (defthm init-rw
+    (equal (init ht-size rehash-size rehash-threshold hash-table)
+           (creator)))
+#+END_SRC
+The following alternative theorems are initially disabled but provided:
+#+BEGIN_SRC lisp
+  (defthmd in-of-keys
+    (implies (key-recognizer key)
+             (equal (set::in key (keys hash-table))
+                    (boundp key hash-table))))
+
+  (defthmd cardinality-of-keys
+    (equal (set::cardinality (keys hash-table))
+           (count hash-table)))
+#+END_SRC
+
+The following two theorems logically characterize hash-table accesses and
+removals for unbound keys:
+#+BEGIN_SRC lisp
+  (defthm accessor-unbound
+    (implies (not (boundp key hash-table))
+             (equal (accessor key hash-table)
+                    (default-val))))
+
+  (defthm remover-unbound
+    (implies (not (boundp key hash-table))
+             (equal (remover key hash-table)
+                    (fixer hash-table))))
+#+END_SRC
+
+We have unsurprising theorems for most pairwise compositions of hash-table interface
+functions.
+
+The export for a hash-table is a cons whose ~CAR~ is the hash-table's stobj name
+and whose ~CDR~ is a omap from its keys to the exports of its values.
+
 ** Symbolic Ordinals
 The book ~"symbolic-ordinals"~ provides an interface for reasoning about ordinals
 (e.g. mutually recursive termination proofs) without reasoning about ~CAR~, ~CDR~,

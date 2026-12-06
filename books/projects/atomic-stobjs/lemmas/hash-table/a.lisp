@@ -1097,7 +1097,7 @@
                          set::head
                          set::tail)))))
 
-(defthm boundp-rw-keys
+(defthm boundp-rw
   (equal (boundp key hash-table)
          (set::in (key-fixer key) (keys hash-table)))
   :hints
