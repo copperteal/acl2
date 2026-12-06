@@ -1388,7 +1388,7 @@
   (declare (xargs :guard (recognizer vector)
                   :type-prescription :none))
   (cons (name)
-        (export-acc (default-length) nil vector)))
+        (export-acc (default-length) () vector)))
 
 (defthm export-tp
   (and (consp (export vector))
@@ -1552,7 +1552,7 @@
     (defthm import-of-export-lemma
       (equiv-rec b
                  (import-rec (export-acc (default-length)
-                                         nil vector1)
+                                         () vector1)
                              0 :ignore)
                  vector1)))
 

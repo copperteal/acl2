@@ -179,4 +179,6 @@
              *acl2-exports*
              '(<< collect-constraint-info))
    '(boundp
-     count)))
+     count
+     export
+     import)))
