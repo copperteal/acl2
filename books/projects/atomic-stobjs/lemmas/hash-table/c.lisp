@@ -36,7 +36,7 @@
 (local
   (include-book "std/alists/top" :dir :system))
 (local
-  (include-book "sort-lemmas"))
+  (include-book "mergesort-lemmas"))
 
 
 ;;;; STD Lemmas
