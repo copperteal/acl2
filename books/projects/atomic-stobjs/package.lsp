@@ -53,6 +53,8 @@
                legal-variablep
 
                doublets-to-alist
+               rev
+               list-equiv
 
                b*
                def-b*-binder
@@ -142,7 +144,9 @@
    (union-eq *common-lisp-symbols-from-main-lisp-package*
              *acl2-exports*
              '(collect-constraint-info
-               nat-equiv))
+               nat-equiv
+               rev
+               list-equiv))
    '(length
      export
      import)))

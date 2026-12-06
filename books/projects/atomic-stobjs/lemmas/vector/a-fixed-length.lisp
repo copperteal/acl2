@@ -33,7 +33,7 @@
 (include-book "nat-defuns")
 (local
   (include-book "nat-types"))
-(include-book "std/lists/list-fix" :dir :system)
+(include-book "std/lists/equiv" :dir :system)
 
 
 ;;;; Element Constraints
@@ -375,7 +375,7 @@
 (local
   (defthm len-of-updater-rec
     (equal (len (updater-rec index element vector))
-           (len vector))))
+           (len (double-rewrite vector)))))
 
 (defthm recognizer-of-updater
   (recognizer (updater index element vector))
@@ -549,7 +549,7 @@
     (local
       (defthm accessor-oob-weak-lemma
         (implies (and (integerp index)
-                      (<= (len vector) index)
+                      (<= (len (double-rewrite vector)) index)
                       (recognizer-rec vector))
                  (equal (accessor-rec index vector)
                         (initial-element)))))
@@ -567,7 +567,7 @@
 (local
   (defthm consp-of-updater-rec
     (equal (consp (updater-rec index element vector))
-           (consp vector))))
+           (consp (double-rewrite vector)))))
 
 (local
   (defun double-dec-maybe-cdr-ind (index length vector)
@@ -586,7 +586,7 @@
   (defthm accessor-rec-of-updater-rec
     (implies (and (natp index1)
                   (natp index2)
-                  (< index2 (len vector))
+                  (< index2 (len (double-rewrite vector)))
                   (element-recognizer element)
                   (recognizer-rec vector))
              (equal (accessor-rec index1 (updater-rec index2 element vector))
@@ -613,7 +613,7 @@
     (local
       (defthm updater-oob-weak-lemma
         (implies (and (integerp index)
-                      (<= (len vector) index)
+                      (<= (len (double-rewrite vector)) index)
                       (recognizer-rec vector))
                  (equal (updater-rec index (element-fixer element)
                                      vector)
@@ -700,7 +700,7 @@
         (implies (and (recognizer-rec vector1)
                       (not (equal vector1 vector2))
                       (recognizer-rec vector2)
-                      (equal (len vector2) (len vector1)))
+                      (equal (len (double-rewrite vector2)) (len vector1)))
                  (not (equiv-rec/shim (len vector1) vector1 vector2)))
         :hints
         (("Goal"
@@ -907,10 +907,6 @@
   (("Goal"
     :in-theory (enable vector-equality))))
 
-(local
-  (in-theory
-    (disable equiv-def)))
-
 
 ;;;; Extensionality
 (defun-sk vector-same-elements (vector1 vector2)
@@ -1012,7 +1008,7 @@
        ("Subgoal 1"
         :use %vector-extensionality-lemma-1))))
 
-  (defthm vector-extensionality
+  (defthmd vector-extensionality
     (implies (and (recognizer vector1)
                   (recognizer vector2))
              (equal (equal vector1 vector2)
@@ -1034,10 +1030,6 @@
       :in-theory (enable vector-same-elements
                          vector-equality)
       :use %vector-extensionality-lemma-0))))
-
-(local
-  (in-theory
-    (disable vector-extensionality)))
 
 
 ;;;; ELEMENT-COPY
@@ -1299,7 +1291,9 @@
 
 (defthm exportp-tp
   (booleanp (exportp x))
-  :rule-classes :type-prescription)
+  :rule-classes
+  ((:rewrite :corollary (equal (booleanp (exportp x)) t))
+   (:type-prescription :typed-term (exportp x))))
 
 (defthm exportp-cr
   (implies (exportp x)
@@ -1317,7 +1311,7 @@
                               (<= bound (default-length)))
                   :type-prescription :none))
   (if (zp bound)
-      (acl2::llist-fix acc)
+      (true-list-fix acc)
       (let* ((index (1- bound))
              (element (accessor index vector))
              (element-export (element-export element)))
@@ -1343,6 +1337,8 @@
   (("Goal"
     :induct (double-dec-ind bound bound-equiv)
     :in-theory (disable acl2::nat-equiv-implies-equal-zp-1))))
+
+(defcong list-equiv equal (export-acc bound acc vector) 2)
 
 (defcong equiv equal (export-acc bound acc vector) 3)
 
@@ -1445,7 +1441,7 @@
                (equal (import-rec list index1 (updater index2 element vector))
                       (if (or (atom list)
                               (< index2 index1)
-                              (<= (+ (len list) index1) index2))
+                              (<= (+ (len (double-rewrite list)) index1) index2))
                           (updater index2 element (import-rec list index1 vector))
                           (import-rec list index1 vector))))))
 
@@ -1458,8 +1454,8 @@
                         ((or (< index1 index2)
                              (<= (default-length) index1))
                          (accessor index1 vector))
-                        ((< index1 (+ (len list) index2))
-                         (element-import (nth (- index1 index2) list)
+                        ((< index1 (+ (len (double-rewrite list)) index2))
+                         (element-import (nth (- index1 index2) (double-rewrite list))
                                          :ignore))
                         (t
                          (accessor index1 vector)))))))
@@ -1506,9 +1502,9 @@
 (encapsulate ()
   (local
     (defthm import-ignores-2-lemma
-      (implies (and (consp export)
-                    (equal (car export) (name))
-                    (equal (len (cdr export))
+      (implies (and (consp (double-rewrite export))
+                    (equal (car (double-rewrite export)) (name))
+                    (equal (len (cdr (double-rewrite export)))
                            (default-length))
                     (exportp-rec (cdr export)))
                (equiv-rec b
