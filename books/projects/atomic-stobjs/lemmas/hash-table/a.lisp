@@ -1823,29 +1823,6 @@
     (("Goal"
       :in-theory (enable updater-of-updater-same-split)))))
 
-;; TODO: delete?
-;; (local
-;;   (defthm copy-rec-of-updater-3
-;;     (implies (and (boundp key hash-table2)
-;;                   (set::subset keys (keys hash-table2)))
-;;              (equal (copy-rec keys hash-table1 (updater key val hash-table2))
-;;                     (if (set::in (key-fixer key) (keys-fixer keys))
-;;                         (updater key val (copy-rec keys hash-table1 hash-table2))
-;;                         (copy-rec keys hash-table1 hash-table2))))
-;;     :hints
-;;     (("Goal"
-;;       :in-theory (enable ;; updater-of-updater-same-split
-;;                          ;; updater-of-accessor-split
-;;                          set::in
-;;                          set::subset)
-;;       ;; :expand ((copy-rec keys hash-table1
-;;       ;;                    (updater key val hash-table2)))
-;;       )
-;;      ("Subgoal *1/2.3"
-;;       :cases ((key-equiv key (set::head keys)))
-;;       :expand ((copy-rec keys hash-table1
-;;                          (updater key val hash-table2)))))))
-
 (local
   (encapsulate ()
     (local
@@ -2060,51 +2037,6 @@
   (implies (exportp-rec x)
            (true-listp x))
   :rule-classes :compound-recognizer)
-
-;; TODO: delete?
-;; (local
-;;   (defthm exportp-rec-of-append
-;;     (implies (true-listp x)
-;;              (equal (exportp-rec (append x y))
-;;                     (and (exportp-rec x)
-;;                          (exportp-rec y)
-;;                          (or (atom x)
-;;                              (atom y)
-;;                              (<< (caar (last x))
-;;                                  (caar (double-rewrite y)))))))))
-
-;; (local
-;;   (defthm assoc-of-append
-;;     (implies (alistp x)
-;;              (equal (assoc k (append x y))
-;;                     (or (assoc k x)
-;;                         (assoc k y))))))
-
-;; (local
-;;   (defthmd assoc-of-append-force
-;;     (implies (force (and (alistp x)
-;;                          (alistp y)))
-;;              (equal (assoc k (append x y))
-;;                     (or (assoc k x)
-;;                         (assoc k y))))
-;;     :hints
-;;     (("Goal"
-;;       :use assoc-of-append))))
-
-;; (local
-;;   (defthm alistp-of-rev
-;;     (implies (true-listp x)
-;;              (equal (alistp (acl2::rev x))
-;;                     (alistp x)))))
-
-;; (local
-;;   (defthm assoc-of-rev-when-exportp-rec
-;;     (implies (exportp-rec (acl2::rev x))
-;;              (equal (assoc k (acl2::rev x))
-;;                     (assoc k (double-rewrite x))))
-;;     :hints
-;;     (("Goal"
-;;       :in-theory (enable acl2::rev)))))
 
 (local
   (defun-sk all-keys-recognized (x)
@@ -2400,82 +2332,6 @@
 
 (defthm mapp-of-export-acc
   (omap::mapp (export-acc keys acc hash-table)))
-
-;; TODO: delete
-;; (local
-;;   (defthm head-tail-order
-;;     (implies (not (set::emptyp (set::tail keys)))
-;;              (<< (set::head keys)
-;;                  (set::head (set::tail keys))))
-;;     :hints
-;;     (("Goal"
-;;       :in-theory (enable set::setp
-;;                          set::emptyp
-;;                          set::sfix
-;;                          set::head
-;;                          set::tail)))))
-
-;; (local
-;;   (defthm subset-tail
-;;     (implies (and (not (set::emptyp keys1))
-;;                   (set::subset keys1 keys2))
-;;              (set::subset (set::tail keys1) keys2))
-;;     :hints
-;;     (("Goal"
-;;       :in-theory (enable set::subset)))))
-
-;; (encapsulate ()
-;;   (local
-;;     (defthm emptyp-when-mapp
-;;       (implies (omap::mapp m)
-;;                (equal (omap::emptyp m)
-;;                       (atom m)))
-;;       :hints
-;;       (("Goal"
-;;         :in-theory (enable omap::emptyp)))))
-
-;;   (defthm emptyp-of-export-acc
-;;     (implies (and (set::subset keys (keys hash-table))
-;;                   (true-listp acc)
-;;                   (exportp-rec (acl2::rev acc))
-;;                   (or (set::emptyp keys)
-;;                       (atom acc)
-;;                       (<< (caar (double-rewrite acc))
-;;                           (set::head keys))))
-;;              (equal (omap::emptyp (export-acc keys acc hash-table))
-;;                     (and (set::emptyp keys)
-;;                          (atom acc))))))
-
-;; (local
-;;   (encapsulate ()
-;;     (local
-;;       (defthm export-acc-expansion-lemma
-;;         (implies (true-listp acc2)
-;;                  (equal (export-acc keys (append acc1 acc2) hash-table)
-;;                         (append (acl2::rev acc2)
-;;                                 (export-acc keys acc1 hash-table))))
-;;         :rule-classes ()))
-
-;;     (defthm export-acc-expansion
-;;       (implies (and (syntaxp (not (equal acc ''nil)))
-;;                     (true-listp acc))
-;;                (equal (export-acc keys acc hash-table)
-;;                       (append (acl2::rev acc)
-;;                               (export-acc keys () hash-table))))
-;;       :hints
-;;       (("Goal"
-;;         :do-not-induct t
-;;         :use ((:instance export-acc-expansion-lemma
-;;                          (acc1 ())
-;;                          (acc2 acc))))))))
-
-;; (local
-;;   (defthm car-last-rev
-;;     (equal (car (last (acl2::rev x)))
-;;            (car (double-rewrite x)))
-;;     :hints
-;;     (("Goal"
-;;       :in-theory (enable acl2::rev)))))
 
 (encapsulate ()
   (local
