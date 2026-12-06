@@ -106,7 +106,7 @@
              (subsetp (cdr l1) (cdr l2)))
     :hints
     (("Goal"
-      :expand (subsetp-equal l1 l2)))))
+      :expand ((subsetp-equal l1 l2))))))
 
 (local
   (defun main-lemma-induction (l1 l2)

@@ -2112,7 +2112,7 @@
              :by (:functional-instance
                   lem-hash-table$a::coupledp-of-import
                   ,@fi-bindings-post-import)
-             :expand (,coupledp lem-hash-table$a::hash-table))))
+             :expand ((,coupledp lem-hash-table$a::hash-table)))))
 
          (defthm ,import-when-not-exportp
            (implies (not (,exportp export))

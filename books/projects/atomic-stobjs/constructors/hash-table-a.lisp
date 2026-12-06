@@ -1095,7 +1095,7 @@
                   ;;     :hints
                   ;;     (,@(and key-recognizer
                   ;;             `(("Goal"
-                  ;;                :expand (,contents-accessor ,key ,contents)))))))
+                  ;;                :expand ((,contents-accessor ,key ,contents))))))))
 
                   (local
                     (in-theory

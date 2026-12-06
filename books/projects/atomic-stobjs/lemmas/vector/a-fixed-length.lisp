@@ -347,7 +347,7 @@
                     (initial-element)))
     :hints
     (("Goal"
-      :expand (creator-rec 1)))))
+      :expand ((creator-rec 1))))))
 
 (local
   (defthm cdr-of-creator-rec

@@ -102,8 +102,8 @@
   :hints
   (("Goal"
     :in-theory (disable vector$corr-contents)
-    :expand (vector$corr-contents (lem/vector$c::resizer index vector$c)
-                                  (lem/vector$a::resizer index vector)))))
+    :expand ((vector$corr-contents (lem/vector$c::resizer index vector$c)
+                                   (lem/vector$a::resizer index vector))))))
 
 (defthm resizer{preserved}
   (implies (and (natp index)
@@ -147,8 +147,8 @@
   :hints
   (("Goal"
     :in-theory (disable vector$corr-contents)
-    :expand (vector$corr-contents (lem/vector$c::updater index element vector$c)
-                                  (lem/vector$a::updater index element vector)))))
+    :expand ((vector$corr-contents (lem/vector$c::updater index element vector$c)
+                                   (lem/vector$a::updater index element vector))))))
 
 (defthm updater{guard-thm}
   (implies (and (vector$corr vector$c vector)

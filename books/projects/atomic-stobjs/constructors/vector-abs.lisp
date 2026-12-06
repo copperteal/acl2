@@ -324,8 +324,8 @@
                                (,length$c ,vector$c)))
                     :in-theory (e/d (,aggressive$a)
                                     (,vector$corr-contents))
-                    :expand (,vector$corr-contents (,resizer$c ,resizer$c-index ,vector$c)
-                                                   (,resizer$a ,resizer$c-index ,vector)))))
+                    :expand ((,vector$corr-contents (,resizer$c ,resizer$c-index ,vector$c)
+                                                    (,resizer$a ,resizer$c-index ,vector))))))
 
                 (defthm ,resizer{preserved}
                   (implies (and (natp ,resizer$c-index)
@@ -376,8 +376,8 @@
                   (("Goal"
                     :in-theory (e/d (,aggressive$a)
                                     (,vector$corr-contents))
-                    :expand (,vector$corr-contents (,updater$c ,updater$c-index ,updater$c-value ,vector$c)
-                                                   (,updater$a ,updater$c-index ,updater$c-value ,vector)))))
+                    :expand ((,vector$corr-contents (,updater$c ,updater$c-index ,updater$c-value ,vector$c)
+                                                    (,updater$a ,updater$c-index ,updater$c-value ,vector))))))
 
                 (defthm ,updater{guard-thm}
                   (implies (and (,vector$corr ,vector$c ,vector)

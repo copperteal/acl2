@@ -783,7 +783,7 @@
              (("Goal"
                :induct (,copy-rec ,index ,%vector ,vector)
                :in-theory (enable ,vector$a-theory)
-               :expand (,copy-rec ,index ,%vector (,fixer$a ,vector))))))
+               :expand ((,copy-rec ,index ,%vector (,fixer$a ,vector)))))))
 
          (local
            (defthm ,copy-constraints
@@ -2210,8 +2210,8 @@
                                   set::in
                                   ,hash-table$a-theory
                                   ,hash-table$a-aggressive)
-               :expand (:free (,key ,val)
-                              (,copy-rec set (,updater$a ,key ,val ,%hash-table) ,hash-table))))))
+               :expand ((:free (,key ,val)
+                               (,copy-rec set (,updater$a ,key ,val ,%hash-table) ,hash-table)))))))
 
          (local
            (defthmd ,copy-rec-of-updater$a-3
@@ -2227,8 +2227,8 @@
                                   ,hash-table$a-theory
                                   ,hash-table$a-aggressive
                                   ,copy-rec-of-updater$a-2)
-               :expand (:free (,key ,val)
-                              (,copy-rec set ,%hash-table (,updater$a ,key ,val ,hash-table)))))))
+               :expand ((:free (,key ,val)
+                               (,copy-rec set ,%hash-table (,updater$a ,key ,val ,hash-table))))))))
 
          (local
            (defthm ,hash-table-copy-constraints
@@ -2281,9 +2281,9 @@
                                (lem-hash-table$a::hash-table ,hash-table)
                                (lem-hash-table$a::%hash-table ,%hash-table)
                                (lem-hash-table$a::set ,set))
-               :expand (,copy-rec lem-hash-table$a::set
-                                  lem-hash-table$a::%hash-table
-                                  lem-hash-table$a::hash-table)))))
+               :expand ((,copy-rec lem-hash-table$a::set
+                                   lem-hash-table$a::%hash-table
+                                   lem-hash-table$a::hash-table))))))
 
          (local
            (in-theory
