@@ -182,3 +182,28 @@
      count
      export
      import)))
+
+(defpkg "LEM/FRAME$C"
+  (set-difference-eq
+   (union-eq *common-lisp-symbols-from-main-lisp-package*
+             *acl2-exports*
+             '(collect-constraint-info))
+   '()))
+
+(defpkg "LEM/FRAME$A"
+  (set-difference-eq
+   (union-eq *common-lisp-symbols-from-main-lisp-package*
+             *acl2-exports*
+             '(collect-constraint-info
+               nth-without-guard
+               update-nth-without-guard
+               rest-n))
+   '(export
+     import)))
+
+(defpkg "LEM/FRAME$ABS"
+  (set-difference-eq
+   (union-eq *common-lisp-symbols-from-main-lisp-package*
+             *acl2-exports*
+             '(collect-constraint-info))
+   '()))

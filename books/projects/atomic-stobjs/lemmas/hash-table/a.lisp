@@ -548,7 +548,8 @@
                   :type-prescription :none))
   (let ((key (key-fixer key))
         (hash-table (fixer hash-table)))
-    (boundp-rec key hash-table)))
+    (and (boundp-rec key hash-table)
+         t)))
 
 (defun getp (key hash-table)
   (declare (xargs :guard (and (key-recognizer key)

@@ -228,10 +228,11 @@
   (declare (xargs :guard (and (natp index)
                               (recognizer vector)
                               (< index (default-length)))
+                  :verify-guards nil
                   :type-prescription :none))
   (let ((index (nfix index))
         (vector (fixer vector)))
-    (accessor-rec index vector)))
+    (element-fixer (accessor-rec index vector))))
 
 (defun updater-rec (index element vector)
   (declare (xargs :guard (natp index)
@@ -251,11 +252,12 @@
                               (element-recognizer element)
                               (recognizer vector)
                               (< index (default-length)))
+                  :verify-guards nil
                   :type-prescription :none))
   (let ((index (nfix index))
         (element (element-fixer element))
         (vector (fixer vector)))
-    (updater-rec index element vector)))
+    (fixer (updater-rec index element vector))))
 
 (defun equiv-rec (bound vector1 vector2)
   (declare (xargs :guard (and (natp bound)
@@ -263,6 +265,7 @@
                               (<= bound (default-length))
                               (recognizer vector2)
                               (<= bound (default-length)))
+                  :verify-guards nil
                   :type-prescription :none))
   (if (zp bound)
       t
@@ -274,6 +277,7 @@
 (defun equiv (vector1 vector2)
   (declare (xargs :guard (and (recognizer vector1)
                               (recognizer vector2))
+                  :verify-guards nil
                   :type-prescription :none))
   (equiv-rec (default-length) vector1 vector2))
 
@@ -340,6 +344,12 @@
     (implies (recognizer-rec vector)
              (element-recognizer (accessor-rec index vector)))))
 
+(verify-guards accessor)
+
+(verify-guards equiv-rec)
+
+(verify-guards equiv)
+
 (local
   (defthm car-of-creator-rec
     (implies (posp length)
@@ -376,6 +386,8 @@
   (defthm len-of-updater-rec
     (equal (len (updater-rec index element vector))
            (len (double-rewrite vector)))))
+
+(verify-guards updater)
 
 (defthm recognizer-of-updater
   (recognizer (updater index element vector))

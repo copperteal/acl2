@@ -201,7 +201,8 @@
 (defun length (vector)
   (declare (xargs :guard (recognizer vector)
                   :type-prescription :none))
-  (len (fixer vector)))
+  (let ((vector (fixer vector)))
+    (len vector)))
 
 (defun resizer-rec (length vector)
   (declare (xargs :guard (natp length)
@@ -222,7 +223,7 @@
                   :type-prescription :none))
   (let ((length (nfix length))
         (vector (fixer vector)))
-    (resizer-rec length vector)))
+    (fixer (resizer-rec length vector))))
 
 (defun accessor-rec (index vector)
   (declare (xargs :guard (natp index)
@@ -243,7 +244,7 @@
                   :type-prescription :none))
   (let ((index (nfix index))
         (vector (fixer vector)))
-    (accessor-rec index vector)))
+    (element-fixer (accessor-rec index vector))))
 
 (defun updater-rec (index element vector)
   (declare (xargs :guard (natp index)
@@ -267,7 +268,7 @@
   (let ((index (nfix index))
         (element (element-fixer element))
         (vector (fixer vector)))
-    (updater-rec index element vector)))
+    (fixer (updater-rec index element vector))))
 
 (defun equiv-rec (bound vector1 vector2)
   (declare (xargs :guard (and (natp bound)
