@@ -43,10 +43,6 @@
 
 ;;;; `DEFINE-VECTOR$C/PARSE-FORM'
 (defun define-vector$c/parse-form (form state)
-; This function should be in logic mode because it is non-recursive and
-; satisfies its guards or is trivially fixable.  However, guard checking it
-; causes a combinatorial explosion in the prover.  If it is ever needed in logic
-; mode, we can refactor it into bite-size, disabled pieces.
   (declare (xargs :mode :program
                   :stobjs state
                   :guard (true-listp form)))
@@ -58,36 +54,35 @@
         (mv-er 2 hard 'define-vector$c
                "Invalid form: ~x0." form))
 
-; `PKG-WITNESS' defaults to the current package.
        (pkg-witness (let ((suppliedp (assoc-keyword :pkg-witness kvl)))
                       (pkg-witness-fix (if suppliedp
-                                           (cadr suppliedp)
+                                           (second suppliedp)
                                            (current-package state)))))
 
+       ((unless (if (atom dimensions)
 ; `DIMENSIONS' must be one of the following
 ; - a `NATP'
 ; - a `NATP'-valued defined constant
 ; - a singleton list containing a `NATP'
 ; - a singleton list containing a `NATP'-valued defined constant
-       ((unless (if (atom dimensions)
                     (or (natp dimensions)
                         (and (legal-constantp dimensions)
                              (let ((qval (getpropc dimensions 'acl2::const)))
                                (and (quotep qval)
-                                    (natp (cadr qval))))))
+                                    (natp (unquote qval))))))
                     (and (null (cdr dimensions))
                          (let ((dimensions (car dimensions)))
                            (or (natp dimensions)
                                (and (legal-constantp dimensions)
                                     (let ((qval (getpropc dimensions 'acl2::const)))
                                       (and (quotep qval)
-                                           (natp (cadr qval))))))))))
+                                           (natp (unquote qval))))))))))
         (mv-er 2 hard 'define-vector$c
                "Invalid stobj array dimensions: ~x0." dimensions))
+       ((mv default-length default-length-val)
 ; `DEFAULT-LENGTH' must be a valid name for a defined constant.
 ; `DEFAULT-LENGTH-VAL' is a `NATP'.  If `DEFAULT-LENGTH' is already defined,
 ; then `DEFAULT-LENGTH-VAL' is its value.
-       ((mv default-length default-length-val)
         (cond
           ((natp dimensions)
            (mv (symbolicate$ pkg-witness "*" name "-DEFAULT-LENGTH*")
@@ -107,56 +102,56 @@
 
        (contents (let ((contents (assoc-keyword :contents kvl)))
                    (if contents
-                       (cadr contents)
+                       (second contents)
                        (symbolicate$ pkg-witness name "-CONTENTS"))))
        ((unless (legal-variablep contents))
         (mv-er 2 hard 'define-vector$c
                "~x0 is not a legal variable name." contents))
        (contents-recognizer (let ((contents-recognizer (assoc-keyword :contents-recognizer kvl)))
                               (if contents-recognizer
-                                  (cadr contents-recognizer)
+                                  (second contents-recognizer)
                                   (symbolicate$ pkg-witness contents (make-predicate-suffix contents)))))
        ((unless (legal-variablep contents-recognizer))
         (mv-er 2 hard 'define-vector$c
                "~x0 is not a legal variable name." contents-recognizer))
        (recognizer (let ((recognizer (assoc-keyword :recognizer kvl)))
                      (if recognizer
-                         (cadr recognizer)
+                         (second recognizer)
                          (symbolicate$ pkg-witness name (make-predicate-suffix name)))))
        ((unless (legal-variablep recognizer))
         (mv-er 2 hard 'define-vector$c
                "~x0 is not a legal variable name." recognizer))
        (creator (let ((creator (assoc-keyword :creator kvl)))
                   (if creator
-                      (cadr creator)
+                      (second creator)
                       (symbolicate$ pkg-witness "CREATE-" name))))
        ((unless (legal-variablep creator))
         (mv-er 2 hard 'define-vector$c
                "~x0 is not a legal variable name." creator))
        (length (let ((length (assoc-keyword :length kvl)))
                  (if length
-                     (cadr length)
+                     (second length)
                      (symbolicate$ pkg-witness name "-LEN"))))
        ((unless (legal-variablep length))
         (mv-er 2 hard 'define-vector$c
                "~x0 is not a legal variable name." length))
        (resizer (let ((resizer (assoc-keyword :resizer kvl)))
                   (if resizer
-                      (cadr resizer)
+                      (second resizer)
                       (symbolicate$ pkg-witness name "-RSZ"))))
        ((unless (legal-variablep resizer))
         (mv-er 2 hard 'define-vector$c
                "~x0 is not a legal variable name." resizer))
        (accessor (let ((accessor (assoc-keyword :accessor kvl)))
                    (if accessor
-                       (cadr accessor)
+                       (second accessor)
                        (symbolicate$ pkg-witness name "-REF"))))
        ((unless (legal-variablep accessor))
         (mv-er 2 hard 'define-vector$c
                "~x0 is not a legal variable name." accessor))
        (updater (let ((updater (assoc-keyword :updater kvl)))
                   (if updater
-                      (cadr updater)
+                      (second updater)
                       (symbolicate$ pkg-witness name "-SET"))))
        ((unless (legal-variablep updater))
         (mv-er 2 hard 'define-vector$c
@@ -164,13 +159,13 @@
 
        (debug (let ((debug (assoc-keyword :debug kvl)))
                 (and debug
-                     (cadr debug))))
+                     (second debug))))
        ((unless (booleanp debug))
         (mv-er 2 hard 'define-vector$c
                "If provided, ~x0 must be boolean." :debug))
        (resizable (let ((resizable (assoc-keyword :resizable kvl)))
                     (if resizable
-                        (cadr resizable)
+                        (second resizable)
                         t)))
        ((unless (booleanp resizable))
         (mv-er 2 hard 'define-vector$c
@@ -178,34 +173,34 @@
        (weaken-element-type
         (let ((weaken-element-type (assoc-keyword :weaken-element-type kvl)))
           (and weaken-element-type
-               (cadr weaken-element-type))))
+               (second weaken-element-type))))
        ((unless (booleanp weaken-element-type))
         (mv-er 2 hard 'define-vector$c
                "If provided, ~x0 must be boolean." :weaken-element-type))
        (inline (let ((inline (assoc-keyword :inline kvl)))
                  (if inline
-                     (cadr inline)
+                     (second inline)
                      t)))
        ((unless (booleanp inline))
         (mv-er 2 hard 'define-vector$c
                "If provided, ~x0 must be boolean." :inline))
        (memoizable (let ((memoizable (assoc-keyword :memoizable kvl)))
                      (and memoizable
-                          (cadr memoizable))))
+                          (second memoizable))))
        ((unless (booleanp memoizable))
         (mv-er 2 hard 'define-vector$c
                "If provided, ~x0 must be boolean." :memoizable))
        (executable (let ((executable (assoc-keyword :executable kvl)))
                      (and executable
-                          (cadr executable))))
+                          (second executable))))
        ((unless (booleanp executable))
         (mv-er 2 hard 'define-vector$c
                "If provided, ~x0 must be boolean." :executable))
 
        (element-type (let ((element-type (assoc-keyword :element-type kvl)))
                        (if element-type
-                           (cadr element-type)
-                           't)))
+                           (second element-type)
+                           t)))
        (element-stobj-property (and (symbolp element-type)
                                     (getpropc element-type 'acl2::stobj)))
        ((unless (or (acl2-type-spec-p element-type)
@@ -215,17 +210,12 @@
                :element-type element-type))
        (initial-element (let ((initial-element (assoc-keyword :initial-element kvl)))
                           (and initial-element
-                               (cadr initial-element))))
+                               (second initial-element))))
        ((unless (if (acl2-type-spec-p element-type)
                     (or (typep$ initial-element element-type)
                         (and (legal-constantp initial-element)
-                             (let ((initial-element (symbol-name initial-element)))
-                               (and (not (= (acl2::length initial-element) 0))
-                                    (eql (char initial-element 0) #\*)
-                                    (eql (char initial-element (1- (acl2::length initial-element))) #\*)))
                              (let ((qval (getpropc initial-element 'acl2::const)))
-                               (and (quotep qval)
-                                    (typep$ (cadr qval) element-type)))))
+                               (typep$ (unquote qval) element-type))))
                     (and element-stobj-property
                          (null initial-element))))
         (mv-er 2 hard 'define-vector$c
@@ -235,19 +225,13 @@
                :element-type element-type))
        ((mv initial-element initial-element-val)
         (if (acl2-type-spec-p element-type)
-            (cond
-
 ; This ordering precludes defining a vector with the name of a legal constant as
 ; initial element.  The alternative is only allowing the initial element to be a
 ; defined constant when the element type excludes symbols.
 ;
 ; Cue "You Can't Always Get What You Want" by The Rolling Stones.
-
-              ((and (legal-constantp initial-element)
-                    (let ((initial-element (symbol-name initial-element)))
-                      (and (not (= (acl2::length initial-element) 0))
-                           (eql (char initial-element 0) #\*)
-                           (eql (char initial-element (1- (acl2::length initial-element))) #\*))))
+            (cond
+              ((legal-constantp initial-element)
                (mv initial-element
                    (getpropc initial-element 'acl2::const)))
               ((typep$ initial-element element-type)
@@ -274,9 +258,7 @@
               (cons :element-creator$a element-creator$a)
               (cons :inline inline)
               (cons :executable executable)
-              (cons :debug debug)
-              (cons :begin-label (symbolicate$ pkg-witness name "-BEGIN"))
-              (cons :end-label (symbolicate$ pkg-witness name "-END")))
+              (cons :debug debug))
         (make vector$c-property
               :name name
               :default-length default-length
@@ -293,7 +275,6 @@
               :resizable resizable
               :memoizable memoizable
               :theory (symbolicate$ pkg-witness name "-THEORY")
-              :fi-constraints (symbolicate$ pkg-witness "*" name "-FI-CONSTRAINTS*")
               :pkg-witness pkg-witness))))
 
 
@@ -302,7 +283,7 @@
   (declare (xargs :mode :program
                   :guard (vector$c-property-p property)))
   (b* ((pkg-witness (access vector$c-property property :pkg-witness))
-       (vector (access vector$c-property property :name))
+       (name (access vector$c-property property :name))
        (doublets ())
        (contents (access vector$c-property property :contents))
        (contents-recognizer (access vector$c-property property :contents-recognizer))
@@ -313,14 +294,14 @@
                                  contents-recognizer)
                            doublets)))
        (recognizer (access vector$c-property property :recognizer))
-       (recognizer-stobj-default (symbolicate$ pkg-witness vector "P"))
+       (recognizer-stobj-default (symbolicate$ pkg-witness name "P"))
        (doublets (if (eq recognizer-stobj-default recognizer)
                      doublets
                      (cons (list recognizer-stobj-default
                                  recognizer)
                            doublets)))
        (creator (access vector$c-property property :creator))
-       (creator-stobj-default (symbolicate$ pkg-witness "CREATE-" vector))
+       (creator-stobj-default (symbolicate$ pkg-witness "CREATE-" name))
        (doublets (if (eq creator-stobj-default creator)
                      doublets
                      (cons (list creator-stobj-default
@@ -380,7 +361,7 @@
                            ,(if weaken-element-type
                                 t
                                 element-type)
-                           :initially ,(cadr initial-element-val)))
+                           :initially ,(unquote initial-element-val)))
                   :resizable ,resizable)
        :renaming ,doublets
        :inline ,inline
@@ -427,7 +408,7 @@
   (declare (xargs :mode :program
                   :guard (and (alistp tmp)
                               (vector$c-property-p property))))
-  (b* ((vector (access vector$c-property property :name))
+  (b* ((name (access vector$c-property property :name))
        (recognizer (access vector$c-property property :recognizer))
        (creator (access vector$c-property property :creator))
        (length (access vector$c-property property :length))
@@ -438,12 +419,11 @@
        (initial-element (access vector$c-property property :initial-element))
        (default-length (access vector$c-property property :default-length))
        (resizable (access vector$c-property property :resizable))
-       (fi-bindings (access vector$c-property property :fi-bindings))
-       (fi-constraints (access vector$c-property property :fi-constraints))
        (pkg-witness (access vector$c-property property :pkg-witness))
 
        (element-recognizer$a (cdr (assoc :element-recognizer$a tmp)))
        (element-creator$a (cdr (assoc :element-creator$a tmp)))
+       (fi-bindings (cdr (assoc :fi-bindings tmp)))
 
        ;; Theorem Names
        (recognizer-of-creator (symbolicate$ pkg-witness recognizer "-OF-" creator))
@@ -453,35 +433,46 @@
        (length-of-creator (symbolicate$ pkg-witness length "-OF-" creator))
        (length-of-resizer (symbolicate$ pkg-witness length "-OF-" resizer))
        (length-of-updater (symbolicate$ pkg-witness length "-OF-" updater))
-       (length-rw (symbolicate$ pkg-witness length "-RW"))
 
+       (length-rw (symbolicate$ pkg-witness length "-RW"))
        (resizer-rw (symbolicate$ pkg-witness resizer "-RW"))
 
        (accessor-of-creator (symbolicate$ pkg-witness accessor "-OF-" creator))
        (accessor-of-resizer (symbolicate$ pkg-witness accessor "-OF-" resizer))
        (accessor-of-updater (symbolicate$ pkg-witness accessor "-OF-" updater)))
-    `((make-event
-; Prove that all `VECTOR$C' constraints are satisfied, and save the theorem
-; names.
-        `(encapsulate ()
-           (set-ignore-ok t)
+    `((local
+        (make-event
+          `(encapsulate ()
+             (set-ignore-ok t)
 
-           ,@(loop$ :for name :in ,fi-constraints
-                   :as body :in (sublis ',(doublets-to-alist fi-bindings)
-                                        lem/vector$c::*constraints*)
-                   :collect `(defthm ,name
-                               ,body
-                               :rule-classes ()))))
+             ,@(loop$ :for lem-fi :in lem/vector$c::*constraints*
+                     :as cor-fi :in (sublis ',(doublets-to-alist fi-bindings)
+                                            lem/vector$c::*constraints*)
+                     :append (b* (((list & flg & lemmas)
+                                   lem-fi)
+                                  ((list fn & constraints &)
+                                   cor-fi))
+                               (if flg
+                                   (loop$ :for lem :in lemmas
+                                         :collect
+                                         `(defthm ,(symbolicate$ ',pkg-witness fn "-" (second lem) "-FI")
+                                            (and ,@constraints)
+                                            :rule-classes ()
+                                            :hints
+                                            (("Goal"
+                                              :use ((:functional-instance ,(second lem)
+                                                                          ,@',fi-bindings))))))
+                                   `((defthm ,(symbolicate$ ',pkg-witness fn "-" (second lemmas) "-FI")
+                                       ,constraints
+                                       :rule-classes ()
+                                       :hints
+                                       (("Goal"
+                                         :use ((:functional-instance ,(second lemmas)
+                                                                     ,@',fi-bindings))))))))))))
 
       (local
         (in-theory
-; Disable `DEFINITION', `INDUCTION', and `EXECUTABLE-COUNTERPART' rules
-; introduced by this macro, including `DEFSTOBJ' events.
-          (union-theories
-           (strip-theory (set-difference-theories
-                          (current-theory :here)
-                          (current-theory 'working-theory)))
-           (current-theory 'working-theory))))
+          (current-theory 'acl2::ground-zero)))
 
       (defthm-fi ,recognizer-of-creator
         (,recognizer (,creator))
@@ -489,22 +480,22 @@
         :bindings ,fi-bindings)
 
       (defthm-fi ,recognizer-of-resizer
-        (implies (,recognizer ,vector)
-                 (,recognizer (,resizer length ,vector)))
+        (implies (,recognizer ,name)
+                 (,recognizer (,resizer length ,name)))
         :theorem lem/vector$c::recognizer-of-resizer
         :bindings ,fi-bindings)
 
       (defthm-fi ,recognizer-of-updater
         (implies (and (natp index)
                       (< index ,(if resizable
-                                    `(,length ,vector)
+                                    `(,length ,name)
                                     default-length))
                       ,@(and (not (eq element-type t))
                              (if element-recognizer$a
                                  `((,element-recognizer$a element))
                                  `(,(typep$expansion 'element element-type))))
-                      (,recognizer ,vector))
-                 (,recognizer (,updater index element ,vector)))
+                      (,recognizer ,name))
+                 (,recognizer (,updater index element ,name)))
         :theorem lem/vector$c::recognizer-of-updater
         :bindings ,fi-bindings)
 
@@ -517,29 +508,29 @@
 
               (defthm-fi ,length-of-resizer
                 (implies (natp length)
-                         (equal (,length (,resizer length ,vector))
+                         (equal (,length (,resizer length ,name))
                                 length))
                 :theorem lem/vector$c::length-of-resizer
                 :bindings ,fi-bindings)
 
               (defthm-fi ,length-of-updater
                 (implies (and (natp index)
-                              (< index (,length ,vector)))
-                         (equal (,length (,updater index element ,vector))
-                                (,length ,vector)))
+                              (< index (,length ,name)))
+                         (equal (,length (,updater index element ,name))
+                                (,length ,name)))
                 :theorem lem/vector$c::length-of-updater
                 :bindings ,fi-bindings))
 
             `((defthm-fi ,length-rw
-                (equal (,length ,vector)
+                (equal (,length ,name)
                        ,default-length)
                 :theorem lem/vector$c::length-rw
                 :bindings ,fi-bindings)))
 
       ,@(and (not resizable)
              `((defthm-fi ,resizer-rw
-                 (equal (,resizer length ,vector)
-                        ,vector)
+                 (equal (,resizer length ,name)
+                        ,name)
                  :theorem lem/vector$c::resizer-rw
                  :bindings ,fi-bindings)))
 
@@ -558,9 +549,9 @@
                  (implies (and (natp index)
                                (natp length)
                                (< index length))
-                          (equal (,accessor index (,resizer length ,vector))
-                                 (if (< index (,length ,vector))
-                                     (,accessor index ,vector)
+                          (equal (,accessor index (,resizer length ,name))
+                                 (if (< index (,length ,name))
+                                     (,accessor index ,name)
                                      ,(if element-creator$a
                                           `(,element-creator$a)
                                           initial-element))))
@@ -570,10 +561,10 @@
       (defthm-fi ,accessor-of-updater
         (implies (and (natp index1)
                       (natp index2))
-                 (equal (,accessor index1 (,updater index2 element ,vector))
+                 (equal (,accessor index1 (,updater index2 element ,name))
                         (if (equal index1 index2)
                             element
-                            (,accessor index1 ,vector))))
+                            (,accessor index1 ,name))))
         :theorem lem/vector$c::accessor-of-updater
         :bindings ,fi-bindings))))
 
@@ -588,15 +579,14 @@
      (make-event
        (b* (((mv tmp property) (define-vector$c/parse-form ',form state))
             (fi-bindings (define-vector$c/make-fi-bindings tmp property))
-            (property (change vector$c-property property
-                              :fi-bindings fi-bindings))
+            (tmp (acons :fi-bindings fi-bindings tmp))
 
-            (vector (access vector$c-property property :name))
+            (name (access vector$c-property property :name))
             (element-stobj-property (cdr (assoc :element-stobj-property tmp)))
             (pkg-witness (access vector$c-property property :pkg-witness))
 
-            (begin-label (cdr (assoc :begin-label tmp)))
-            (end-label (cdr (assoc :end-label tmp)))
+            (begin-label (symbolicate$ pkg-witness name "-BEGIN"))
+            (end-label (symbolicate$ pkg-witness name "-END"))
             (theory (access vector$c-property property :theory))
 
             (defstobj-form (define-vector$c/make-defstobj-form tmp property)))
@@ -604,22 +594,22 @@
          `(progn
             (deflabel ,begin-label)
 
-            ,@(let ((default-length-name (access vector$c-property
-                                                 property
-                                                 :default-length))
-                    (default-length (cdr (assoc :default-length-val tmp))))
-                (and (not (getpropc default-length-name 'acl2::const))
+            ,@(let ((default-length (access vector$c-property
+                                            property
+                                            :default-length))
+                    (default-length-val (cdr (assoc :default-length-val tmp))))
 ; We do not define the default length if it is already a defined constant.
-                     `((defconst ,default-length-name ,default-length))))
+                (and (not (getpropc default-length 'acl2::const))
+                     `((defconst ,default-length ,default-length-val))))
 
             ,@(let ((initial-element (access vector$c-property
                                              property
                                              :initial-element))
                     (initial-element-val (cdr (assoc :initial-element-val tmp))))
-                (and (not element-stobj-property)
-                     (not (getpropc initial-element 'acl2::const))
 ; We do not define an initial element for a stobj-valued elements, or if it is
 ; already a defined constant.
+                (and (not element-stobj-property)
+                     (not (getpropc initial-element 'acl2::const))
                      `((defconst ,initial-element ,initial-element-val))))
 
             ,defstobj-form
@@ -648,8 +638,8 @@
                 (in-theory
                   (union-theories (current-theory 'acl2::ground-zero)
                                   (set-difference-theories
-                                   (universal-theory 'end-of-prologue)
-                                   (universal-theory ',begin-label)))))
+                                   (current-theory 'end-of-prologue)
+                                   (current-theory ',begin-label)))))
 
               ,@(let ((element-absstobj-info (cdr (assoc :element-absstobj-info tmp))))
                   (and element-absstobj-info
@@ -662,19 +652,6 @@
                   (e/d (type-spec::theory)
                        (make-list-ac
                         (:e make-list-ac)))))
-
-              (local
-                (deflabel working-theory))
-
-              (make-event
-; The `FI-CONSTRAINTS' constant must be defined inside the local context where
-; `LEM/VECTOR$C::*CONSTRAINTS*' is a defined constant.
-                (list 'defconst ',(access vector$c-property property :fi-constraints)
-                      (list 'quote
-                            (loop$ :for n
-                                  :from 0
-                                  :to (1- (len lem/vector$c::*constraints*))
-                                  :collect (symbolicate$ ',pkg-witness ',vector "-FIC-" n)))))
 
               ,@(define-vector$c/make-theorems tmp property))
 
@@ -690,13 +667,13 @@
               (union-theories (current-theory ',begin-label)
                               (theory ',theory)))
 
-            (table stobj$c ',vector ',property))))))
+            (table stobj$c ',name ',property))))))
 
 
 ;;;; `DEFINE-VECTOR$C'
 (defmacro define-vector$c
     (&whole form
-       vector dimensions
+       name dimensions
      &key
        (element-type 't)
        (weaken-element-type 'nil)
@@ -719,7 +696,7 @@
        (pkg-witness 'nil)
        (debug 'nil))
   (declare (xargs :guard t)
-           (ignore vector dimensions
+           (ignore name dimensions
                    element-type weaken-element-type
                    initial-element resizable
 

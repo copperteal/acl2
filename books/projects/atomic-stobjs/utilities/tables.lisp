@@ -62,12 +62,10 @@
     resizer
     accessor
     updater)
-; TODO: Can I drop `CONTENTS' and `CONTENTS-RECOGNIZER'?
    (contents . contents-recognizer)
    (element-type initial-element . default-length)
    (resizable . memoizable)
-   (theory fi-bindings . fi-constraints)
-   pkg-witness)
+   theory . pkg-witness)
   nil)
 
 (defun vector$c-property-p (x)
@@ -87,8 +85,6 @@
        (booleanp (access vector$c-property x :resizable))
        (booleanp (access vector$c-property x :memoizable))
        (symbolp (access vector$c-property x :theory))
-       (symbol-doublet-listp (access vector$c-property x :fi-bindings))
-       (legal-constantp (access vector$c-property x :fi-constraints))
        (pkg-witness-p (access vector$c-property x :pkg-witness))))
 
 (defrec hash-table$c-property
@@ -108,8 +104,7 @@
    ;; TODO: drop copyable
    (element-type default-value . copyable)
    (test . memoizable)
-   (theory fi-bindings . fi-constraints)
-   pkg-witness)
+   theory . pkg-witness)
   nil)
 
 (defun hash-table$c-property-p (x)
@@ -140,8 +135,6 @@
                '(eq eql equal hons-equal))
        (booleanp (access hash-table$c-property x :memoizable))
        (symbolp (access hash-table$c-property x :theory))
-       (symbol-doublet-listp (access hash-table$c-property x :fi-bindings))
-       (legal-constantp (access hash-table$c-property x :fi-constraints))
        (pkg-witness-p (access hash-table$c-property x :pkg-witness))))
 
 (defrec frame$c-property
@@ -152,9 +145,7 @@
     updaters)
    (fields element-types initial-elements)
    memoizable
-   ;; TODO: drop bindings?
-   (theory fi-bindings . fi-constraints)
-   pkg-witness)
+   theory . pkg-witness)
   nil)
 
 (defun valid-element-types-p (element-types)
@@ -177,8 +168,6 @@
        (symbol-listp (access frame$c-property x :initial-elements))
        (booleanp (access frame$c-property x :memoizable))
        (symbolp (access frame$c-property x :theory))
-       (symbol-doublet-listp (access frame$c-property x :fi-bindings))
-       (true-list-listp (access frame$c-property x :fi-constraints))
        (pkg-witness-p (access frame$c-property x :pkg-witness))
        (let ((n (len (access frame$c-property x :fields))))
          (and (int= n (len (access frame$c-property x :recognizers)))

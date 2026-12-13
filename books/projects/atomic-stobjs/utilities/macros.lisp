@@ -69,26 +69,17 @@
                               (true-listp acc)
                               (plist-worldp wrld))
                   :measure (acl2-count list)))
-  (b*
-      (((when (atom list))
-        (reverse (remove-duplicates acc :test 'equal)))
-       ((cons sym list) list)
-       ((mv flg info &) (constraint-info+ sym wrld)))
+  (b* (((when (atom list))
+        (reverse acc))
+       ((cons sym list) list))
     (collect-constraint-info-acc list
-                                 (cond
-                                   (flg
-                                    (revappend info acc))
-                                   ((and (quotep info)
-                                         (equal (cadr info) ''t))
-                                    acc)
-                                   ((consp info)
-                                    (cons info acc))
-                                   (t
-                                    acc))
+                                 (acons sym
+                                        (mv-list 3 (constraint-info+ sym wrld))
+                                        acc)
                                  wrld)))
 
 (defun-inline collect-constraint-info (list wrld)
   (declare (xargs :mode :program
                   :guard (and (symbol-listp list)
                               (plist-worldp wrld))))
-  (collect-constraint-info-acc list nil wrld))
+  (collect-constraint-info-acc list () wrld))
