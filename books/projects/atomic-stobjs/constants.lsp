@@ -34,20 +34,10 @@
     defvector$a
     defvector
 
-    define-hash-table$c
-    define-hash-table$a
-    define-hash-table$corr
-    define-hash-table$abs
-    define-hash-table
+    deftable$c
+    deftable$a
+    deftable
 
-    define-frame$c
-    define-frame$a
-    define-frame$corr
-    define-frame$abs
-    define-frame
-
-    define-congruent
-    coupledp
-    define-copy
-    define-export
-    define-b*))
+    defstruct$c
+    defstruct$a
+    defstruct))

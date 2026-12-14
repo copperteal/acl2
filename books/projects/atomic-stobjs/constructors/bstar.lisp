@@ -154,27 +154,27 @@
 
 
 
-;;;; `MAKE-HASH-TABLE-B*-EVENTS'
-(defun make-hash-table-b*-events (hash-table pkg-witness state)
+;;;; `MAKE-TABLE-B*-EVENTS'
+(defun make-table-b*-events (table pkg-witness state)
   (declare (xargs :mode :program
                   :stobjs state
-                  :guard (and (symbolp hash-table)
+                  :guard (and (symbolp table)
                               ;; (pkg-witness-p pkg-witness)
                               )
                   :verify-guards nil))
 
-  (let* ((binder-pair (symbolicate$ pkg-witness "*" hash-table "-B*-PAIR*"))
-         (binder-parser (symbolicate$ pkg-witness hash-table "-B*-PARSER"))
+  (let* ((binder-pair (symbolicate$ pkg-witness "*" table "-B*-PAIR*"))
+         (binder-parser (symbolicate$ pkg-witness table "-B*-PARSER"))
 
-         (absstobj-info (getpropc hash-table 'acl2::absstobj-info))
-         (stobj$a-property (stobj$a-property hash-table (w state)))
-         (element (access hash-table$a-property stobj$a-property :val))
+         (absstobj-info (getpropc table 'acl2::absstobj-info))
+         (stobj$a-property (stobj$a-property table (w state)))
+         (element (access table$a-property stobj$a-property :val))
          (element-stobj-property (getpropc element 'acl2::stobj))
-         (accessor (car (assoc-equal-cadr (access hash-table$a-property
+         (accessor (car (assoc-equal-cadr (access table$a-property
                                                   stobj$a-property
                                                   :accessor)
                                           (cdr absstobj-info))))
-         (updater (car (assoc-equal-cadr (access hash-table$a-property
+         (updater (car (assoc-equal-cadr (access table$a-property
                                                  stobj$a-property
                                                  :updater)
                                          (cdr absstobj-info)))))
@@ -184,9 +184,9 @@
        (defconst ,binder-pair ',(cons accessor (and element-stobj-property
                                                     updater)))
 
-       (defun ,binder-parser (hash-table kvl %prefix bindings)
+       (defun ,binder-parser (table kvl %prefix bindings)
          (declare (xargs :mode :program
-                         :guard (and (symbolp hash-table)
+                         :guard (and (symbolp table)
                                      (evenp (len kvl))
                                      (eqlable-listp (evens kvl))
                                      (no-duplicatesp (evens kvl) :test 'eql)
@@ -209,15 +209,15 @@
                                                                 (coerce (symbol-name updater)
                                                                         'list))
                                                         'string)))))
-               (,binder-parser hash-table
+               (,binder-parser table
                                (cddr kvl)
                                (cons #\% %prefix)
-                               (cons `(,(second kvl) (,accessor ,index ,hash-table) ,@(and updater
-                                                                                           (list updater)))
+                               (cons `(,(second kvl) (,accessor ,index ,table) ,@(and updater
+                                                                                      (list updater)))
                                      bindings)))
              (reverse bindings)))
 
-       (def-b*-binder ,hash-table
+       (def-b*-binder ,table
          :decls
          ((declare (xargs :guard (and (oddp (len args))
                                       ;; This is a weak guard.  We need every
@@ -230,13 +230,13 @@
                                       (consp (car forms))
                                       (symbol-listp (car forms))))))
          :body
-         (b* ((hash-table (car args))
-              (hash-table (if (equal (symbol-name hash-table) "-")
-                              ',hash-table
-                              hash-table))
-              (%prefix (%get-prefix hash-table))
+         (b* ((table (car args))
+              (table (if (equal (symbol-name table) "-")
+                         ',table
+                         table))
+              (%prefix (%get-prefix table))
               (kvl (cdr args))
-              (bindings (,binder-parser hash-table kvl %prefix ()))
+              (bindings (,binder-parser table kvl %prefix ()))
               (values (car forms))
               (forms (cdr forms)))
            (cond
@@ -257,30 +257,30 @@
 
 
 
-;;;; `MAKE-FRAME-B*-EVENTS'
-(defun make-frame-b*-events (frame pkg-witness state)
+;;;; `MAKE-STRUCT-B*-EVENTS'
+(defun make-struct-b*-events (struct pkg-witness state)
   (declare (xargs :mode :program
                   :stobjs state
-                  :guard (and (symbolp frame)
+                  :guard (and (symbolp struct)
                               ;; (pkg-witness-p pkg-witness)
                               )
                   :verify-guards nil))
 
-  (let* ((binder-alist (symbolicate$ pkg-witness "*" frame "-B*-ALIST*"))
-         (binder-parser (symbolicate$ pkg-witness frame "-B*-PARSER"))
+  (let* ((binder-alist (symbolicate$ pkg-witness "*" struct "-B*-ALIST*"))
+         (binder-parser (symbolicate$ pkg-witness struct "-B*-PARSER"))
 
          (world (w state))
-         (stobj$a-property (stobj$a-property frame world))
-         (fields (access frame$a-property stobj$a-property :fields))
-         (stobjs (access frame$a-property stobj$a-property :stobjs))
+         (stobj$a-property (stobj$a-property struct world))
+         (fields (access struct$a-property stobj$a-property :fields))
+         (stobjs (access struct$a-property stobj$a-property :stobjs))
 
-         (absstobj-info (getpropc frame 'acl2::absstobj-info))
-         (accessors (loop$ :for accessor$a :in (access frame$a-property
+         (absstobj-info (getpropc struct 'acl2::absstobj-info))
+         (accessors (loop$ :for accessor$a :in (access struct$a-property
                                                        stobj$a-property
                                                        :accessors)
                           :collect (car (assoc-equal-cadr accessor$a
                                                           (cdr absstobj-info)))))
-         (updaters (loop$ :for updater$a :in (access frame$a-property
+         (updaters (loop$ :for updater$a :in (access struct$a-property
                                                      stobj$a-property
                                                      :updaters)
                          :collect (car (assoc-equal-cadr updater$a
@@ -296,9 +296,9 @@
                  :collect (list* (intern (symbol-name field) "KEYWORD") accessor (and stobj
                                                                                       updater))))
 
-       (defun ,binder-parser (frame kvl stobj-bindings scalar-bindings)
+       (defun ,binder-parser (struct kvl stobj-bindings scalar-bindings)
          (declare (xargs :mode :program
-                         :guard (and (symbolp frame)
+                         :guard (and (symbolp struct)
                                      (keyword-value-listp kvl)
                                      (subsetp (evens kvl) (strip-cars ,binder-alist) :test 'eq)
                                      (no-duplicatesp (evens kvl) :test 'eq)
@@ -311,20 +311,20 @@
                     (accessor (car list))
                     (updater (cdr list)))
                (if updater
-                   (,binder-parser frame
+                   (,binder-parser struct
                                    (cddr kvl)
-                                   (cons `(,(second kvl) (,accessor ,frame) ,updater)
+                                   (cons `(,(second kvl) (,accessor ,struct) ,updater)
                                          stobj-bindings)
                                    scalar-bindings)
-                   (,binder-parser frame
+                   (,binder-parser struct
                                    (cddr kvl)
                                    stobj-bindings
-                                   (cons `(,(second kvl) (,accessor ,frame))
+                                   (cons `(,(second kvl) (,accessor ,struct))
                                          scalar-bindings))))
              (mv (reverse stobj-bindings)
                  (reverse scalar-bindings))))
 
-       (def-b*-binder ,frame
+       (def-b*-binder ,struct
          :decls
          ((declare (xargs :guard (and (keyword-value-listp (cdr args))
                                       (subsetp (odds args) (strip-cars ,binder-alist) :test 'eq)
@@ -334,13 +334,13 @@
                                       (consp (car forms))
                                       (symbol-listp (car forms))))))
          :body
-         (b* ((frame (car args))
-              (frame (if (equal (symbol-name frame) "-")
-                         ',frame
-                         frame))
+         (b* ((struct (car args))
+              (struct (if (equal (symbol-name struct) "-")
+                          ',struct
+                          struct))
               (kvl (cdr args))
               ((mv stobj-bindings scalar-bindings)
-               (,binder-parser frame kvl () ()))
+               (,binder-parser struct kvl () ()))
               (values (car forms))
               (forms (cdr forms)))
            (cond
@@ -386,9 +386,9 @@
          (case (access stobj$a-property stobj$a-property :type)
            (vector$a-property
             (make-vector-b*-events stobj pkg-witness state))
-           (hash-table$a-property
-            (make-hash-table-b*-events stobj pkg-witness state))
-           (frame$a-property
-            (make-frame-b*-events stobj pkg-witness state))
+           (table$a-property
+            (make-table-b*-events stobj pkg-witness state))
+           (struct$a-property
+            (make-struct-b*-events stobj pkg-witness state))
            (t
             (er hard 'define-b* "Bad stobj$a-property: ~x0" stobj$a-property)))))))

@@ -27,7 +27,7 @@
 ;;; POSSIBILITY OF SUCH DAMAGE.
 
 
-(in-package "LEM/HASH-TABLE$A")
+(in-package "LEM/TABLE$A")
 (set-verify-guards-eagerness 2)
 
 
@@ -477,142 +477,143 @@
   (in-theory
     (disable (:e creator))))
 
-(defun fixer (hash-table)
-  (declare (xargs :guard (recognizer hash-table)
+(defun fixer (table)
+  (declare (xargs :guard (recognizer table)
                   :type-prescription :none))
-  (if (recognizer hash-table)
-      hash-table
+  (if (recognizer table)
+      table
       (creator)))
 
-(defun accessor-rec (key hash-table)
-  (declare (xargs :guard (recognizer hash-table)
+(defun accessor-rec (key table)
+  (declare (xargs :guard (recognizer table)
                   :type-prescription :none))
   (cond
-    ((atom hash-table)
+    ((atom table)
      (default-val))
-    ((<< key (caar hash-table))
+    ((<< key (caar table))
      (default-val))
-    ((equal key (caar hash-table))
-     (cdar hash-table))
+    ((equal key (caar table))
+     (cdar table))
     (t
-     (accessor-rec key (cdr hash-table)))))
+     (accessor-rec key (cdr table)))))
 
-(defun accessor (key hash-table)
+(defun accessor (key table)
   (declare (xargs :guard (and (key-recognizer key)
-                              (recognizer hash-table))
+                              (recognizer table))
                   :type-prescription :none))
   (let ((key (key-fixer key))
-        (hash-table (fixer hash-table)))
-    (val-fixer (accessor-rec key hash-table))))
+        (table (fixer table)))
+    (val-fixer (accessor-rec key table))))
 
-(defun updater-rec (key val hash-table)
-  (declare (xargs :guard (recognizer hash-table)
+(defun updater-rec (key val table)
+  (declare (xargs :guard (recognizer table)
                   :type-prescription :none))
   (cond
-    ((atom hash-table)
+    ((atom table)
      (cons (cons key val) (name)))
-    ((<< key (caar hash-table))
-     (cons (cons key val) hash-table))
-    ((equal key (caar hash-table))
-     (cons (cons key val) (cdr hash-table)))
+    ((<< key (caar table))
+     (cons (cons key val) table))
+    ((equal key (caar table))
+     (cons (cons key val) (cdr table)))
     (t
-     (cons (car hash-table)
-           (updater-rec key val (cdr hash-table))))))
+     (cons (car table)
+           (updater-rec key val (cdr table))))))
 
-(defun updater (key val hash-table)
+(defun updater (key val table)
   (declare (xargs :guard (and (key-recognizer key)
                               (val-recognizer val)
-                              (recognizer hash-table))
+                              (recognizer table))
                   :type-prescription :none))
   (let ((key (key-fixer key))
         (val (val-fixer val))
-        (hash-table (fixer hash-table)))
-    (fixer (updater-rec key val hash-table))))
+        (table (fixer table)))
+    (fixer (updater-rec key val table))))
 
-(defun boundp-rec (key hash-table)
-  (declare (xargs :guard (recognizer hash-table)
+(defun boundp-rec (key table)
+  (declare (xargs :guard (recognizer table)
                   :type-prescription :none))
   (cond
-    ((atom hash-table)
+    ((atom table)
      nil)
-    ((<< key (caar hash-table))
+    ((<< key (caar table))
      nil)
-    ((equal key (caar hash-table))
+    ((equal key (caar table))
      t)
     (t
-     (boundp-rec key (cdr hash-table)))))
+     (boundp-rec key (cdr table)))))
 
-(defun boundp (key hash-table)
+(defun boundp (key table)
   (declare (xargs :guard (and (key-recognizer key)
-                              (recognizer hash-table))
+                              (recognizer table))
                   :type-prescription :none))
   (let ((key (key-fixer key))
-        (hash-table (fixer hash-table)))
-    (and (boundp-rec key hash-table)
+        (table (fixer table)))
+    (and (boundp-rec key table)
          t)))
 
-(defun getp (key hash-table)
+(defun getp (key table)
   (declare (xargs :guard (and (key-recognizer key)
-                              (recognizer hash-table))
+                              (recognizer table))
                   :type-prescription :none))
-  (let ((val (accessor key hash-table))
-        (boundp (boundp key hash-table)))
+  (let ((val (accessor key table))
+        (boundp (boundp key table)))
     (mv val boundp)))
 
-(defun remover-rec (key hash-table)
-  (declare (xargs :guard (recognizer hash-table)
+(defun remover-rec (key table)
+  (declare (xargs :guard (recognizer table)
                   :type-prescription :none))
   (cond
-    ((atom hash-table)
+    ((atom table)
      (name))
-    ((<< key (caar hash-table))
-     hash-table)
-    ((equal key (caar hash-table))
-     (cdr hash-table))
+    ((<< key (caar table))
+     table)
+    ((equal key (caar table))
+     (cdr table))
     (t
-     (cons (car hash-table)
-           (remover-rec key (cdr hash-table))))))
+     (cons (car table)
+           (remover-rec key (cdr table))))))
 
-(defun remover (key hash-table)
+(defun remover (key table)
   (declare (xargs :guard (and (key-recognizer key)
-                              (recognizer hash-table))
+                              (recognizer table))
+                  :verify-guards nil
                   :type-prescription :none))
   (let ((key (key-fixer key))
-        (hash-table (fixer hash-table)))
-    (fixer (remover-rec key hash-table))))
+        (table (fixer table)))
+    (fixer (remover-rec key table))))
 
-(defun count (hash-table)
-  (declare (xargs :guard (recognizer hash-table)
+(defun count (table)
+  (declare (xargs :guard (recognizer table)
                   :type-prescription :none))
-  (let ((hash-table (fixer hash-table)))
-    (len hash-table)))
+  (let ((table (fixer table)))
+    (len table)))
 
-(defun keys-rec (hash-table)
-  (declare (xargs :guard (recognizer hash-table)
+(defun keys-rec (table)
+  (declare (xargs :guard (recognizer table)
                   :type-prescription :none))
-  (if (consp hash-table)
-      (cons (caar hash-table)
-            (keys-rec (cdr hash-table)))
+  (if (consp table)
+      (cons (caar table)
+            (keys-rec (cdr table)))
       ()))
 
-(defun keys (hash-table)
-  (declare (xargs :guard (recognizer hash-table)
+(defun keys (table)
+  (declare (xargs :guard (recognizer table)
                   :type-prescription :none
                   :guard-hints
                   (("Goal"
                     :in-theory (e/d (keys-recognizer)
                                     (keys-recognizer-def))))))
-  (let ((hash-table (fixer hash-table)))
-    (keys-fixer (keys-rec hash-table))))
+  (let ((table (fixer table)))
+    (keys-fixer (keys-rec table))))
 
-(defun clear (hash-table)
-  (declare (xargs :guard (recognizer hash-table)
+(defun clear (table)
+  (declare (xargs :guard (recognizer table)
                   :type-prescription :none)
-           (ignore hash-table))
+           (ignore table))
   (name))
 
-(defun init (ht-size rehash-size rehash-threshold hash-table)
-  (declare (xargs :guard (and (recognizer hash-table)
+(defun init (ht-size rehash-size rehash-threshold table)
+  (declare (xargs :guard (and (recognizer table)
                               (or (natp ht-size)
                                   (not ht-size))
                               (or (and (rationalp rehash-size)
@@ -626,28 +627,28 @@
            (ignore ht-size
                    rehash-size
                    rehash-threshold
-                   hash-table))
+                   table))
   (name))
 
-(defun equiv-rec (keys hash-table1 hash-table2)
+(defun equiv-rec (keys table1 table2)
   (declare (xargs :guard (and (keys-recognizer keys)
-                              (recognizer hash-table1)
-                              (recognizer hash-table2))
+                              (recognizer table1)
+                              (recognizer table2))
                   :type-prescription :none))
   (if (or (set::emptyp keys)
           (not (keys-recognizer keys)))
       t
       (let ((key (set::head keys)))
-        (and (equal (accessor key hash-table1)
-                    (accessor key hash-table2))
-             (equiv-rec (set::tail keys) hash-table1 hash-table2)))))
+        (and (equal (accessor key table1)
+                    (accessor key table2))
+             (equiv-rec (set::tail keys) table1 table2)))))
 
-(defun equiv (hash-table1 hash-table2)
-  (declare (xargs :guard (and (recognizer hash-table1)
-                              (recognizer hash-table2))
+(defun equiv (table1 table2)
+  (declare (xargs :guard (and (recognizer table1)
+                              (recognizer table2))
                   :type-prescription :none))
-  (and (equal (keys hash-table1) (keys hash-table2))
-       (equiv-rec (keys hash-table1) hash-table1 hash-table2)))
+  (and (equal (keys table1) (keys table2))
+       (equiv-rec (keys table1) table1 table2)))
 
 
 ;;;; Return Types
@@ -673,208 +674,213 @@
    (:forward-chaining :trigger-terms ((creator)))))
 
 (defthm recognizer-of-fixer
-  (recognizer (fixer hash-table))
+  (recognizer (fixer table))
   :rule-classes
-  ((:rewrite :corollary (equal (recognizer (fixer hash-table)) t))
-   (:forward-chaining :trigger-terms ((fixer hash-table)))))
+  ((:rewrite :corollary (equal (recognizer (fixer table)) t))
+   (:forward-chaining :trigger-terms ((fixer table)))))
 
 (local
   (defthm val-recognizer-of-accessor-rec
-    (implies (recognizer hash-table)
-             (val-recognizer (accessor-rec key hash-table)))))
+    (implies (recognizer table)
+             (val-recognizer (accessor-rec key table)))))
 
 (defthm val-recognizer-of-accessor
-  (val-recognizer (accessor key hash-table))
+  (val-recognizer (accessor key table))
   :rule-classes
-  ((:rewrite :corollary (equal (val-recognizer (accessor key hash-table)) t))
-   (:forward-chaining :trigger-terms ((accessor key hash-table)))))
+  ((:rewrite :corollary (equal (val-recognizer (accessor key table)) t))
+   (:forward-chaining :trigger-terms ((accessor key table)))))
 
 (local
   (defthm recognizer-of-updater-rec
     (implies (and (key-recognizer key)
                   (val-recognizer val)
-                  (recognizer hash-table))
-             (recognizer (updater-rec key val hash-table)))))
+                  (recognizer table))
+             (recognizer (updater-rec key val table)))))
 
 (defthm recognizer-of-updater
-  (recognizer (updater key val hash-table))
+  (recognizer (updater key val table))
   :rule-classes
-  ((:rewrite :corollary (equal (recognizer (updater key val hash-table)) t))
-   (:forward-chaining :trigger-terms ((updater key val hash-table)))))
+  ((:rewrite :corollary (equal (recognizer (updater key val table)) t))
+   (:forward-chaining :trigger-terms ((updater key val table)))))
 
 (local
   (defthm booleanp-of-boundp-rec
-    (booleanp (boundp-rec key hash-table))
+    (booleanp (boundp-rec key table))
     :rule-classes :type-prescription))
 
 (defthm booleanp-of-boundp
-  (booleanp (boundp key hash-table))
+  (booleanp (boundp key table))
   :rule-classes
-  ((:rewrite :corollary (equal (booleanp (boundp key hash-table)) t))
-   (:type-prescription :typed-term (boundp key hash-table))))
+  ((:rewrite :corollary (equal (booleanp (boundp key table)) t))
+   (:type-prescription :typed-term (boundp key table))))
 
 (defthm getp-ts
-  (and (consp (getp key hash-table))
-       (true-listp (getp key hash-table)))
+  (and (consp (getp key table))
+       (true-listp (getp key table)))
   :rule-classes :type-prescription)
 
 (local
   (defthm recognizer-of-remover-rec
-    (implies (recognizer hash-table)
-             (recognizer (remover-rec key hash-table)))))
+    (implies (recognizer table)
+             (recognizer (remover-rec key table)))
+    :hints
+    (("Goal"
+      :induct (recognizer table)))))
+
+(verify-guards remover)
 
 (defthm recognizer-of-remover
-  (recognizer (remover key hash-table))
+  (recognizer (remover key table))
   :rule-classes
-  ((:rewrite :corollary (equal (recognizer (remover key hash-table)) t))
-   (:forward-chaining :trigger-terms ((remover key hash-table)))))
+  ((:rewrite :corollary (equal (recognizer (remover key table)) t))
+   (:forward-chaining :trigger-terms ((remover key table)))))
 
 (defthm natp-of-count
-  (natp (count hash-table))
+  (natp (count table))
   :rule-classes
-  ((:rewrite :corollary (equal (natp (count hash-table)) t))
-   (:type-prescription :typed-term (count hash-table))))
+  ((:rewrite :corollary (equal (natp (count table)) t))
+   (:type-prescription :typed-term (count table))))
 
 (local
   (defthm keys-recognizer-of-keys-rec
-    (implies (recognizer hash-table)
-             (keys-recognizer (keys-rec hash-table)))
+    (implies (recognizer table)
+             (keys-recognizer (keys-rec table)))
     :hints
     (("Goal"
       :in-theory (e/d (keys-recognizer)
                       (keys-recognizer-def))))))
 
 (defthm keys-recognizer-of-keys
-  (keys-recognizer (keys hash-table))
+  (keys-recognizer (keys table))
   :rule-classes
-  ((:rewrite :corollary (equal (keys-recognizer (keys hash-table)) t))
-   (:forward-chaining :trigger-terms ((keys hash-table)))))
+  ((:rewrite :corollary (equal (keys-recognizer (keys table)) t))
+   (:forward-chaining :trigger-terms ((keys table)))))
 
 (defthm emptyp-of-keys
-  (equal (set::emptyp (keys hash-table))
-         (equiv hash-table (creator))))
+  (equal (set::emptyp (keys table))
+         (equiv table (creator))))
 
 (defthm recognizer-of-clear
-  (recognizer (clear hash-table))
+  (recognizer (clear table))
   :rule-classes
-  ((:rewrite :corollary (equal (recognizer (clear hash-table)) t))
-   (:forward-chaining :trigger-terms ((clear hash-table)))))
+  ((:rewrite :corollary (equal (recognizer (clear table)) t))
+   (:forward-chaining :trigger-terms ((clear table)))))
 
 (defthm recognizer-of-init
-  (recognizer (init ht-size rehash-size rehash-threshold hash-table))
+  (recognizer (init ht-size rehash-size rehash-threshold table))
   :rule-classes
-  ((:rewrite :corollary (equal (recognizer (init ht-size rehash-size rehash-threshold hash-table)) t))
-   (:forward-chaining :trigger-terms ((init ht-size rehash-size rehash-threshold hash-table)))))
+  ((:rewrite :corollary (equal (recognizer (init ht-size rehash-size rehash-threshold table)) t))
+   (:forward-chaining :trigger-terms ((init ht-size rehash-size rehash-threshold table)))))
 
 (defthm booleanp-of-equiv-rec
-  (booleanp (equiv-rec keys hash-table1 hash-table2))
+  (booleanp (equiv-rec keys table1 table2))
   :rule-classes
-  ((:rewrite :corollary (equal (booleanp (equiv-rec keys hash-table1 hash-table2)) t))
-   (:type-prescription :typed-term (equiv-rec keys hash-table1 hash-table2))))
+  ((:rewrite :corollary (equal (booleanp (equiv-rec keys table1 table2)) t))
+   (:type-prescription :typed-term (equiv-rec keys table1 table2))))
 
 (defthm booleanp-of-equiv
-  (booleanp (equiv hash-table1 hash-table2))
+  (booleanp (equiv table1 table2))
   :rule-classes
-  ((:rewrite :corollary (equal (booleanp (equiv hash-table1 hash-table2)) t))
-   (:type-prescription :typed-term (equiv hash-table1 hash-table2))))
+  ((:rewrite :corollary (equal (booleanp (equiv table1 table2)) t))
+   (:type-prescription :typed-term (equiv table1 table2))))
 
 
 ;;;; Bad Arguments
 (local
   (defthm fixer-bad-arg-1
-    (implies (not (recognizer hash-table))
-             (equal (fixer hash-table)
+    (implies (not (recognizer table))
+             (equal (fixer table)
                     (creator)))))
 
 (local
   (defthm accessor-bad-arg-1
     (implies (not (key-recognizer key))
-             (equal (accessor (key-fixer key) hash-table)
-                    (accessor key hash-table)))))
+             (equal (accessor (key-fixer key) table)
+                    (accessor key table)))))
 
 (local
   (defthm accessor-bad-arg-2
-    (implies (not (recognizer hash-table))
-             (equal (accessor key hash-table)
+    (implies (not (recognizer table))
+             (equal (accessor key table)
                     (accessor key (creator))))))
 
 (local
   (defthm updater-bad-arg-1
     (implies (not (key-recognizer key))
-             (equal (updater (key-fixer key) val hash-table)
-                    (updater key val hash-table)))))
+             (equal (updater (key-fixer key) val table)
+                    (updater key val table)))))
 
 (local
   (defthm updater-bad-arg-2
     (implies (not (val-recognizer val))
-             (equal (updater key (val-fixer val) hash-table)
-                    (updater key val hash-table)))))
+             (equal (updater key (val-fixer val) table)
+                    (updater key val table)))))
 
 (local
   (defthm updater-bad-arg-3
-    (implies (not (recognizer hash-table))
-             (equal (updater key val hash-table)
+    (implies (not (recognizer table))
+             (equal (updater key val table)
                     (updater key val (creator))))))
 
 (local
   (defthm boundp-bad-arg-1
     (implies (not (key-recognizer key))
-             (equal (boundp (key-fixer key) hash-table)
-                    (boundp key hash-table)))))
+             (equal (boundp (key-fixer key) table)
+                    (boundp key table)))))
 
 (local
   (defthm boundp-bad-arg-2
-    (implies (not (recognizer hash-table))
-             (equal (boundp key hash-table)
+    (implies (not (recognizer table))
+             (equal (boundp key table)
                     (boundp key (creator))))))
 
 (local
   (defthm remover-bad-arg-1
     (implies (not (key-recognizer key))
-             (equal (remover (key-fixer key) hash-table)
-                    (remover key hash-table)))))
+             (equal (remover (key-fixer key) table)
+                    (remover key table)))))
 
 (local
   (defthm remover-bad-arg-2
-    (implies (not (recognizer hash-table))
-             (equal (remover key hash-table)
+    (implies (not (recognizer table))
+             (equal (remover key table)
                     (remover key (creator))))))
 
 (local
   (defthm count-bad-arg-1
-    (implies (not (recognizer hash-table))
-             (equal (count hash-table) 0))))
+    (implies (not (recognizer table))
+             (equal (count table) 0))))
 
 (local
   (defthm keys-bad-arg-1
-    (implies (not (recognizer hash-table))
-             (equal (keys hash-table) ()))))
+    (implies (not (recognizer table))
+             (equal (keys table) ()))))
 
 (local
   (defthm clear-bad-arg-1
-    (implies (not (recognizer hash-table))
-             (equal (clear hash-table)
+    (implies (not (recognizer table))
+             (equal (clear table)
                     (creator)))))
 
 (local
   (defthm init-bad-arg-4
-    (implies (not (recognizer hash-table))
-             (equal (init ht-size rehash-size rehash-threshold hash-table)
+    (implies (not (recognizer table))
+             (equal (init ht-size rehash-size rehash-threshold table)
                     (creator)))))
 
 
 ;;;; KEY-EQUIV and VAL-EQUIV Congruences
-(defcong key-equiv equal (accessor key hash-table) 1)
+(defcong key-equiv equal (accessor key table) 1)
 
-(defcong key-equiv equal (updater key val hash-table) 1)
+(defcong key-equiv equal (updater key val table) 1)
 
-(defcong val-equiv equal (updater key val hash-table) 2)
+(defcong val-equiv equal (updater key val table) 2)
 
-(defcong key-equiv equal (boundp key hash-table) 1)
+(defcong key-equiv equal (boundp key table) 1)
 
-(defcong key-equiv equal (getp key hash-table) 1)
+(defcong key-equiv equal (getp key table) 1)
 
-(defcong key-equiv equal (remover key hash-table) 1)
+(defcong key-equiv equal (remover key table) 1)
 
 (local
   (defun double-tail-ind (keys1 keys2)
@@ -888,7 +894,7 @@
         (double-tail-ind (set::tail keys1)
                          (set::tail keys2)))))
 
-(defcong keys-equiv equal (equiv-rec keys hash-table1 hash-table2) 1
+(defcong keys-equiv equal (equiv-rec keys table1 table2) 1
   :hints
   (("Goal"
     :induct (double-tail-ind keys keys-equiv))))
@@ -896,28 +902,28 @@
 
 ;;;; FIXER
 (defthm fixer-when-recognizer
-  (implies (recognizer hash-table)
-           (equal (fixer hash-table) hash-table)))
+  (implies (recognizer table)
+           (equal (fixer table) table)))
 
 (defthm fixer-when-not-recognizer
-  (implies (not (recognizer hash-table))
-           (equal (fixer hash-table) (creator))))
+  (implies (not (recognizer table))
+           (equal (fixer table) (creator))))
 
 
 ;;;; Keys
 (defthm key-recognizer-when-in-keys
   (implies (not (key-recognizer key))
-           (not (set::in key (keys hash-table))))
+           (not (set::in key (keys table))))
   :rule-classes
   (:rewrite
-   (:forward-chaining :trigger-terms ((set::in key (keys hash-table)))
-                      :corollary (implies (set::in key (keys hash-table))
+   (:forward-chaining :trigger-terms ((set::in key (keys table)))
+                      :corollary (implies (set::in key (keys table))
                                           (key-recognizer key)))))
 
 (local
   (defthmd key-recognizer-when-in-keys-split
     (implies (case-split (not (key-recognizer key)))
-             (not (set::in key (keys hash-table))))
+             (not (set::in key (keys table))))
     :hints
     (("Goal"
       :in-theory (disable keys)))))
@@ -927,16 +933,16 @@
          ()))
 
 (defthm keys-of-fixer
-  (equal (keys (fixer hash-table))
-         (keys hash-table)))
+  (equal (keys (fixer table))
+         (keys table)))
 
 (local
   (defthm keys-rec-of-updater-rec
     (implies (and (key-recognizer key)
                   (val-recognizer val)
-                  (recognizer hash-table))
-             (equal (keys-rec (updater-rec key val hash-table))
-                    (set::insert key (keys-rec hash-table))))
+                  (recognizer table))
+             (equal (keys-rec (updater-rec key val table))
+                    (set::insert key (keys-rec table))))
     :hints
     (("Goal"
       :in-theory (enable set::insert
@@ -947,20 +953,20 @@
                          set::tail)))))
 
 (defthm keys-of-updater
-  (equal (keys (updater key val hash-table))
-         (set::insert (key-fixer key) (keys hash-table)))
+  (equal (keys (updater key val table))
+         (set::insert (key-fixer key) (keys table)))
   :hints
   (("Goal"
     :in-theory (disable updater-rec))))
 
 (defthmd insert-of-keys
   (implies (key-recognizer key)
-           (equal (set::insert key (keys hash-table))
-                  (keys (updater key :ignore hash-table))))
+           (equal (set::insert key (keys table))
+                  (keys (updater key :ignore table))))
   :rule-classes
   ((:rewrite :corollary (implies (key-recognizer key)
-                                 (equal (set::insert key (keys hash-table))
-                                        (keys (updater (double-rewrite key) :ignore hash-table))))))
+                                 (equal (set::insert key (keys table))
+                                        (keys (updater (double-rewrite key) :ignore table))))))
   :hints
   (("Goal"
     :in-theory (disable keys
@@ -987,40 +993,40 @@
 
     (local
       (defthm consp-of-keys-rec
-        (equal (consp (keys-rec hash-table))
-               (consp (double-rewrite hash-table)))))
+        (equal (consp (keys-rec table))
+               (consp (double-rewrite table)))))
 
     (local
       (defthm car-of-keys-rec
-        (implies (consp (double-rewrite hash-table))
-                 (equal (car (keys-rec hash-table))
-                        (caar (double-rewrite hash-table))))))
+        (implies (consp (double-rewrite table))
+                 (equal (car (keys-rec table))
+                        (caar (double-rewrite table))))))
 
     (defthm keys-rec-of-remover-rec
       (implies (and (key-recognizer key)
-                    (recognizer hash-table))
-               (equal (keys-rec (remover-rec key hash-table))
-                      (set::delete key (keys-rec hash-table))))
+                    (recognizer table))
+               (equal (keys-rec (remover-rec key table))
+                      (set::delete key (keys-rec table))))
       :hints
       (("Goal"
-        :induct (remover-rec key hash-table))))))
+        :induct (recognizer table))))))
 
 (defthm keys-of-remover
-  (equal (keys (remover key hash-table))
-         (set::delete (key-fixer key) (keys hash-table)))
+  (equal (keys (remover key table))
+         (set::delete (key-fixer key) (keys table)))
   :hints
   (("Goal"
     :in-theory (disable remover-rec))))
 
 (defthmd delete-of-keys
   (implies (key-recognizer key)
-           (equal (set::delete key (keys hash-table))
-                  (keys (remover key hash-table))))
+           (equal (set::delete key (keys table))
+                  (keys (remover key table))))
   :rule-classes
   ((:rewrite :corollary (implies (key-recognizer key)
-                                 (equal (set::delete key (keys hash-table))
+                                 (equal (set::delete key (keys table))
                                         (keys (remover (double-rewrite key)
-                                                       hash-table))))))
+                                                       table))))))
   :hints
   (("Goal"
     :in-theory (disable keys
@@ -1029,8 +1035,8 @@
 
 ;;;; Vals
 (defthm accessor-unbound
-  (implies (not (boundp key hash-table))
-           (equal (accessor key hash-table)
+  (implies (not (boundp key table))
+           (equal (accessor key table)
                   (default-val))))
 
 (defthm accessor-of-creator
@@ -1042,16 +1048,16 @@
     (implies (and (key-recognizer key1)
                   (key-recognizer key2)
                   (val-recognizer val))
-             (equal (accessor-rec key1 (updater-rec key2 val hash-table))
+             (equal (accessor-rec key1 (updater-rec key2 val table))
                     (if (equal key1 key2)
                         val
-                        (accessor-rec key1 hash-table))))))
+                        (accessor-rec key1 table))))))
 
 (defthm accessor-of-updater
-  (equal (accessor key1 (updater key2 val hash-table))
+  (equal (accessor key1 (updater key2 val table))
          (if (key-equiv key1 key2)
              (val-fixer val)
-             (accessor key1 hash-table)))
+             (accessor key1 table)))
   :hints
   (("Goal"
     :in-theory (disable accessor-rec
@@ -1061,35 +1067,35 @@
   (defthm accessor-rec-of-remover-rec
     (implies (and (key-recognizer key1)
                   (key-recognizer key2)
-                  (recognizer hash-table))
-             (equal (accessor-rec key1 (remover-rec key2 hash-table))
+                  (recognizer table))
+             (equal (accessor-rec key1 (remover-rec key2 table))
                     (if (equal key1 key2)
                         (default-val)
-                        (accessor-rec key1 hash-table))))))
+                        (accessor-rec key1 table))))))
 
 (defthm accessor-of-remover
-  (equal (accessor key1 (remover key2 hash-table))
+  (equal (accessor key1 (remover key2 table))
          (if (key-equiv key1 key2)
              (default-val)
-             (accessor key1 hash-table)))
+             (accessor key1 table)))
   :hints
   (("Goal"
     :in-theory (disable accessor-rec
                         remover-rec))))
 
 (defthm remover-unbound
-  (implies (not (boundp key hash-table))
-           (equal (remover key hash-table)
-                  (fixer hash-table))))
+  (implies (not (boundp key table))
+           (equal (remover key table)
+                  (fixer table))))
 
 
 ;;;; Reductions
 (local
   (defthm boundp-rec-rw-keys-rec
     (implies (and (key-recognizer key)
-                  (recognizer hash-table))
-             (equal (boundp-rec key hash-table)
-                    (set::in key (keys-rec hash-table))))
+                  (recognizer table))
+             (equal (boundp-rec key table)
+                    (set::in key (keys-rec table))))
     :hints
     (("Goal"
       :in-theory (enable set::in
@@ -1099,37 +1105,37 @@
                          set::tail)))))
 
 (defthm boundp-rw
-  (equal (boundp key hash-table)
-         (set::in (key-fixer key) (keys hash-table)))
+  (equal (boundp key table)
+         (set::in (key-fixer key) (keys table)))
   :hints
   (("Goal"
     :in-theory (disable keys-rec))))
 
 (defthmd in-of-keys
   (implies (key-recognizer key)
-           (equal (set::in key (keys hash-table))
-                  (boundp key hash-table)))
+           (equal (set::in key (keys table))
+                  (boundp key table)))
   :rule-classes
   ((:rewrite :corollary (implies (key-recognizer key)
-                                 (equal (set::in key (keys hash-table))
+                                 (equal (set::in key (keys table))
                                         (boundp (double-rewrite key)
-                                                hash-table)))))
+                                                table)))))
   :hints
   (("Goal"
     :in-theory (disable keys
                         boundp))))
 
 (defthm getp-rw
-  (equal (getp key hash-table)
-         (mv (accessor key hash-table)
-             (boundp key hash-table))))
+  (equal (getp key table)
+         (mv (accessor key table)
+             (boundp key table))))
 
 (encapsulate ()
   (local
     (defthm count-when-recognizer
-      (implies (recognizer hash-table)
-               (equal (count hash-table)
-                      (len (double-rewrite hash-table))))))
+      (implies (recognizer table)
+               (equal (count table)
+                      (len (double-rewrite table))))))
 
   (local
     (defthm cardinality-when-setp
@@ -1145,40 +1151,40 @@
                            set::setp)))))
 
   (defthm count-rw-keys
-    (equal (count hash-table)
-           (set::cardinality (keys hash-table)))))
+    (equal (count table)
+           (set::cardinality (keys table)))))
 
 (defthmd cardinality-of-keys
-  (equal (set::cardinality (keys hash-table))
-         (count hash-table))
+  (equal (set::cardinality (keys table))
+         (count table))
   :hints
   (("Goal"
     :in-theory (disable keys
                         count))))
 
 (defthm clear-rw
-  (equal (clear hash-table)
+  (equal (clear table)
          (creator)))
 
 (defthm init-rw
-  (equal (init ht-size rehash-size rehash-threshold hash-table)
+  (equal (init ht-size rehash-size rehash-threshold table)
          (creator)))
 
 
 ;;;; EQUIV-REC
-(defun equiv-rec-induction (keys hash-table1 hash-table2)
+(defun equiv-rec-induction (keys table1 table2)
   (declare (xargs :guard (keys-recognizer keys)))
   (cond
     ((set::emptyp keys)
-     (list keys hash-table1 hash-table2))
+     (list keys table1 table2))
     ((keys-recognizer keys)
-     (equiv-rec-induction (set::tail keys) hash-table1 hash-table2))))
+     (equiv-rec-induction (set::tail keys) table1 table2))))
 
 (defthm equiv-rec-ind
   t
   :rule-classes
-  ((:induction :pattern (equiv-rec keys hash-table1 hash-table2)
-               :scheme (equiv-rec-induction keys hash-table1 hash-table2))))
+  ((:induction :pattern (equiv-rec keys table1 table2)
+               :scheme (equiv-rec-induction keys table1 table2))))
 
 (local
   (in-theory
@@ -1186,18 +1192,18 @@
 
 (local
   (defthm equiv-rec-of-keys-fixer-1
-    (equal (equiv-rec (keys-fixer keys) hash-table1 hash-table2)
-           (equiv-rec keys hash-table1 hash-table2))))
+    (equal (equiv-rec (keys-fixer keys) table1 table2)
+           (equiv-rec keys table1 table2))))
 
 (local
   (defthm equiv-rec-of-fixer-2
-    (equal (equiv-rec keys (fixer hash-table1) hash-table2)
-           (equiv-rec keys hash-table1 hash-table2))))
+    (equal (equiv-rec keys (fixer table1) table2)
+           (equiv-rec keys table1 table2))))
 
 (local
   (defthm equiv-rec-of-fixer-3
-    (equal (equiv-rec keys hash-table1 (fixer hash-table2))
-           (equiv-rec keys hash-table1 hash-table2))))
+    (equal (equiv-rec keys table1 (fixer table2))
+           (equiv-rec keys table1 table2))))
 
 (defthm equiv-rec-reflexive
   (equiv-rec keys x x))
@@ -1219,45 +1225,45 @@
     (defthm equiv-rec-of-insert-lemma
       (implies (and (key-recognizer key)
                     (keys-recognizer keys))
-               (equal (equiv-rec (set::insert key keys) hash-table1 hash-table2)
-                      (and (val-equiv (accessor (double-rewrite key) hash-table1)
-                                      (accessor (double-rewrite key) hash-table2))
-                           (equiv-rec (double-rewrite keys) hash-table1 hash-table2))))
+               (equal (equiv-rec (set::insert key keys) table1 table2)
+                      (and (val-equiv (accessor (double-rewrite key) table1)
+                                      (accessor (double-rewrite key) table2))
+                           (equiv-rec (double-rewrite keys) table1 table2))))
       :hints
       (("Goal"
         :induct (set::insert key keys)
         :in-theory (disable accessor)))))
 
   (defthm equiv-rec-of-insert
-    (equal (equiv-rec (set::insert key keys) hash-table1 hash-table2)
+    (equal (equiv-rec (set::insert key keys) table1 table2)
            (cond
              ((not (key-recognizer key))
               t)
              ((set::emptyp keys)
-              (val-equiv (accessor key hash-table1)
-                         (accessor key hash-table2)))
+              (val-equiv (accessor key table1)
+                         (accessor key table2)))
              ((keys-recognizer keys)
-              (and (val-equiv (accessor key hash-table1)
-                              (accessor key hash-table2))
-                   (equiv-rec keys hash-table1 hash-table2)))
+              (and (val-equiv (accessor key table1)
+                              (accessor key table2))
+                   (equiv-rec keys table1 table2)))
              (t t)))
     :rule-classes
-    ((:rewrite :corollary (equal (equiv-rec (set::insert key keys) hash-table1 hash-table2)
+    ((:rewrite :corollary (equal (equiv-rec (set::insert key keys) table1 table2)
                                  (cond
                                    ((not (key-recognizer key))
                                     t)
                                    ((set::emptyp keys)
                                     (equal (accessor (double-rewrite key)
-                                                     hash-table1)
+                                                     table1)
                                            (accessor (double-rewrite key)
-                                                     hash-table2)))
+                                                     table2)))
                                    ((keys-recognizer keys)
                                     (and (equal (accessor (double-rewrite key)
-                                                          hash-table1)
+                                                          table1)
                                                 (accessor (double-rewrite key)
-                                                          hash-table2))
+                                                          table2))
                                          (equiv-rec (double-rewrite keys)
-                                                    hash-table1 hash-table2)))
+                                                    table1 table2)))
                                    (t t)))))
     :hints
     (("Goal"
@@ -1269,29 +1275,29 @@
 
 (encapsulate ()
   (local
-    (defun equiv-rec/shim (keys hash-table1 hash-table2)
-      (declare (xargs :guard (and (recognizer hash-table1)
-                                  (recognizer hash-table2))))
+    (defun equiv-rec/shim (keys table1 table2)
+      (declare (xargs :guard (and (recognizer table1)
+                                  (recognizer table2))))
       (if (atom keys)
           t
-          (and (equal (accessor-rec (car keys) hash-table1)
-                      (accessor-rec (car keys) hash-table2))
-               (equiv-rec/shim (cdr keys) hash-table1 hash-table2)))))
+          (and (equal (accessor-rec (car keys) table1)
+                      (accessor-rec (car keys) table2))
+               (equiv-rec/shim (cdr keys) table1 table2)))))
 
   (local
     (defthm keys-rec-iff-not-equal-name
-      (implies (recognizer hash-table)
-               (iff (keys-rec hash-table)
-                    (and (not (equal (name) hash-table))
-                         (consp (double-rewrite hash-table)))))))
+      (implies (recognizer table)
+               (iff (keys-rec table)
+                    (and (not (equal (name) table))
+                         (consp (double-rewrite table)))))))
 
   (local
     (defthm equiv-rec/shim-when-consp
       (implies (consp (double-rewrite list))
-               (equal (equiv-rec/shim list hash-table1 hash-table2)
-                      (and (equal (accessor-rec (car (double-rewrite list)) hash-table1)
-                                  (accessor-rec (car (double-rewrite list)) hash-table2))
-                           (equiv-rec/shim (cdr list) hash-table1 hash-table2))))))
+               (equal (equiv-rec/shim list table1 table2)
+                      (and (equal (accessor-rec (car (double-rewrite list)) table1)
+                                  (accessor-rec (car (double-rewrite list)) table2))
+                           (equiv-rec/shim (cdr list) table1 table2))))))
 
   (local
     (defthm cdr-of-keys-rec
@@ -1315,41 +1321,41 @@
                       (equiv-rec/shim keys x y)))))
 
   (local
-    (defun subgoal-8-ind (hash-table1 hash-table2)
+    (defun subgoal-8-ind (table1 table2)
       (declare (xargs :guard t))
-      (if (or (atom hash-table1)
-              (atom hash-table2))
-          (list hash-table1 hash-table2)
-          (subgoal-8-ind (cdr hash-table1) (cdr hash-table2)))))
+      (if (or (atom table1)
+              (atom table2))
+          (list table1 table2)
+          (subgoal-8-ind (cdr table1) (cdr table2)))))
 
   (local
     (defthm subgoal-8/shim
-      (implies (and (recognizer hash-table1)
-                    (not (equal hash-table1 hash-table2))
-                    (recognizer hash-table2)
-                    (equal (keys-rec hash-table1)
-                           (keys-rec hash-table2)))
-               (not (equiv-rec/shim (keys-rec hash-table1)
-                                    hash-table1 hash-table2)))
+      (implies (and (recognizer table1)
+                    (not (equal table1 table2))
+                    (recognizer table2)
+                    (equal (keys-rec table1)
+                           (keys-rec table2)))
+               (not (equiv-rec/shim (keys-rec table1)
+                                    table1 table2)))
       :hints
       (("Goal"
-        :cases ((equal (len hash-table1)
-                       (len hash-table2))))
+        :cases ((equal (len table1)
+                       (len table2))))
        ("Subgoal 2"
         :use ((:instance len-of-keys-rec
-                         (x hash-table1))
+                         (x table1))
               (:instance len-of-keys-rec
-                         (x hash-table2))))
+                         (x table2))))
        ("Subgoal 1"
-        :induct (subgoal-8-ind hash-table1 hash-table2)))))
+        :induct (subgoal-8-ind table1 table2)))))
 
   (local
     (defthm equiv-rec/shim-rw
       (implies (and (keys-recognizer keys)
-                    (recognizer hash-table1)
-                    (recognizer hash-table2))
-               (equal (equiv-rec keys hash-table1 hash-table2)
-                      (equiv-rec/shim keys hash-table1 hash-table2)))
+                    (recognizer table1)
+                    (recognizer table2))
+               (equal (equiv-rec keys table1 table2)
+                      (equiv-rec/shim keys table1 table2)))
       :hints
       (("Goal"
         :in-theory (e/d (set::emptyp
@@ -1361,13 +1367,13 @@
 
   (local
     (defthm subgoal-8
-      (implies (and (recognizer hash-table1)
-                    (not (equal hash-table1 hash-table2))
-                    (recognizer hash-table2)
-                    (equal (keys-rec hash-table1)
-                           (keys-rec hash-table2)))
-               (not (equiv-rec (keys-rec hash-table1)
-                               hash-table1 hash-table2)))
+      (implies (and (recognizer table1)
+                    (not (equal table1 table2))
+                    (recognizer table2)
+                    (equal (keys-rec table1)
+                           (keys-rec table2)))
+               (not (equiv-rec (keys-rec table1)
+                               table1 table2)))
       :hints
       (("Goal"
         :in-theory (disable recognizer
@@ -1378,15 +1384,15 @@
     (in-theory
       (disable equiv-rec/shim-rw)))
 
-  (defthmd hash-table-equality
-    (implies (or (recognizer hash-table1)
-                 (recognizer hash-table2))
-             (equal (equal hash-table1 hash-table2)
-                    (and (recognizer hash-table1)
-                         (recognizer hash-table2)
-                         (equal (keys hash-table1)
-                                (keys hash-table2))
-                         (equiv-rec (keys hash-table1) hash-table1 hash-table2))))
+  (defthmd table-equality
+    (implies (or (recognizer table1)
+                 (recognizer table2))
+             (equal (equal table1 table2)
+                    (and (recognizer table1)
+                         (recognizer table2)
+                         (equal (keys table1)
+                                (keys table2))
+                         (equiv-rec (keys table1) table1 table2))))
     :hints
     (("Goal"
       :do-not-induct t))))
@@ -1416,26 +1422,26 @@
                      (keys (keys x)))))))
 
 (defthm equiv-def
-  (equal (equiv hash-table1 hash-table2)
-         (equal (fixer hash-table1) (fixer hash-table2)))
+  (equal (equiv table1 table2)
+         (equal (fixer table1) (fixer table2)))
   :rule-classes :definition
   :hints
   (("Goal"
-    :in-theory (enable hash-table-equality))))
+    :in-theory (enable table-equality))))
 
 (local
   (in-theory
     (disable equiv)))
 
 (defthm equiv-when-equal-fixer
-  (implies (equal (fixer hash-table1) (fixer hash-table2))
-           (equiv hash-table1 hash-table2)))
+  (implies (equal (fixer table1) (fixer table2))
+           (equiv table1 table2)))
 
 (defthm equiv-when-recognizer
-  (implies (and (recognizer hash-table1)
-                (recognizer hash-table2))
-           (equal (equiv hash-table1 hash-table2)
-                  (equal hash-table1 hash-table2))))
+  (implies (and (recognizer table1)
+                (recognizer table2))
+           (equal (equiv table1 table2)
+                  (equal table1 table2))))
 
 (local
   (in-theory
@@ -1443,47 +1449,47 @@
 
 
 ;;;; EQUIV Congruences
-(defcong equiv equal (fixer hash-table) 1
+(defcong equiv equal (fixer table) 1
   :hints
   (("Goal"
     :in-theory (enable equiv-def))))
 
 (defthm fixer-mod-equiv
-  (equiv (fixer hash-table) hash-table))
+  (equiv (fixer table) table))
 
-(defcong equiv equal (accessor key hash-table) 2
+(defcong equiv equal (accessor key table) 2
   :hints
   (("Goal"
     :in-theory (enable accessor))))
 
-(defcong equiv equal (updater key val hash-table) 3
+(defcong equiv equal (updater key val table) 3
   :hints
   (("Goal"
     :in-theory (enable updater))))
 
-(defcong equiv equal (keys hash-table) 1
+(defcong equiv equal (keys table) 1
   :hints
   (("Goal"
     :in-theory (enable keys))))
 
-(defcong equiv equal (boundp key hash-table) 2)
+(defcong equiv equal (boundp key table) 2)
 
-(defcong equiv equal (getp key hash-table) 2)
+(defcong equiv equal (getp key table) 2)
 
-(defcong equiv equal (remover key hash-table) 2
+(defcong equiv equal (remover key table) 2
   :hints
   (("Goal"
     :in-theory (enable remover))))
 
-(defcong equiv equal (count hash-table) 1)
+(defcong equiv equal (count table) 1)
 
-(defcong equiv equal (clear hash-table) 1)
+(defcong equiv equal (clear table) 1)
 
-(defcong equiv equal (init ht-size rehash-size rehash-threshold hash-table) 4)
+(defcong equiv equal (init ht-size rehash-size rehash-threshold table) 4)
 
-(defcong equiv equal (equiv-rec keys hash-table1 hash-table2) 2)
+(defcong equiv equal (equiv-rec keys table1 table2) 2)
 
-(defcong equiv equal (equiv-rec keys hash-table1 hash-table2) 3)
+(defcong equiv equal (equiv-rec keys table1 table2) 3)
 
 (local
   (in-theory
@@ -1494,261 +1500,261 @@
 (local
   (defthm updater-of-accessor-lemma
     (implies (set::in (key-fixer key)
-                      (keys hash-table))
+                      (keys table))
              (equiv-rec keys
-                        (updater key (accessor key hash-table)
-                                 hash-table)
-                        hash-table))))
+                        (updater key (accessor key table)
+                                 table)
+                        table))))
 
 (defthm updater-of-accessor
-  (implies (boundp key hash-table)
-           (equal (updater key (accessor key hash-table) hash-table)
-                  (fixer hash-table)))
+  (implies (boundp key table)
+           (equal (updater key (accessor key table) table)
+                  (fixer table)))
   :hints
   (("Goal"
-    :in-theory (enable hash-table-equality))))
+    :in-theory (enable table-equality))))
 
 (local
   (defthmd updater-of-accessor-split
-    (implies (case-split (boundp key hash-table))
-             (equal (updater key (accessor key hash-table) hash-table)
-                    (fixer hash-table)))))
+    (implies (case-split (boundp key table))
+             (equal (updater key (accessor key table) table)
+                    (fixer table)))))
 
 (local
   (defthm updater-of-updater-same-lemma
     (implies (key-equiv key1 key2)
              (equiv-rec keys
                         (updater key1
-                                 val1 (updater key2 val2 hash-table))
-                        (updater key1 val1 hash-table)))))
+                                 val1 (updater key2 val2 table))
+                        (updater key1 val1 table)))))
 
 (defthm updater-of-updater-same
   (implies (key-equiv key1 key2)
-           (equal (updater key1 val1 (updater key2 val2 hash-table))
-                  (updater key1 val1 hash-table)))
+           (equal (updater key1 val1 (updater key2 val2 table))
+                  (updater key1 val1 table)))
   :hints
   (("Goal"
-    :in-theory (enable hash-table-equality))))
+    :in-theory (enable table-equality))))
 
 (local
   (defthmd updater-of-updater-same-split
     (implies (case-split (key-equiv key1 key2))
-             (equal (updater key1 val1 (updater key2 val2 hash-table))
-                    (updater key1 val1 hash-table)))))
+             (equal (updater key1 val1 (updater key2 val2 table))
+                    (updater key1 val1 table)))))
 
 (local
   (defthm updater-of-updater-diff-lemma
     (implies (not (key-equiv key1 key2))
              (equiv-rec keys
                         (updater key1
-                                 val1 (updater key2 val2 hash-table))
+                                 val1 (updater key2 val2 table))
                         (updater key2
-                                 val2 (updater key1 val1 hash-table))))))
+                                 val2 (updater key1 val1 table))))))
 
 (defthm updater-of-updater-diff
   (implies (not (key-equiv key1 key2))
-           (equal (updater key1 val1 (updater key2 val2 hash-table))
-                  (updater key2 val2 (updater key1 val1 hash-table))))
+           (equal (updater key1 val1 (updater key2 val2 table))
+                  (updater key2 val2 (updater key1 val1 table))))
   :rule-classes
   ((:rewrite :loop-stopper ((key1 key2 updater))))
   :hints
   (("Goal"
-    :in-theory (enable hash-table-equality))))
+    :in-theory (enable table-equality))))
 
 (local
   (defthm remover-of-remover-same-lemma
     (implies (key-equiv key1 key2)
              (equiv-rec keys
-                        (remover key2 hash-table)
-                        (remover key1 hash-table)))))
+                        (remover key2 table)
+                        (remover key1 table)))))
 
 (defthm remover-of-remover-same
   (implies (key-equiv key1 key2)
-           (equal (remover key1 (remover key2 hash-table))
-                  (remover key1 hash-table))))
+           (equal (remover key1 (remover key2 table))
+                  (remover key1 table))))
 
 (local
   (defthm remover-of-remover-diff-lemma
     (implies (not (key-equiv key1 key2))
              (equiv-rec keys
-                        (remover key1 (remover key2 hash-table))
-                        (remover key2 (remover key1 hash-table))))))
+                        (remover key1 (remover key2 table))
+                        (remover key2 (remover key1 table))))))
 
 (defthm remover-of-remover-diff
   (implies (not (key-equiv key1 key2))
-           (equal (remover key1 (remover key2 hash-table))
-                  (remover key2 (remover key1 hash-table))))
+           (equal (remover key1 (remover key2 table))
+                  (remover key2 (remover key1 table))))
   :rule-classes
   ((:rewrite :loop-stopper ((key1 key2 remover))))
   :hints
   (("Goal"
-    :in-theory (enable hash-table-equality))))
+    :in-theory (enable table-equality))))
 
 (local
   (defthm updater-of-remover-lemma
     (implies (key-equiv key1 key2)
              (equiv-rec keys
-                        (updater key1 val (remover key2 hash-table))
-                        (updater key1 val hash-table)))))
+                        (updater key1 val (remover key2 table))
+                        (updater key1 val table)))))
 
 (defthm updater-of-remover
   (implies (key-equiv key1 key2)
-           (equal (updater key1 val (remover key2 hash-table))
-                  (updater key1 val hash-table)))
+           (equal (updater key1 val (remover key2 table))
+                  (updater key1 val table)))
   :hints
   (("Goal"
-    :in-theory (enable hash-table-equality))))
+    :in-theory (enable table-equality))))
 
 (local
   (defthm remover-of-updater-lemma
     (implies (key-equiv key1 key2)
              (equiv-rec keys
-                        (remover key1 (updater key2 val hash-table))
-                        (remover key1 hash-table)))))
+                        (remover key1 (updater key2 val table))
+                        (remover key1 table)))))
 
 (defthm remover-of-updater
   (implies (key-equiv key1 key2)
-           (equal (remover key1 (updater key2 val hash-table))
-                  (remover key1 hash-table)))
+           (equal (remover key1 (updater key2 val table))
+                  (remover key1 table)))
   :hints
   (("Goal"
-    :in-theory (enable hash-table-equality))))
+    :in-theory (enable table-equality))))
 
 
 ;;;; Extensionality
-(defun-sk hash-table-same-elements (hash-table1 hash-table2)
-  (declare (xargs :guard (and (recognizer hash-table1)
-                              (recognizer hash-table2))
+(defun-sk table-same-elements (table1 table2)
+  (declare (xargs :guard (and (recognizer table1)
+                              (recognizer table2))
                   :type-prescription :none))
   (forall key
     (non-exec
-      (equal (accessor key hash-table1)
-             (accessor key hash-table2))))
+      (equal (accessor key table1)
+             (accessor key table2))))
   :rewrite :direct
-  :skolem-name hash-table-key)
+  :skolem-name table-key)
 
-(defthm booleanp-of-hash-table-same-elements
-  (booleanp (hash-table-same-elements hash-table1 hash-table2))
+(defthm booleanp-of-table-same-elements
+  (booleanp (table-same-elements table1 table2))
   :rule-classes :type-prescription)
 
 (local
   (in-theory
-    (disable hash-table-same-elements
-             hash-table-same-elements-necc)))
+    (disable table-same-elements
+             table-same-elements-necc)))
 
 (encapsulate ()
   (local
-    (defthm hash-table-same-elements-reflexive
-      (hash-table-same-elements x x)
+    (defthm table-same-elements-reflexive
+      (table-same-elements x x)
       :hints
       (("Goal"
-        :expand ((hash-table-same-elements x x))))))
+        :expand ((table-same-elements x x))))))
 
   (local
-    (defthm hash-table-same-elements-symmetric
-      (implies (hash-table-same-elements x y)
-               (hash-table-same-elements y x))
+    (defthm table-same-elements-symmetric
+      (implies (table-same-elements x y)
+               (table-same-elements y x))
       :hints
       (("Goal"
-        :in-theory (enable hash-table-same-elements-necc)
-        :expand ((hash-table-same-elements y x))))))
+        :in-theory (enable table-same-elements-necc)
+        :expand ((table-same-elements y x))))))
 
   (local
-    (defthm hash-table-same-elements-transitive
-      (implies (and (hash-table-same-elements x y)
-                    (hash-table-same-elements y z))
-               (hash-table-same-elements x z))
+    (defthm table-same-elements-transitive
+      (implies (and (table-same-elements x y)
+                    (table-same-elements y z))
+               (table-same-elements x z))
       :rule-classes ()
       :hints
       (("Goal"
-        :in-theory (enable hash-table-same-elements-necc)
-        :expand ((hash-table-same-elements x z))))))
+        :in-theory (enable table-same-elements-necc)
+        :expand ((table-same-elements x z))))))
 
-  (defequiv hash-table-same-elements
+  (defequiv table-same-elements
     :hints
     (("Goal"
-      :use hash-table-same-elements-transitive))))
+      :use table-same-elements-transitive))))
 
-(defrefinement equiv hash-table-same-elements
+(defrefinement equiv table-same-elements
   :hints
   (("Goal"
-    :expand ((hash-table-same-elements x y)))))
+    :expand ((table-same-elements x y)))))
 
 (encapsulate ()
   (local
-    (defthm %hash-table-extensionality-lemma-2
-      (implies (and (recognizer hash-table1)
-                    (recognizer hash-table2)
-                    (equal (keys hash-table1)
-                           (keys hash-table2))
-                    (hash-table-same-elements hash-table1 hash-table2))
+    (defthm %table-extensionality-lemma-2
+      (implies (and (recognizer table1)
+                    (recognizer table2)
+                    (equal (keys table1)
+                           (keys table2))
+                    (table-same-elements table1 table2))
                (equiv-rec keys
-                          hash-table1 hash-table2))
+                          table1 table2))
       :rule-classes ()
       :hints
       (("Subgoal *1/2"
-        :use ((:instance hash-table-same-elements-necc
+        :use ((:instance table-same-elements-necc
                          (key (set::head keys))))))))
 
   (local
-    (defthm %hash-table-extensionality-lemma-1
-      (implies (and (recognizer hash-table1)
-                    (recognizer hash-table2)
-                    (equal (keys hash-table1)
-                           (keys hash-table2))
-                    (equiv-rec (keys hash-table1)
-                               hash-table1 hash-table2))
-               (hash-table-same-elements hash-table1 hash-table2))
+    (defthm %table-extensionality-lemma-1
+      (implies (and (recognizer table1)
+                    (recognizer table2)
+                    (equal (keys table1)
+                           (keys table2))
+                    (equiv-rec (keys table1)
+                               table1 table2))
+               (table-same-elements table1 table2))
       :rule-classes ()
       :hints
       (("Goal"
         :in-theory (disable equiv-def)
         :use equiv
-        :expand ((hash-table-same-elements hash-table1 hash-table2))))))
+        :expand ((table-same-elements table1 table2))))))
 
   (local
-    (defthm %hash-table-extensionality-lemma-0
-      (implies (and (recognizer hash-table1)
-                    (recognizer hash-table2)
-                    (equal (keys hash-table1)
-                           (keys hash-table2)))
-               (iff (equiv-rec (keys hash-table1)
-                               hash-table1 hash-table2)
-                    (hash-table-same-elements  hash-table1 hash-table2)))
+    (defthm %table-extensionality-lemma-0
+      (implies (and (recognizer table1)
+                    (recognizer table2)
+                    (equal (keys table1)
+                           (keys table2)))
+               (iff (equiv-rec (keys table1)
+                               table1 table2)
+                    (table-same-elements  table1 table2)))
       :rule-classes ()
       :hints
       (("Subgoal 2"
-        :use ((:instance %hash-table-extensionality-lemma-2
-                         (keys (keys hash-table1)))))
+        :use ((:instance %table-extensionality-lemma-2
+                         (keys (keys table1)))))
        ("Subgoal 1"
-        :use %hash-table-extensionality-lemma-1))))
+        :use %table-extensionality-lemma-1))))
 
-  (defthmd hash-table-extensionality
-    (implies (and (recognizer hash-table1)
-                  (recognizer hash-table2))
-             (equal (equal hash-table1 hash-table2)
-                    (and (keys-equiv (keys hash-table1) (keys hash-table2))
-                         (let ((key (hash-table-key hash-table1 hash-table2)))
-                           (val-equiv (accessor key hash-table1)
-                                      (accessor key hash-table2))))))
+  (defthmd table-extensionality
+    (implies (and (recognizer table1)
+                  (recognizer table2))
+             (equal (equal table1 table2)
+                    (and (keys-equiv (keys table1) (keys table2))
+                         (let ((key (table-key table1 table2)))
+                           (val-equiv (accessor key table1)
+                                      (accessor key table2))))))
     :rule-classes
     ((:rewrite :corollary
-               (implies (or (recognizer hash-table1)
-                            (recognizer hash-table2))
-                        (equal (equal hash-table1 hash-table2)
-                               (and (recognizer hash-table1)
-                                    (recognizer hash-table2)
-                                    (equal (keys (double-rewrite hash-table1))
-                                           (keys (double-rewrite hash-table2)))
-                                    (let ((key (hash-table-key hash-table1 hash-table2)))
-                                      (equal (accessor key hash-table1)
-                                             (accessor key hash-table2))))))))
+               (implies (or (recognizer table1)
+                            (recognizer table2))
+                        (equal (equal table1 table2)
+                               (and (recognizer table1)
+                                    (recognizer table2)
+                                    (equal (keys (double-rewrite table1))
+                                           (keys (double-rewrite table2)))
+                                    (let ((key (table-key table1 table2)))
+                                      (equal (accessor key table1)
+                                             (accessor key table2))))))))
     :hints
     (("Goal"
       :do-not-induct t
-      :in-theory (enable hash-table-same-elements
-                         hash-table-equality)
-      :use %hash-table-extensionality-lemma-0))))
+      :in-theory (enable table-same-elements
+                         table-equality)
+      :use %table-extensionality-lemma-0))))
 
 
 ;;;; Val Copy
@@ -1780,46 +1786,46 @@
 
 
 ;;;; `COPY-REC'
-(defun copy-rec (keys hash-table1 hash-table2)
+(defun copy-rec (keys table1 table2)
   (declare (xargs :guard (and (keys-recognizer keys)
-                              (recognizer hash-table1)
-                              (recognizer hash-table2))
+                              (recognizer table1)
+                              (recognizer table2))
                   :type-prescription :none))
   (if (or (set::emptyp keys)
           (not (keys-recognizer keys)))
-      (fixer hash-table1)
+      (fixer table1)
       (let* ((key (set::head keys))
-             (val1 (accessor key hash-table1))
-             (val2 (accessor key hash-table2))
+             (val1 (accessor key table1))
+             (val2 (accessor key table2))
              (val1 (val-copy val1 val2))
-             (hash-table1 (updater key val1 hash-table1))
-             (hash-table2 (updater key val2 hash-table2)))
-        (copy-rec (set::tail keys) hash-table1 hash-table2))))
+             (table1 (updater key val1 table1))
+             (table2 (updater key val2 table2)))
+        (copy-rec (set::tail keys) table1 table2))))
 
 (local
   (defthm recognizer-of-copy-rec
-    (recognizer (copy-rec keys hash-table1 hash-table2))
+    (recognizer (copy-rec keys table1 table2))
     :rule-classes
-    ((:forward-chaining :trigger-terms ((copy-rec keys hash-table1 hash-table2))))))
+    ((:forward-chaining :trigger-terms ((copy-rec keys table1 table2))))))
 
 (local
-  (defcong keys-equiv equal (copy-rec keys hash-table1 hash-table2) 1
+  (defcong keys-equiv equal (copy-rec keys table1 table2) 1
     :hints
     (("Goal"
       :induct (double-tail-ind keys keys-equiv)))))
 
 (local
-  (defcong equiv equal (copy-rec keys hash-table1 hash-table2) 2))
+  (defcong equiv equal (copy-rec keys table1 table2) 2))
 
 (local
-  (defcong equiv equal (copy-rec keys hash-table1 hash-table2) 3))
+  (defcong equiv equal (copy-rec keys table1 table2) 3))
 
 (local
   (defthm copy-rec-of-updater-2
-    (equal (copy-rec keys (updater key val hash-table1) hash-table2)
+    (equal (copy-rec keys (updater key val table1) table2)
            (if (set::in (key-fixer key) (keys-fixer keys))
-               (copy-rec keys hash-table1 hash-table2)
-               (updater key val (copy-rec keys hash-table1 hash-table2))))
+               (copy-rec keys table1 table2)
+               (updater key val (copy-rec keys table1 table2))))
     :hints
     (("Goal"
       :in-theory (enable updater-of-updater-same-split)))))
@@ -1830,14 +1836,14 @@
       (defthm keys-copy-rec-subset-union-lemma
         (implies (and (keys-recognizer keys)
                       (not (or (set::in key keys)
-                               (set::in key (keys hash-table1)))))
-                 (not (set::in key (keys (copy-rec keys hash-table1 hash-table2)))))))
+                               (set::in key (keys table1)))))
+                 (not (set::in key (keys (copy-rec keys table1 table2)))))))
 
     (local
       (defthm keys-copy-rec-subset-union
         (implies (keys-recognizer keys)
-                 (set::subset (keys (copy-rec keys hash-table1 hash-table2))
-                              (set::union keys (keys hash-table1))))
+                 (set::subset (keys (copy-rec keys table1 table2))
+                              (set::union keys (keys table1))))
         :hints
         (("Goal"
           :in-theory (enable set::pick-a-point-subset-strategy)))))
@@ -1845,20 +1851,20 @@
     (local
       (defthm keys-union-subset-keys-copy-rec-lemma-2
         (implies (and (keys-recognizer keys)
-                      (set::in key (keys hash-table1)))
-                 (set::in key (keys (copy-rec keys hash-table1 hash-table2))))))
+                      (set::in key (keys table1)))
+                 (set::in key (keys (copy-rec keys table1 table2))))))
 
     (local
       (defthm keys-union-subset-keys-copy-rec-lemma-1
         (implies (and (keys-recognizer keys)
                       (set::in key keys))
-                 (set::in key (keys (copy-rec keys hash-table1 hash-table2))))))
+                 (set::in key (keys (copy-rec keys table1 table2))))))
 
     (local
       (defthm keys-union-subset-keys-copy-rec
         (implies (keys-recognizer keys)
-                 (set::subset (set::union keys (keys hash-table1))
-                              (keys (copy-rec keys hash-table1 hash-table2))))
+                 (set::subset (set::union keys (keys table1))
+                              (keys (copy-rec keys table1 table2))))
         :hints
         (("Goal"
           :in-theory (enable set::pick-a-point-subset-strategy)))))
@@ -1866,16 +1872,16 @@
     (local
       (defthm keys-of-copy-rec-lemma
         (implies (keys-recognizer keys)
-                 (equal (keys (copy-rec keys hash-table1 hash-table2))
-                        (set::union keys (keys hash-table1))))
+                 (equal (keys (copy-rec keys table1 table2))
+                        (set::union keys (keys table1))))
         :rule-classes ()
         :hints
         (("Goal"
           :in-theory (enable set::double-containment)))))
 
     (defthm keys-of-copy-rec
-      (equal (keys (copy-rec keys hash-table1 hash-table2))
-             (set::union (keys-fixer keys) (keys hash-table1)))
+      (equal (keys (copy-rec keys table1 table2))
+             (set::union (keys-fixer keys) (keys table1)))
       :hints
       (("Goal"
         :use ((:instance keys-of-copy-rec-lemma
@@ -1883,12 +1889,12 @@
 
 (local
   (defthm accessor-of-copy-rec
-    (equal (accessor key (copy-rec keys hash-table1 hash-table2))
+    (equal (accessor key (copy-rec keys table1 table2))
            (cond
              ((set::in (key-fixer key) (keys-fixer keys))
-              (accessor key hash-table2))
-             ((set::in (key-fixer key) (keys hash-table1))
-              (accessor key hash-table1))
+              (accessor key table2))
+             ((set::in (key-fixer key) (keys table1))
+              (accessor key table1))
              (t
               (default-val))))
     :hints
@@ -1900,41 +1906,41 @@
 
 
 ;;;; `COPY'
-(defun copy (hash-table1 hash-table2)
-  (declare (xargs :guard (and (recognizer hash-table1)
-                              (recognizer hash-table2))
+(defun copy (table1 table2)
+  (declare (xargs :guard (and (recognizer table1)
+                              (recognizer table2))
                   :type-prescription :none))
-  (let* ((keys2 (keys hash-table2))
-         (count (count hash-table2))
-         (hash-table1 (init count nil nil hash-table1)))
-    (copy-rec keys2 hash-table1 hash-table2)))
+  (let* ((keys2 (keys table2))
+         (count (count table2))
+         (table1 (init count nil nil table1)))
+    (copy-rec keys2 table1 table2)))
 
 (defthm recognizer-of-copy
-  (recognizer (copy hash-table1 hash-table2))
+  (recognizer (copy table1 table2))
   :rule-classes
-  ((:rewrite :corollary (equal (recognizer (copy hash-table1 hash-table2)) t))
-   (:forward-chaining :trigger-terms ((copy hash-table1 hash-table2)))))
+  ((:rewrite :corollary (equal (recognizer (copy table1 table2)) t))
+   (:forward-chaining :trigger-terms ((copy table1 table2)))))
 
-(defcong equiv equal (copy hash-table1 hash-table2) 1)
+(defcong equiv equal (copy table1 table2) 1)
 
-(defcong equiv equal (copy hash-table1 hash-table2) 2)
+(defcong equiv equal (copy table1 table2) 2)
 
 (encapsulate ()
   (local
     (defthm copy-rw-lemma
       (equiv-rec keys
-                 (copy-rec (keys hash-table2)
+                 (copy-rec (keys table2)
                            (creator)
-                           hash-table2)
-                 hash-table2)))
+                           table2)
+                 table2)))
 
   (local
     (in-theory
-      (enable hash-table-extensionality)))
+      (enable table-extensionality)))
 
   (defthm copy-rw
-    (equal (copy hash-table1 hash-table2)
-           (fixer hash-table2))))
+    (equal (copy table1 table2)
+           (fixer table2))))
 
 (local
   (in-theory
@@ -2296,50 +2302,50 @@
 
 
 ;;;; `EXPORT-ACC'
-(defun export-acc (keys acc hash-table)
+(defun export-acc (keys acc table)
   ;; TODO: Define a performant executable counterpart for this function
   (declare (xargs :guard (and (keys-recognizer keys)
                               (exportp-rec acc)
-                              (recognizer hash-table))
+                              (recognizer table))
                   :type-prescription :none))
   (if (or (set::emptyp keys)
           (not (keys-recognizer keys)))
       (omap::mfix acc)
       (let* ((key (set::head keys))
-             (val (accessor key hash-table))
+             (val (accessor key table))
              (val-export (val-export val)))
         (export-acc (set::tail keys)
                     (omap::update key val-export acc)
-                    hash-table))))
+                    table))))
 
 (defthm export-acc-tp
-  (true-listp (export-acc keys acc hash-table))
+  (true-listp (export-acc keys acc table))
   :rule-classes
-  ((:rewrite :corollary (equal (true-listp (export-acc keys acc hash-table)) t))
-   (:type-prescription :typed-term (export-acc keys acc hash-table))))
+  ((:rewrite :corollary (equal (true-listp (export-acc keys acc table)) t))
+   (:type-prescription :typed-term (export-acc keys acc table))))
 
-(defcong keys-equiv equal (export-acc keys acc hash-table) 1
+(defcong keys-equiv equal (export-acc keys acc table) 1
   :hints
   (("Goal"
     :induct (double-tail-ind keys keys-equiv))))
 
-(defcong omap::mequiv equal (export-acc keys acc hash-table) 2)
+(defcong omap::mequiv equal (export-acc keys acc table) 2)
 
-(defcong equiv equal (export-acc keys acc hash-table) 3)
+(defcong equiv equal (export-acc keys acc table) 3)
 
 (defthm exportp-rec-of-export-acc
   (implies (exportp-rec acc)
-           (exportp-rec (export-acc keys acc hash-table))))
+           (exportp-rec (export-acc keys acc table))))
 
 (defthm mapp-of-export-acc
-  (omap::mapp (export-acc keys acc hash-table)))
+  (omap::mapp (export-acc keys acc table)))
 
 (encapsulate ()
   (local
     (defthm keys-export-acc-subset-union-lemma
       (implies (and (keys-recognizer keys)
                     (exportp-rec acc)
-                    (set::in key (omap::keys (export-acc keys acc hash-table))))
+                    (set::in key (omap::keys (export-acc keys acc table))))
                (or (set::in key keys)
                    (set::in key (omap::keys acc))))
       :rule-classes ()))
@@ -2348,7 +2354,7 @@
     (defthm keys-export-acc-subset-union
       (implies (and (keys-recognizer keys)
                     (exportp-rec acc))
-               (set::subset (omap::keys (export-acc keys acc hash-table))
+               (set::subset (omap::keys (export-acc keys acc table))
                             (set::union keys (omap::keys acc))))
       :hints
       (("Goal"
@@ -2370,14 +2376,14 @@
                     (exportp-rec map))
                (equal (export-acc keys
                                   (omap::update key val-export map)
-                                  hash-table)
+                                  table)
                       (if (set::in key keys)
-                          (export-acc keys map hash-table)
+                          (export-acc keys map table)
                           (omap::update key
                                         val-export
                                         (export-acc keys
                                                     map
-                                                    hash-table)))))
+                                                    table)))))
       :hints
       (("Goal"
         :in-theory (enable update-same-split/omap)))))
@@ -2387,7 +2393,7 @@
       (implies (and (keys-recognizer keys)
                     (exportp-rec acc)
                     (set::in key (omap::keys acc)))
-               (set::in key (omap::keys (export-acc keys acc hash-table))))
+               (set::in key (omap::keys (export-acc keys acc table))))
       :hints
       (("Goal"
         :in-theory (enable set::in)))))
@@ -2397,7 +2403,7 @@
       (implies (and (keys-recognizer keys)
                     (exportp-rec acc)
                     (set::in key keys))
-               (set::in key (omap::keys (export-acc keys acc hash-table))))
+               (set::in key (omap::keys (export-acc keys acc table))))
       :hints
       (("Goal"
         :in-theory (enable set::in)))))
@@ -2407,7 +2413,7 @@
       (implies (and (keys-recognizer keys)
                     (exportp-rec acc))
                (set::subset (set::union keys (omap::keys acc))
-                            (omap::keys (export-acc keys acc hash-table))))
+                            (omap::keys (export-acc keys acc table))))
       :hints
       (("Goal"
         :in-theory (enable set::pick-a-point-subset-strategy)))))
@@ -2416,7 +2422,7 @@
     (defthm keys-of-export-acc-lemma
       (implies (and (keys-recognizer keys)
                     (exportp-rec acc))
-               (equal (omap::keys (export-acc keys acc hash-table))
+               (equal (omap::keys (export-acc keys acc table))
                       (set::union keys (omap::keys acc))))
       :rule-classes ()
       :hints
@@ -2425,7 +2431,7 @@
 
   (defthm keys-of-export-acc
     (implies (exportp-rec acc)
-             (equal (omap::keys (export-acc keys acc hash-table))
+             (equal (omap::keys (export-acc keys acc table))
                     (set::union (keys-fixer keys) (omap::keys acc))))
     :hints
     (("Goal"
@@ -2434,21 +2440,21 @@
 
 (defthm assoc-of-export-acc
   (implies (exportp-rec acc)
-           (equal (omap::assoc key (export-acc keys acc hash-table))
+           (equal (omap::assoc key (export-acc keys acc table))
                   (cond
                     ((not (key-recognizer key))
                      nil)
                     ((set::in key (keys-fixer keys))
-                     (cons key (val-export (accessor key hash-table))))
+                     (cons key (val-export (accessor key table))))
                     ((omap::assoc key acc)))))
   :rule-classes
   ((:rewrite :corollary (implies (exportp-rec acc)
-                                 (equal (omap::assoc key (export-acc keys acc hash-table))
+                                 (equal (omap::assoc key (export-acc keys acc table))
                                         (cond
                                           ((not (key-recognizer key))
                                            nil)
                                           ((set::in key (keys-fixer keys))
-                                           (cons key (val-export (accessor (double-rewrite key) hash-table))))
+                                           (cons key (val-export (accessor (double-rewrite key) table))))
                                           ((omap::assoc key acc)))))))
   :hints
   (("Goal"
@@ -2457,36 +2463,36 @@
 
 
 ;;;; `EXPORT'
-(defun export (hash-table)
-  (declare (xargs :guard (recognizer hash-table)
+(defun export (table)
+  (declare (xargs :guard (recognizer table)
                   :type-prescription :none))
   (cons (name)
-        (export-acc (keys hash-table) () hash-table)))
+        (export-acc (keys table) () table)))
 
 (defthm export-tp
-  (and (consp (export hash-table))
-       (true-listp (export hash-table)))
+  (and (consp (export table))
+       (true-listp (export table)))
   :rule-classes :type-prescription)
 
 (defthm exportp-of-export
-  (exportp (export hash-table))
+  (exportp (export table))
   :rule-classes
-  ((:rewrite :corollary (equal (exportp (export hash-table)) t))
-   (:forward-chaining :trigger-terms ((export hash-table))))
+  ((:rewrite :corollary (equal (exportp (export table)) t))
+   (:forward-chaining :trigger-terms ((export table))))
   :hints
   (("Goal"
     :in-theory (disable exportp-rec-as-omap))))
 
-(defcong equiv equal (export hash-table) 1)
+(defcong equiv equal (export table) 1)
 
 
 ;;;; `IMPORT-REC'
-(defun import-rec (map keys hash-table)
+(defun import-rec (map keys table)
   ;; TODO: Define a performant executable counterpart for this function
   (declare (xargs :guard (and (exportp-rec map)
                               (keys-recognizer keys)
                               (set::subset keys (omap::keys map))
-                              (recognizer hash-table))
+                              (recognizer table))
                   :guard-hints
                   (("Goal"
                     :in-theory (enable set::subset
@@ -2498,36 +2504,36 @@
                   :type-prescription :none))
   (if (or (set::emptyp keys)
           (not (keys-recognizer keys)))
-      (fixer hash-table)
+      (fixer table)
       (let* ((key (set::head keys))
-             (val (accessor key hash-table))
+             (val (accessor key table))
              (val (val-import (omap::lookup key map) val))
-             (hash-table (updater key val hash-table)))
-        (import-rec map (set::tail keys) hash-table))))
+             (table (updater key val table)))
+        (import-rec map (set::tail keys) table))))
 
 (defthm recognizer-of-import-rec
-  (recognizer (import-rec map keys hash-table))
+  (recognizer (import-rec map keys table))
   :rule-classes
-  ((:rewrite :corollary (equal (recognizer (import-rec map keys hash-table)) t))
-   (:forward-chaining :trigger-terms ((import-rec map keys hash-table)))))
+  ((:rewrite :corollary (equal (recognizer (import-rec map keys table)) t))
+   (:forward-chaining :trigger-terms ((import-rec map keys table)))))
 
-(defcong omap::mequiv equal (import-rec map keys hash-table) 1)
+(defcong omap::mequiv equal (import-rec map keys table) 1)
 
-(defcong keys-equiv equal (import-rec map keys hash-table) 2
+(defcong keys-equiv equal (import-rec map keys table) 2
   :hints
   (("Goal"
     :induct (double-tail-ind keys keys-equiv))))
 
-(defcong equiv equal (import-rec map keys hash-table) 3)
+(defcong equiv equal (import-rec map keys table) 3)
 
 (encapsulate ()
   (local
     (defthm import-rec-of-updater
       (implies (keys-recognizer keys)
-               (equal (import-rec map keys (updater key val hash-table))
+               (equal (import-rec map keys (updater key val table))
                       (if (set::in (key-fixer key) keys)
-                          (import-rec map keys hash-table)
-                          (updater key val (import-rec map keys hash-table)))))
+                          (import-rec map keys table)
+                          (updater key val (import-rec map keys table)))))
       :hints
       (("Goal"
         :in-theory (enable updater-of-updater-same-split)))))
@@ -2537,16 +2543,16 @@
       (implies (and (keys-recognizer keys)
                     (set::in key (keys (import-rec map
                                                    (double-rewrite keys)
-                                                   hash-table))))
-               (or (set::in key (keys hash-table))
+                                                   table))))
+               (or (set::in key (keys table))
                    (set::in key (double-rewrite keys))))
       :rule-classes ()))
 
   (local
     (defthm keys-import-rec-subset-union
       (implies (keys-recognizer keys)
-               (set::subset (keys (import-rec map keys hash-table))
-                            (set::union keys (keys hash-table))))
+               (set::subset (keys (import-rec map keys table))
+                            (set::union keys (keys table))))
       :hints
       (("Goal"
         :in-theory (enable set::pick-a-point-subset-strategy))
@@ -2558,21 +2564,21 @@
     (defthm keys-in-import-rec
       (implies (and (keys-recognizer keys)
                     (set::in key keys))
-               (set::in key (keys (import-rec map keys hash-table))))
+               (set::in key (keys (import-rec map keys table))))
       :hints
       (("Goal"
         :in-theory (enable set::in)))))
 
   (local
     (defthm keys-in-import-rec-2
-      (implies (set::in key (keys hash-table))
-               (set::in key (keys (import-rec map keys hash-table))))))
+      (implies (set::in key (keys table))
+               (set::in key (keys (import-rec map keys table))))))
 
   (local
     (defthm keys-of-import-rec-lemma-2
       (implies (keys-recognizer keys)
-               (set::subset (set::union keys (keys hash-table))
-                            (keys (import-rec map keys hash-table))))
+               (set::subset (set::union keys (keys table))
+                            (keys (import-rec map keys table))))
       :hints
       (("Goal"
         :in-theory (enable set::pick-a-point-subset-strategy)))))
@@ -2580,16 +2586,16 @@
   (local
     (defthm keys-of-import-rec-lemma-1
       (implies (keys-recognizer keys)
-               (equal (keys (import-rec map keys hash-table))
-                      (set::union keys (keys hash-table))))
+               (equal (keys (import-rec map keys table))
+                      (set::union keys (keys table))))
       :rule-classes ()
       :hints
       (("Goal"
         :in-theory (enable set::double-containment)))))
 
   (defthm keys-of-import-rec
-    (equal (keys (import-rec map keys hash-table))
-           (set::union (keys-fixer keys) (keys hash-table)))
+    (equal (keys (import-rec map keys table))
+           (set::union (keys-fixer keys) (keys table)))
     :hints
     (("Goal"
       :use ((:instance keys-of-import-rec-lemma-1
@@ -2600,38 +2606,38 @@
       (enable omap::lookup)))
 
   (defthm accessor-of-import-rec
-    (equal (accessor key (import-rec map keys hash-table))
+    (equal (accessor key (import-rec map keys table))
            (if (set::in (key-fixer key) (keys-fixer keys))
                (val-import (omap::lookup (key-fixer key) map) :ignore)
-               (accessor key hash-table)))))
+               (accessor key table)))))
 
 
 ;;;; `IMPORT'
-(defun import (export hash-table)
+(defun import (export table)
   (declare (xargs :guard (and (exportp export)
-                              (recognizer hash-table))
+                              (recognizer table))
                   :type-prescription :none))
   (if (exportp export)
       (let* ((map (cdr export))
              (keys (omap::keys map))
-             (hash-table (init (set::cardinality keys) nil nil hash-table)))
-        (import-rec map keys hash-table))
+             (table (init (set::cardinality keys) nil nil table)))
+        (import-rec map keys table))
       (creator)))
 
 (defthm recognizer-of-import
-  (recognizer (import export hash-table))
+  (recognizer (import export table))
   :rule-classes
-  ((:rewrite :corollary (equal (recognizer (import export hash-table)) t))
-   (:forward-chaining :trigger-terms ((import export hash-table)))))
+  ((:rewrite :corollary (equal (recognizer (import export table)) t))
+   (:forward-chaining :trigger-terms ((import export table)))))
 
-(defcong equiv equal (import export hash-table) 2)
+(defcong equiv equal (import export table) 2)
 
 (defthm import-ignores-2
-  (equal (import export hash-table)
+  (equal (import export table)
          (import export :ignore))
   :rule-classes
-  ((:rewrite :corollary (implies (syntaxp (not (equal hash-table '':ignore)))
-                                 (equal (import export hash-table)
+  ((:rewrite :corollary (implies (syntaxp (not (equal table '':ignore)))
+                                 (equal (import export table)
                                         (import export :ignore))))))
 
 
@@ -2664,18 +2670,18 @@
 
   (defthm export-of-import
     (implies (exportp export)
-             (equal (export (import export hash-table))
+             (equal (export (import export table))
                     export))))
 
 (encapsulate ()
   (local
     (in-theory
-      (enable hash-table-extensionality
+      (enable table-extensionality
               omap::lookup)))
 
   (defthm import-of-export
-    (equal (import (export hash-table1) hash-table2)
-           (fixer hash-table1))))
+    (equal (import (export table1) table2)
+           (fixer table1))))
 
 
 ;;;; Constraints
@@ -2715,8 +2721,8 @@
                       equiv-rec
                       equiv
                       equiv-rec-induction
-                      hash-table-same-elements
-                      hash-table-key
+                      table-same-elements
+                      table-key
                       copy-rec
                       copy
                       exportp-rec
@@ -2773,7 +2779,7 @@
            (equiv)
            equiv-rec-induction
            (equiv-rec-induction)
-           hash-table-same-elements
+           table-same-elements
            copy-rec
            (copy-rec)
            copy

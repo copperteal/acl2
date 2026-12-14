@@ -27,7 +27,7 @@
 ;;; POSSIBILITY OF SUCH DAMAGE.
 
 
-(in-package "LEM/FRAME$A")
+(in-package "LEM/STRUCT$A")
 (set-verify-guards-eagerness 2)
 
 (include-book "a-support")
@@ -254,75 +254,75 @@
   (in-theory
     (disable (:e creator))))
 
-(defun fixer (frame)
-  (declare (xargs :guard (recognizer frame)
+(defun fixer (struct)
+  (declare (xargs :guard (recognizer struct)
                   :type-prescription :none))
-  (if (recognizer frame)
-      frame
+  (if (recognizer struct)
+      struct
       (creator)))
 
-(defun accessor (i frame)
+(defun accessor (i struct)
   (declare (xargs :guard (and (natp i)
                               (< i (n))
-                              (recognizer frame))
+                              (recognizer struct))
                   :verify-guards nil
                   :type-prescription :none))
   (let ((i (nfix i))
-        (frame (fixer frame)))
-    (field-fixer i (nth-without-guard i frame))))
+        (struct (fixer struct)))
+    (field-fixer i (nth-without-guard i struct))))
 
-(defun updater (i field frame)
+(defun updater (i field struct)
   (declare (xargs :guard (and (natp i)
                               (< i (n))
                               (field-recognizer i field)
-                              (recognizer frame))
+                              (recognizer struct))
                   :verify-guards nil
                   :type-prescription :none))
   (let ((i (nfix i))
         (field (field-fixer i field))
-        (frame (fixer frame)))
-    (fixer (update-nth-without-guard i field frame))))
+        (struct (fixer struct)))
+    (fixer (update-nth-without-guard i field struct))))
 
-(defun view-rec (i rem frame)
+(defun view-rec (i rem struct)
   (declare (xargs :guard (and (natp i)
                               (natp rem)
-                              (recognizer-rec i rem frame))
+                              (recognizer-rec i rem struct))
                   :type-prescription :none))
   (if (zp rem)
       (name)
       (cons (field-fixer i
-                         (nth-without-guard i frame))
-            (view-rec (1+ i) (1- rem) frame))))
+                         (nth-without-guard i struct))
+            (view-rec (1+ i) (1- rem) struct))))
 
-(defun view (frame)
-  (declare (xargs :guard (recognizer frame)
+(defun view (struct)
+  (declare (xargs :guard (recognizer struct)
                   :verify-guards nil
                   :type-prescription :none))
-  (let ((frame (fixer frame)))
-    (fixer (view-rec 0 (n) frame))))
+  (let ((struct (fixer struct)))
+    (fixer (view-rec 0 (n) struct))))
 
-(defun equiv-rec (i rem frame1 frame2)
+(defun equiv-rec (i rem struct1 struct2)
   (declare (xargs :guard (and (natp i)
                               (natp rem)
                               (<= (+ i rem) (n))
-                              (recognizer frame1)
-                              (recognizer frame2))
+                              (recognizer struct1)
+                              (recognizer struct2))
                   :verify-guards nil
                   :type-prescription :none
                   :measure (acl2-count rem)))
   (if (zp rem)
       t
       (let ((i (nfix i)))
-        (and (equal (accessor i frame1)
-                    (accessor i frame2))
-             (equiv-rec (1+ i) (1- rem) frame1 frame2)))))
+        (and (equal (accessor i struct1)
+                    (accessor i struct2))
+             (equiv-rec (1+ i) (1- rem) struct1 struct2)))))
 
-(defun equiv (frame1 frame2)
-  (declare (xargs :guard (and (recognizer frame1)
-                              (recognizer frame2))
+(defun equiv (struct1 struct2)
+  (declare (xargs :guard (and (recognizer struct1)
+                              (recognizer struct2))
                   :verify-guards nil
                   :type-prescription :none))
-  (equiv-rec 0 (n) frame1 frame2))
+  (equiv-rec 0 (n) struct1 struct2))
 
 
 ;;;; Return Types
@@ -450,10 +450,10 @@
    (:forward-chaining :trigger-terms ((creator)))))
 
 (defthm recognizer-of-fixer
-  (recognizer (fixer frame))
+  (recognizer (fixer struct))
   :rule-classes
-  ((:rewrite :corollary (equal (recognizer (fixer frame)) t))
-   (:forward-chaining :trigger-terms ((fixer frame)))))
+  ((:rewrite :corollary (equal (recognizer (fixer struct)) t))
+   (:forward-chaining :trigger-terms ((fixer struct)))))
 
 ;; TODO: delete
 ;; (local
@@ -470,20 +470,20 @@
 ;;                       (natp lem)
 ;;                       (<= j i)
 ;;                       (equal (+ i rem) (+ j lem))
-;;                       (recognizer-rec j lem frame))
-;;                  (recognizer-rec i j rem frame))
+;;                       (recognizer-rec j lem struct))
+;;                  (recognizer-rec i j rem struct))
 ;;         :rule-classes ()
 ;;         :hints
 ;;         (("Goal"
-;;           :induct (and (recognizer-rec j lem frame)
-;;                        (recognizer-rec i j rem frame))))))
+;;           :induct (and (recognizer-rec j lem struct)
+;;                        (recognizer-rec i j rem struct))))))
 
 ;;     (defthm recognizer-rec-when-recognizer
 ;;       (implies (and (natp i)
 ;;                     (natp rem)
 ;;                     (equal (+ i rem) (n))
-;;                     (recognizer frame))
-;;                (recognizer-rec i j rem frame))
+;;                     (recognizer struct))
+;;                (recognizer-rec i j rem struct))
 ;;       :hints
 ;;       (("Goal"
 ;;         :use ((:instance recognizer-rec-when-recognizer-lemma
@@ -503,18 +503,18 @@
                       (natp rem)
                       (<= j i)
                       (< i (+ j rem))
-                      (recognizer-rec j rem frame))
-                 (field-recognizer i (nth i frame)))
+                      (recognizer-rec j rem struct))
+                 (field-recognizer i (nth i struct)))
         :rule-classes ()
         :hints
         (("Goal"
-          :induct (recognizer-rec i rem frame)))))
+          :induct (recognizer-rec i rem struct)))))
 
     (defthm field-recognizer-of-nth
       (implies (and (natp i)
                     (< i (n))
-                    (recognizer frame))
-               (field-recognizer i (nth i frame)))
+                    (recognizer struct))
+               (field-recognizer i (nth i struct)))
       :hints
       (("Goal"
         :use ((:instance field-recognizer-of-nth-lemma
@@ -528,11 +528,11 @@
 (verify-guards equiv)
 
 (defthm field-recognizer-of-accessor
-  (field-recognizer i (accessor i frame))
+  (field-recognizer i (accessor i struct))
   :rule-classes
   ;; TODO: must we restrict to boolean valued field recognizers?
-  ((:rewrite :corollary (equal (field-recognizer i (accessor i frame)) t))
-   (:forward-chaining :trigger-terms ((accessor i frame)))))
+  ((:rewrite :corollary (equal (field-recognizer i (accessor i struct)) t))
+   (:forward-chaining :trigger-terms ((accessor i struct)))))
 
 ;; TODO: delete
 ;; (local
@@ -551,14 +551,14 @@
 ;;                     (equal (+ i rem) (n))
 ;;                     (< j (n))
 ;;                     (field-recognizer j field)
-;;                     (recognizer frame))
-;;                (recognizer-rec i j rem (update-nth j field frame)))
+;;                     (recognizer struct))
+;;                (recognizer-rec i j rem (update-nth j field struct)))
 ;;       :hints
 ;;       (("Goal"
 ;;         :induct (creator-rec i rem))
 ;;        ("Subgoal *1/2.5"
 ;;         :use ((:instance nthcdr-when-recognizer-rec
-;;                          (x frame)
+;;                          (x struct)
 ;;                          (i 1)
 ;;                          (rem (+ -1 (n))))))))))
 
@@ -568,8 +568,8 @@
                   (natp j)
                   (natp rem)
                   (field-recognizer j field)
-                  (recognizer-rec i rem frame))
-             (recognizer-rec i rem (update-nth j field frame)))
+                  (recognizer-rec i rem struct))
+             (recognizer-rec i rem (update-nth j field struct)))
     :hints
     (("Goal"
       :induct (creator-rec i rem)
@@ -579,10 +579,10 @@
 (verify-guards updater)
 
 (defthm recognizer-of-updater
-  (recognizer (updater i field frame))
+  (recognizer (updater i field struct))
   :rule-classes
-  ((:rewrite :corollary (equal (recognizer (updater i field frame)) t))
-   (:forward-chaining :trigger-terms ((updater i field frame)))))
+  ((:rewrite :corollary (equal (recognizer (updater i field struct)) t))
+   (:forward-chaining :trigger-terms ((updater i field struct)))))
 
 ;; TODO: delete
 ;; (local
@@ -590,16 +590,16 @@
 ;;     (implies (and (natp i)
 ;;                   (natp rem)
 ;;                   (<= (+ i rem) (n))
-;;                   (recognizer frame))
-;;              (equal (len (view-rec i rem frame))
-;;                     (len frame)))))
+;;                   (recognizer struct))
+;;              (equal (len (view-rec i rem struct))
+;;                     (len struct)))))
 
 ;; (local
 ;;   (defthmd field-recognizer-of-nth-force
 ;;     (implies (force (and (natp i)
 ;;                          (< i (n))
-;;                          (recognizer frame)))
-;;              (field-recognizer i (nth i frame)))
+;;                          (recognizer struct)))
+;;              (field-recognizer i (nth i struct)))
 ;;     :hints
 ;;     (("Goal"
 ;;       :use field-recognizer-of-nth))))
@@ -613,8 +613,8 @@
 ;;                          (equal (+ i rem) (n))
 ;;                          (< j (n))
 ;;                          (field-recognizer j field)
-;;                          (recognizer frame)))
-;;              (recognizer-rec i j rem (update-nth j field frame)))
+;;                          (recognizer struct)))
+;;              (recognizer-rec i j rem (update-nth j field struct)))
 ;;     :hints
 ;;     (("Goal"
 ;;       :use recognizer-rec-of-update-nth))))
@@ -630,15 +630,15 @@
 ;;                     (natp j)
 ;;                     (natp rem)
 ;;                     (< i (n))
-;;                     (recognizer frame))
-;;                (equal (nthcdr i (view-rec j rem frame))
-;;                       (view-rec (+ i j) (- rem i) (nthcdr i frame))))
+;;                     (recognizer struct))
+;;                (equal (nthcdr i (view-rec j rem struct))
+;;                       (view-rec (+ i j) (- rem i) (nthcdr i struct))))
 ;;       :hints
 ;;       (("Goal"
 ;;         :induct (dec-inc-dec-ind i j rem))
 ;;        ("Subgoal *1/2.2"
-;;         :expand ((nthcdr i (view-rec (+ 1 j) (+ -1 rem) frame))
-;;                  (nthcdr i frame)))))))
+;;         :expand ((nthcdr i (view-rec (+ 1 j) (+ -1 rem) struct))
+;;                  (nthcdr i struct)))))))
 
 ;; (local
 ;;   (encapsulate ()
@@ -655,12 +655,12 @@
 ;;                       (natp rem)
 ;;                       (< i (n))
 ;;                       (equal (+ i rem) (n))
-;;                       (recognizer frame))
-;;                  (equal (nthcdr (n) (view-rec i rem frame))
+;;                       (recognizer struct))
+;;                  (equal (nthcdr (n) (view-rec i rem struct))
 ;;                         (name)))
 ;;         :hints
 ;;         (("Goal"
-;;           :induct (view-rec i rem frame)))))
+;;           :induct (view-rec i rem struct)))))
 
 ;;     (defthm recognizer-rec-of-view-rec
 ;;       (implies (and (natp i)
@@ -671,8 +671,8 @@
 ;;                     (natp lem)
 ;;                     (<= j i)
 ;;                     (equal (+ j lem) (+ i rem))
-;;                     (recognizer frame))
-;;                (recognizer-rec i j rem (view-rec j lem frame)))
+;;                     (recognizer struct))
+;;                (recognizer-rec i j rem (view-rec j lem struct)))
 ;;       :hints
 ;;       (("Goal"
 ;;         :induct (creator-rec i rem)
@@ -682,31 +682,31 @@
 
 (local
   (defthm nthcdr-of-view-rec
-    (equal (nthcdr rem (view-rec i rem frame))
+    (equal (nthcdr rem (view-rec i rem struct))
            (name))))
 
 (local
   (defthm len-of-view-rec
     (implies (and (natp i)
                   (natp rem))
-             (equal (len (view-rec i rem frame))
+             (equal (len (view-rec i rem struct))
                     rem))))
 
 (local
   (defthm consp-of-view-rec
-    (equal (consp (view-rec i rem frame))
+    (equal (consp (view-rec i rem struct))
            (posp rem))))
 
 (local
   (defthm car-of-view-rec
     (implies (and (natp i)
                   (natp rem))
-             (equal (car (view-rec i rem frame))
+             (equal (car (view-rec i rem struct))
                     (and (< 0 rem)
-                         (field-fixer i (nth i frame)))))
+                         (field-fixer i (nth i struct)))))
     :hints
     (("Goal"
-      :expand ((view-rec i 1 frame))))))
+      :expand ((view-rec i 1 struct))))))
 
 ;; TODO: delete?
 ;; (local
@@ -726,8 +726,8 @@
                   (natp j)
                   (natp rem)
                   (< i rem))
-             (equal (nth i (view-rec j rem frame))
-                    (field-fixer (+ i j) (nth (+ i j) frame))))
+             (equal (nth i (view-rec j rem struct))
+                    (field-fixer (+ i j) (nth (+ i j) struct))))
     :hints
     (("Goal"
       :induct (dec-inc-dec-ind i j rem)
@@ -738,50 +738,50 @@
     (implies (and (natp i)
                   (natp rem)
                   (<= (+ i rem) (n))
-                  (recognizer-rec i rem frame))
-             (recognizer-rec i rem (view-rec 0 (n) frame)))
+                  (recognizer-rec i rem struct))
+             (recognizer-rec i rem (view-rec 0 (n) struct)))
     :hints
     (("Goal"
-      :induct (recognizer-rec i rem frame)
+      :induct (recognizer-rec i rem struct)
       :in-theory (disable nth
                           view-rec)))))
 
 (verify-guards view)
 
 (defthm recognizer-of-view
-  (recognizer (view frame))
+  (recognizer (view struct))
   :rule-classes
-  ((:rewrite :corollary (equal (recognizer (view frame)) t))
-   (:forward-chaining :trigger-terms ((view frame)))))
+  ((:rewrite :corollary (equal (recognizer (view struct)) t))
+   (:forward-chaining :trigger-terms ((view struct)))))
 
 (defthm booleanp-of-equiv-rec
-  (booleanp (equiv-rec i rem frame1 frame2))
+  (booleanp (equiv-rec i rem struct1 struct2))
   :rule-classes
-  ((:rewrite :corollary (equal (booleanp (equiv-rec i rem frame1 frame2)) t))
-   (:type-prescription :typed-term (equiv-rec i rem frame1 frame2)))
+  ((:rewrite :corollary (equal (booleanp (equiv-rec i rem struct1 struct2)) t))
+   (:type-prescription :typed-term (equiv-rec i rem struct1 struct2)))
   :hints
   (("Goal"
     :in-theory (disable accessor))))
 
 (defthm booleanp-of-equiv
-  (booleanp (equiv frame1 frame2))
+  (booleanp (equiv struct1 struct2))
   :rule-classes
-  ((:rewrite :corollary (equal (booleanp (equiv frame1 frame2)) t))
-   (:type-prescription :typed-term (equiv frame1 frame2))))
+  ((:rewrite :corollary (equal (booleanp (equiv struct1 struct2)) t))
+   (:type-prescription :typed-term (equiv struct1 struct2))))
 
 
 ;;;; Bad Arguments
 (local
   (defthm fixer-bad-arg-1
-    (implies (not (recognizer frame))
-             (equal (fixer frame)
+    (implies (not (recognizer struct))
+             (equal (fixer struct)
                     (creator)))))
 
 (local
   (defthm accessor-bad-arg-1
     (implies (not (natp i))
-             (equal (accessor i frame)
-                    (accessor 0 frame)))))
+             (equal (accessor i struct)
+                    (accessor 0 struct)))))
 
 ;; TODO: delete
 ;; (local
@@ -810,27 +810,27 @@
   (defthm accessor-bad-arg-2
     (implies (and (natp i)
                   (< i (n))
-                  (not (recognizer frame)))
-             (equal (accessor i frame)
+                  (not (recognizer struct)))
+             (equal (accessor i struct)
                     (initial-value i)))))
 
 (local
   (defthm updater-bad-arg-1
     (implies (not (natp i))
-             (equal (updater i field frame)
-                    (updater 0 field frame)))))
+             (equal (updater i field struct)
+                    (updater 0 field struct)))))
 
 (local
   (defthm updater-bad-arg-2
     (implies (not (field-recognizer i field))
-             (equal (updater i (field-fixer i field) frame)
-                    (updater i field frame)))))
+             (equal (updater i (field-fixer i field) struct)
+                    (updater i field struct)))))
 
 (local
   (defthm updater-bad-arg-3
     (implies (and (natp i)
-                  (not (recognizer frame)))
-             (equal (updater i field frame)
+                  (not (recognizer struct)))
+             (equal (updater i field struct)
                     (updater i field (creator))))))
 
 (local
@@ -843,27 +843,27 @@
 
 (local
   (defthm view-bad-arg-1
-    (implies (not (recognizer frame))
-             (equal (view frame)
+    (implies (not (recognizer struct))
+             (equal (view struct)
                     (creator)))))
 
 (local
   (defthm equiv-rec-bad-arg-1
     (implies (not (natp i))
-             (equal (equiv-rec i rem frame1 frame2)
-                    (equiv-rec 0 rem frame1 frame2)))))
+             (equal (equiv-rec i rem struct1 struct2)
+                    (equiv-rec 0 rem struct1 struct2)))))
 
 (local
   (defthm equiv-rec-bad-arg-2
     (implies (not (natp rem))
-             (equal (equiv-rec i rem frame1 frame2)
+             (equal (equiv-rec i rem struct1 struct2)
                     t))))
 
 (local
   (defthm equiv-rec-bad-arg-3
-    (implies (not (recognizer frame1))
-             (equal (equiv-rec i rem frame1 frame2)
-                    (equiv-rec i rem (creator) frame2)))
+    (implies (not (recognizer struct1))
+             (equal (equiv-rec i rem struct1 struct2)
+                    (equiv-rec i rem (creator) struct2)))
     :hints
     (("Goal"
       :in-theory (disable creator
@@ -871,9 +871,9 @@
 
 (local
   (defthm equiv-rec-bad-arg-4
-    (implies (not (recognizer frame2))
-             (equal (equiv-rec i rem frame1 frame2)
-                    (equiv-rec i rem frame1 (creator))))
+    (implies (not (recognizer struct2))
+             (equal (equiv-rec i rem struct1 struct2)
+                    (equiv-rec i rem struct1 (creator))))
     :hints
     (("Goal"
       :in-theory (disable creator
@@ -881,22 +881,22 @@
 
 (local
   (defthm equiv-bad-arg-1
-    (implies (not (recognizer frame1))
-             (equal (equiv frame1 frame2)
-                    (equiv (creator) frame2)))))
+    (implies (not (recognizer struct1))
+             (equal (equiv struct1 struct2)
+                    (equiv (creator) struct2)))))
 
 (local
   (defthm equiv-bad-arg-2
-    (implies (not (recognizer frame2))
-             (equal (equiv frame1 frame2)
-                    (equiv frame1 (creator))))))
+    (implies (not (recognizer struct2))
+             (equal (equiv struct1 struct2)
+                    (equiv struct1 (creator))))))
 
 
 ;;;; FIELD-EQUIV Congruences
 (defthm field-equiv-implies-equal-updater-2
   (implies (field-equiv i field field-equiv)
-           (equal (updater i field frame)
-                  (updater i field-equiv frame)))
+           (equal (updater i field struct)
+                  (updater i field-equiv struct)))
   :rule-classes ()
   :hints
   (("Goal"
@@ -905,12 +905,12 @@
 
 ;;;; FIXER
 (defthm fixer-when-recognizer
-  (implies (recognizer frame)
-           (equal (fixer frame) frame)))
+  (implies (recognizer struct)
+           (equal (fixer struct) struct)))
 
 (defthm fixer-when-not-recognizer
-  (implies (not (recognizer frame))
-           (equal (fixer frame) (creator))))
+  (implies (not (recognizer struct))
+           (equal (fixer struct) (creator))))
 
 
 ;;;; Accesses
@@ -923,10 +923,10 @@
 ;; TODO: delete
 ;; (local
 ;;   (defthm car-of-updater-rec
-;;     (equal (car (updater-rec i field frame))
+;;     (equal (car (updater-rec i field struct))
 ;;            (if (zp i)
 ;;                field
-;;                (car frame)))))
+;;                (car struct)))))
 
 ;; (local
 ;;   (defthm accessor-rec-of-updater-rec
@@ -935,11 +935,11 @@
 ;;                   (natp j)
 ;;                   (< j (n))
 ;;                   (field-recognizer j field)
-;;                   (recognizer frame))
-;;              (equal (accessor-rec i (updater-rec j field frame))
+;;                   (recognizer struct))
+;;              (equal (accessor-rec i (updater-rec j field struct))
 ;;                     (if (equal i j)
 ;;                         field
-;;                         (accessor-rec i frame))))
+;;                         (accessor-rec i struct))))
 ;;     :hints
 ;;     (("Goal"
 ;;       :in-theory (enable accessor-rec-downward)))))
@@ -949,28 +949,28 @@
                 (< i (n))
                 (natp j)
                 (< j (n)))
-           (equal (accessor i (updater j field frame))
+           (equal (accessor i (updater j field struct))
                   (if (equal i j)
                       (field-fixer i field)
-                      (accessor i frame)))))
+                      (accessor i struct)))))
 
 ;; TODO: delete
 ;; (local
 ;;   (defthm accessor-rec-of-view-rec
 ;;     (implies (and (natp i)
 ;;                   (natp j)
-;;                   (recognizer-rec j frame))
-;;              (equal (accessor-rec i (view-rec j frame))
-;;                     (accessor-rec i frame)))
+;;                   (recognizer-rec j struct))
+;;              (equal (accessor-rec i (view-rec j struct))
+;;                     (accessor-rec i struct)))
 ;;     :hints
 ;;     (("Goal"
-;;       :induct (dec-inc-cdr-ind i j frame)))))
+;;       :induct (dec-inc-cdr-ind i j struct)))))
 
 (defthm accessor-of-view
   (implies (and (natp i)
                 (< i (n)))
-           (equal (accessor i (view frame))
-                  (accessor i frame)))
+           (equal (accessor i (view struct))
+                  (accessor i struct)))
   :hints
   (("Goal"
     :do-not-induct t)))
@@ -979,13 +979,13 @@
 ;;;; EQUIV-REC
 (local
   (defthm equiv-rec-of-fixer-3
-    (equal (equiv-rec i rem (fixer frame1) frame2)
-           (equiv-rec i rem frame1 frame2))))
+    (equal (equiv-rec i rem (fixer struct1) struct2)
+           (equiv-rec i rem struct1 struct2))))
 
 (local
   (defthm equiv-rec-of-fixer-4
-    (equal (equiv-rec i rem frame1 (fixer frame2))
-           (equiv-rec i rem frame1 frame2))))
+    (equal (equiv-rec i rem struct1 (fixer struct2))
+           (equiv-rec i rem struct1 struct2))))
 
 (defthm equiv-rec-reflexive
   (equiv-rec i rem x x))
@@ -1011,7 +1011,7 @@
 (local
   (encapsulate ()
     (local
-      (defun equiv-rec/shim (i rem frame1 frame2)
+      (defun equiv-rec/shim (i rem struct1 struct2)
         (declare (xargs :guard t
                         :verify-guards nil
                         :measure (acl2-count rem)
@@ -1019,9 +1019,9 @@
         (if (zp rem)
             t
             (let ((i (nfix i)))
-              (and (equal (nth-without-guard i frame1)
-                          (nth-without-guard i frame2))
-                   (equiv-rec/shim (1+ i) (1- rem) frame1 frame2))))))
+              (and (equal (nth-without-guard i struct1)
+                          (nth-without-guard i struct2))
+                   (equiv-rec/shim (1+ i) (1- rem) struct1 struct2))))))
 
     (local
       (defthm len-of-true-list-fix
@@ -1038,11 +1038,11 @@
         ((:forward-chaining :trigger-terms ((nthcdr n x))))))
 
     (local
-      (defthm frame-when-atom
-        (implies (and (equal (nthcdr n frame1) (name))
+      (defthm struct-when-atom
+        (implies (and (equal (nthcdr n struct1) (name))
                       (natp n)
-                      (atom frame1))
-                 (and (equal frame1 (name))
+                      (atom struct1))
+                 (and (equal struct1 (name))
                       (equal n 0)))
         :rule-classes :forward-chaining))
 
@@ -1059,18 +1059,18 @@
 
     (local
       (defthm equiv-rec/shim-of-true-list-fix-3
-        (equal (equiv-rec/shim i rem (true-list-fix frame1) frame2)
-               (equiv-rec/shim i rem frame1 frame2))))
+        (equal (equiv-rec/shim i rem (true-list-fix struct1) struct2)
+               (equiv-rec/shim i rem struct1 struct2))))
 
     (local
       (defthm equiv-rec/shim-of-true-list-fix-4
-        (equal (equiv-rec/shim i rem frame1 (true-list-fix frame2))
-               (equiv-rec/shim i rem frame1 frame2))))
+        (equal (equiv-rec/shim i rem struct1 (true-list-fix struct2))
+               (equiv-rec/shim i rem struct1 struct2))))
 
     (local
       (defthm recognizer-rec-of-true-list-fix
-        (equal (recognizer-rec i rem (true-list-fix frame))
-               (recognizer-rec i rem frame))))
+        (equal (recognizer-rec i rem (true-list-fix struct))
+               (recognizer-rec i rem struct))))
 
     (local
       (defthm nth-equal-when-equiv-rec/shim
@@ -1079,9 +1079,9 @@
                       (natp n)
                       (<= i n)
                       (< n (+ i rem))
-                      (equiv-rec/shim i rem frame1 frame2))
-                 (equal (nth n frame1)
-                        (nth n frame2)))
+                      (equiv-rec/shim i rem struct1 struct2))
+                 (equal (nth n struct1)
+                        (nth n struct2)))
         :rule-classes ()))
 
     (local
@@ -1095,31 +1095,31 @@
 
     (local
       (defthm subgoal-8-lemma-3
-        (implies (and (consp frame1)
-                      (consp frame2)
-                      (equal (true-list-fix frame1)
-                             (true-list-fix frame2)))
-                 (equal (equal frame1 frame2)
-                        (equal (cdr (last frame1))
-                               (cdr (last frame2)))))
+        (implies (and (consp struct1)
+                      (consp struct2)
+                      (equal (true-list-fix struct1)
+                             (true-list-fix struct2)))
+                 (equal (equal struct1 struct2)
+                        (equal (cdr (last struct1))
+                               (cdr (last struct2)))))
         :rule-classes ()
         :hints
         (("Goal"
-          :induct (cdr-cdr-ind frame1 frame2)))))
+          :induct (cdr-cdr-ind struct1 struct2)))))
 
     (local
       (include-book "std/lists/nth" :dir :system))
 
     (local
       (defthm subgoal-8-lemma-2
-        (implies (and (equal (len frame1) (n))
-                      (true-listp frame1)
-                      (recognizer-rec 0 (n) frame1)
-                      (equal (len frame2) (n))
-                      (true-listp frame2)
-                      (recognizer-rec 0 (n) frame2)
-                      (equiv-rec/shim 0 (n) frame1 frame2))
-                 (equal frame1 frame2))
+        (implies (and (equal (len struct1) (n))
+                      (true-listp struct1)
+                      (recognizer-rec 0 (n) struct1)
+                      (equal (len struct2) (n))
+                      (true-listp struct2)
+                      (recognizer-rec 0 (n) struct2)
+                      (equiv-rec/shim 0 (n) struct1 struct2))
+                 (equal struct1 struct2))
         :rule-classes ()
         :hints
         ((acl2::equal-by-nths-hint)
@@ -1132,17 +1132,17 @@
 
     (local
       (defthm subgoal-8-lemma-1
-        (implies (and (equal (nthcdr (n) frame1) (name))
-                      (recognizer-rec 0 (n) frame1)
-                      (not (equal frame1 frame2))
-                      (equal (nthcdr (n) frame2) (name))
-                      (recognizer-rec 0 (n) frame2))
-                 (not (equiv-rec/shim 0 (n) frame1 frame2)))
+        (implies (and (equal (nthcdr (n) struct1) (name))
+                      (recognizer-rec 0 (n) struct1)
+                      (not (equal struct1 struct2))
+                      (equal (nthcdr (n) struct2) (name))
+                      (recognizer-rec 0 (n) struct2))
+                 (not (equiv-rec/shim 0 (n) struct1 struct2)))
         :hints
         (("Goal"
           :use ((:instance subgoal-8-lemma-2
-                           (frame1 (true-list-fix frame1))
-                           (frame2 (true-list-fix frame2)))
+                           (struct1 (true-list-fix struct1))
+                           (struct2 (true-list-fix struct2)))
                 subgoal-8-lemma-3)))))
 
     (local
@@ -1150,31 +1150,31 @@
         (implies (and (natp i)
                       (natp rem)
                       (<= (+ i rem) (n))
-                      (recognizer frame1)
-                      (recognizer frame2))
-                 (equal (equiv-rec i rem frame1 frame2)
-                        (equiv-rec/shim i rem frame1 frame2)))))
+                      (recognizer struct1)
+                      (recognizer struct2))
+                 (equal (equiv-rec i rem struct1 struct2)
+                        (equiv-rec/shim i rem struct1 struct2)))))
 
     (local
       (defthm subgoal-8
-        (implies (and (equal (nthcdr (n) frame1) (name))
-                      (recognizer-rec 0 (n) frame1)
-                      (not (equal frame1 frame2))
-                      (equal (nthcdr (n) frame2) (name))
-                      (recognizer-rec 0 (n) frame2))
-                 (not (equiv-rec 0 (n) frame1 frame2)))))
+        (implies (and (equal (nthcdr (n) struct1) (name))
+                      (recognizer-rec 0 (n) struct1)
+                      (not (equal struct1 struct2))
+                      (equal (nthcdr (n) struct2) (name))
+                      (recognizer-rec 0 (n) struct2))
+                 (not (equiv-rec 0 (n) struct1 struct2)))))
 
     (local
       (in-theory
         (disable equiv-rec/shim-rw)))
 
-    (defthmd frame-equality
-      (implies (or (recognizer frame1)
-                   (recognizer frame2))
-               (equal (equal frame1 frame2)
-                      (and (recognizer frame1)
-                           (recognizer frame2)
-                           (equiv-rec 0 (n) frame1 frame2))))
+    (defthmd struct-equality
+      (implies (or (recognizer struct1)
+                   (recognizer struct2))
+               (equal (equal struct1 struct2)
+                      (and (recognizer struct1)
+                           (recognizer struct2)
+                           (equiv-rec 0 (n) struct1 struct2))))
       :hints
       (("Goal"
         :do-not-induct t)))))
@@ -1199,26 +1199,26 @@
                      (rem (n)))))))
 
 (defthm equiv-def
-  (equal (equiv frame1 frame2)
-         (equal (fixer frame1) (fixer frame2)))
+  (equal (equiv struct1 struct2)
+         (equal (fixer struct1) (fixer struct2)))
   :rule-classes :definition
   :hints
   (("Goal"
-    :in-theory (enable frame-equality))))
+    :in-theory (enable struct-equality))))
 
 (local
   (in-theory
     (disable equiv)))
 
 (defthm equiv-when-equal-fixer
-  (implies (equal (fixer frame1) (fixer frame2))
-           (equiv frame1 frame2)))
+  (implies (equal (fixer struct1) (fixer struct2))
+           (equiv struct1 struct2)))
 
 (defthm equiv-when-recognizer
-  (implies (and (recognizer frame1)
-                (recognizer frame2))
-           (equal (equiv frame1 frame2)
-                  (equal frame1 frame2))))
+  (implies (and (recognizer struct1)
+                (recognizer struct2))
+           (equal (equiv struct1 struct2)
+                  (equal struct1 struct2))))
 
 (local
   (in-theory
@@ -1226,32 +1226,32 @@
 
 
 ;;;; EQUIV Congruences
-(defcong equiv equal (fixer frame) 1
+(defcong equiv equal (fixer struct) 1
   :hints
   (("Goal"
     :in-theory (enable equiv-def))))
 
 (defthm fixer-mod-equiv
-  (equiv (fixer frame) frame))
+  (equiv (fixer struct) struct))
 
-(defcong equiv equal (accessor i frame) 2
+(defcong equiv equal (accessor i struct) 2
   :hints
   (("Goal"
     :in-theory (enable accessor))))
 
-(defcong equiv equal (updater i field frame) 3
+(defcong equiv equal (updater i field struct) 3
   :hints
   (("Goal"
     :in-theory (enable updater))))
 
-(defcong equiv equal (view frame) 1
+(defcong equiv equal (view struct) 1
   :hints
   (("Goal"
     :in-theory (enable view))))
 
-(defcong equiv equal (equiv-rec i rem frame1 frame2) 3)
+(defcong equiv equal (equiv-rec i rem struct1 struct2) 3)
 
-(defcong equiv equal (equiv-rec i rem frame1 frame2) 4)
+(defcong equiv equal (equiv-rec i rem struct1 struct2) 4)
 
 
 ;;;; View Rewrite Theorems
@@ -1260,174 +1260,174 @@
     (implies (and (natp i)
                   (natp rem)
                   (<= (+ i rem) (n))
-                  (recognizer frame))
-             (equiv-rec i rem (view frame) frame))))
+                  (recognizer struct))
+             (equiv-rec i rem (view struct) struct))))
 
 (defthm view-elim
-  (implies (recognizer frame)
-           (equal (view frame)
-                  frame))
+  (implies (recognizer struct)
+           (equal (view struct)
+                  struct))
   :hints
   (("Goal"
-    :in-theory (enable frame-equality))))
+    :in-theory (enable struct-equality))))
 
 (defthm updater-of-view
-  (equal (updater i field frame)
-         (view (updater i field frame))))
+  (equal (updater i field struct)
+         (view (updater i field struct))))
 
 (i-am-here)
 
 
 ;;;; Extensionality
-(defthmd frame-extensionality
-  (implies (and (recognizer frame1)
-                (recognizer frame2))
-           (equal (equal frame1 frame2)
-                  (equiv-rec 0 (n) frame1 frame2)))
+(defthmd struct-extensionality
+  (implies (and (recognizer struct1)
+                (recognizer struct2))
+           (equal (equal struct1 struct2)
+                  (equiv-rec 0 (n) struct1 struct2)))
   :rule-classes
-  ((:rewrite :corollary (implies (or (recognizer frame1)
-                                     (recognizer frame2))
-                                 (equal (equal frame1 frame2)
-                                        (and (recognizer frame1)
-                                             (recognizer frame2)
+  ((:rewrite :corollary (implies (or (recognizer struct1)
+                                     (recognizer struct2))
+                                 (equal (equal struct1 struct2)
+                                        (and (recognizer struct1)
+                                             (recognizer struct2)
                                              (equiv-rec 0 (n)
-                                                        (double-rewrite frame1)
-                                                        (double-rewrite frame2)))))))
+                                                        (double-rewrite struct1)
+                                                        (double-rewrite struct2)))))))
   :hints
   (("Goal"
-    :in-theory (enable frame-equality))))
+    :in-theory (enable struct-equality))))
 
-(defun-sk frame-same-fields (frame1 frame2)
-  (declare (xargs :guard (and (recognizer frame1)
-                              (recognizer frame2))
+(defun-sk struct-same-fields (struct1 struct2)
+  (declare (xargs :guard (and (recognizer struct1)
+                              (recognizer struct2))
                   :type-prescription :none))
   (forall index
     (non-exec
-      (equal (accessor i frame1)
-             (accessor i frame2))))
+      (equal (accessor i struct1)
+             (accessor i struct2))))
   :rewrite :direct
-  :skolem-name frame-index)
+  :skolem-name struct-index)
 
-(defthm booleanp-of-frame-same-fields
-  (booleanp (frame-same-fields frame1 frame2))
+(defthm booleanp-of-struct-same-fields
+  (booleanp (struct-same-fields struct1 struct2))
   :rule-classes :type-prescription)
 
 (local
   (in-theory
-    (disable frame-same-fields
-             frame-same-fields-necc)))
+    (disable struct-same-fields
+             struct-same-fields-necc)))
 
 (encapsulate ()
   (local
-    (defthm frame-same-fields-reflexive
-      (frame-same-fields x x)
+    (defthm struct-same-fields-reflexive
+      (struct-same-fields x x)
       :hints
       (("Goal"
-        :expand ((frame-same-fields x x))))))
+        :expand ((struct-same-fields x x))))))
 
   (local
-    (defthm frame-same-fields-symmetric
-      (implies (frame-same-fields x y)
-               (frame-same-fields y x))
+    (defthm struct-same-fields-symmetric
+      (implies (struct-same-fields x y)
+               (struct-same-fields y x))
       :hints
       (("Goal"
-        :in-theory (enable frame-same-fields-necc)
-        :expand ((frame-same-fields y x))))))
+        :in-theory (enable struct-same-fields-necc)
+        :expand ((struct-same-fields y x))))))
 
   (local
-    (defthm frame-same-fields-transitive
-      (implies (and (frame-same-fields x y)
-                    (frame-same-fields y z))
-               (frame-same-fields x z))
+    (defthm struct-same-fields-transitive
+      (implies (and (struct-same-fields x y)
+                    (struct-same-fields y z))
+               (struct-same-fields x z))
       :rule-classes ()
       :hints
       (("Goal"
-        :in-theory (enable frame-same-fields-necc)
-        :expand ((frame-same-fields x z))))))
+        :in-theory (enable struct-same-fields-necc)
+        :expand ((struct-same-fields x z))))))
 
-  (defequiv frame-same-fields
+  (defequiv struct-same-fields
     :hints
     (("Goal"
-      :use frame-same-fields-transitive))))
+      :use struct-same-fields-transitive))))
 
-(defrefinement equiv frame-same-fields
+(defrefinement equiv struct-same-fields
   :hints
   (("Goal"
-    :expand ((frame-same-fields x y)))))
+    :expand ((struct-same-fields x y)))))
 
 (encapsulate ()
   (local
-    (defthm %frame-extensionality-lemma-2
-      (implies (and (recognizer frame1)
-                    (recognizer frame2)
-                    (equal (length frame1)
-                           (length frame2))
-                    (frame-same-fields frame1 frame2))
-               (equiv-rec i rem frame1 frame2))
+    (defthm %struct-extensionality-lemma-2
+      (implies (and (recognizer struct1)
+                    (recognizer struct2)
+                    (equal (length struct1)
+                           (length struct2))
+                    (struct-same-fields struct1 struct2))
+               (equiv-rec i rem struct1 struct2))
       :rule-classes ()
       :hints
       (("Subgoal *1/2"
-        :use ((:instance frame-same-fields-necc
+        :use ((:instance struct-same-fields-necc
                          (index (+ -1 bound))))))))
 
   (local
-    (defthm %frame-extensionality-lemma-1
-      (implies (and (recognizer frame1)
-                    (recognizer frame2)
-                    (equal (length frame1)
-                           (length frame2))
-                    (equiv-rec (length frame1)
-                               frame1 frame2))
-               (frame-same-fields frame1 frame2))
+    (defthm %struct-extensionality-lemma-1
+      (implies (and (recognizer struct1)
+                    (recognizer struct2)
+                    (equal (length struct1)
+                           (length struct2))
+                    (equiv-rec (length struct1)
+                               struct1 struct2))
+               (struct-same-fields struct1 struct2))
       :rule-classes ()
       :hints
       (("Goal"
         :in-theory (disable equiv-def)
         :use equiv
-        :expand ((frame-same-fields frame1 frame2))))))
+        :expand ((struct-same-fields struct1 struct2))))))
 
   (local
-    (defthm %frame-extensionality-lemma-0
-      (implies (and (recognizer frame1)
-                    (recognizer frame2)
-                    (equal (length frame1)
-                           (length frame2)))
-               (iff (equiv-rec (length frame1) frame1 frame2)
-                    (frame-same-fields frame1 frame2)))
+    (defthm %struct-extensionality-lemma-0
+      (implies (and (recognizer struct1)
+                    (recognizer struct2)
+                    (equal (length struct1)
+                           (length struct2)))
+               (iff (equiv-rec (length struct1) struct1 struct2)
+                    (struct-same-fields struct1 struct2)))
       :rule-classes ()
       :hints
       (("Subgoal 2"
-        :use ((:instance %frame-extensionality-lemma-2
-                         (bound (length frame1)))))
+        :use ((:instance %struct-extensionality-lemma-2
+                         (bound (length struct1)))))
        ("Subgoal 1"
-        :use %frame-extensionality-lemma-1))))
+        :use %struct-extensionality-lemma-1))))
 
-  (defthmd frame-extensionality
-    (implies (and (recognizer frame1)
-                  (recognizer frame2))
-             (equal (equal frame1 frame2)
-                    (and (nat-equiv (length frame1) (length frame2))
-                         (let ((index (frame-index frame1 frame2)))
-                           (field-equiv (accessor i frame1)
-                                        (accessor i frame2))))))
+  (defthmd struct-extensionality
+    (implies (and (recognizer struct1)
+                  (recognizer struct2))
+             (equal (equal struct1 struct2)
+                    (and (nat-equiv (length struct1) (length struct2))
+                         (let ((index (struct-index struct1 struct2)))
+                           (field-equiv (accessor i struct1)
+                                        (accessor i struct2))))))
     :rule-classes
     ((:rewrite :corollary
-               (implies (or (recognizer frame1)
-                            (recognizer frame2))
-                        (equal (equal frame1 frame2)
-                               (and (recognizer frame1)
-                                    (recognizer frame2)
-                                    (equal (length (double-rewrite frame1))
-                                           (length (double-rewrite frame2)))
-                                    (let ((index (frame-index frame1 frame2)))
-                                      (equal (accessor i frame1)
-                                             (accessor i frame2))))))))
+               (implies (or (recognizer struct1)
+                            (recognizer struct2))
+                        (equal (equal struct1 struct2)
+                               (and (recognizer struct1)
+                                    (recognizer struct2)
+                                    (equal (length (double-rewrite struct1))
+                                           (length (double-rewrite struct2)))
+                                    (let ((index (struct-index struct1 struct2)))
+                                      (equal (accessor i struct1)
+                                             (accessor i struct2))))))))
     :hints
     (("Goal"
       :do-not-induct t
-      :in-theory (enable frame-same-fields
-                         frame-equality)
-      :use %frame-extensionality-lemma-0))))
+      :in-theory (enable struct-same-fields
+                         struct-equality)
+      :use %struct-extensionality-lemma-0))))
 
 
 ;;;; FIELD-COPY
@@ -1459,50 +1459,50 @@
 
 
 ;;;; `COPY-REC'
-(defun copy-rec (bound frame1 frame2)
+(defun copy-rec (bound struct1 struct2)
   (declare (xargs :guard (and (natp bound)
-                              (recognizer frame1)
-                              (<= bound (length frame1))
-                              (recognizer frame2)
-                              (<= bound (length frame2)))
+                              (recognizer struct1)
+                              (<= bound (length struct1))
+                              (recognizer struct2)
+                              (<= bound (length struct2)))
                   :type-prescription :none))
   (if (zp bound)
-      (fixer frame1)
+      (fixer struct1)
       (let* ((index (1- bound))
-             (field1 (accessor i frame1))
-             (field2 (accessor i frame2))
+             (field1 (accessor i struct1))
+             (field2 (accessor i struct2))
              (field1 (field-copy field1 field2))
-             (frame1 (updater index field1 frame1))
-             (frame2 (updater index field2 frame2)))
-        (copy-rec index frame1 frame2))))
+             (struct1 (updater index field1 struct1))
+             (struct2 (updater index field2 struct2)))
+        (copy-rec index struct1 struct2))))
 
 (local
   (defthm recognizer-of-copy-rec
-    (recognizer (copy-rec bound frame1 frame2))
+    (recognizer (copy-rec bound struct1 struct2))
     :rule-classes
-    ((:forward-chaining :trigger-terms ((copy-rec bound frame1 frame2))))))
+    ((:forward-chaining :trigger-terms ((copy-rec bound struct1 struct2))))))
 
 (local
   (encapsulate ()
     (local
       (defthm length-of-copy-rec-lemma
-        (equal (length (copy-rec bound frame1 frame2))
-               (length (double-rewrite frame1)))))
+        (equal (length (copy-rec bound struct1 struct2))
+               (length (double-rewrite struct1)))))
 
     (local
       (defthm accessor-of-copy-rec-lemma
-        (equal (accessor i (copy-rec bound frame1 frame2))
+        (equal (accessor i (copy-rec bound struct1 struct2))
                (cond
-                 ((<= (length (double-rewrite frame1)) (nfix index))
+                 ((<= (length (double-rewrite struct1)) (nfix index))
                   (initial-value))
                  ((< (nfix index) (nfix (double-rewrite bound)))
-                  (accessor i (double-rewrite frame2)))
+                  (accessor i (double-rewrite struct2)))
                  (t
-                  (accessor i (double-rewrite frame1)))))))
+                  (accessor i (double-rewrite struct1)))))))
 
     (local
       (in-theory
-        (e/d (frame-extensionality)
+        (e/d (struct-extensionality)
              ((:i copy-rec)))))
 
     (local
@@ -1510,44 +1510,44 @@
         (implies (nat-equiv (double-rewrite bound)
                             (double-rewrite bound-equiv))
                  (equiv-rec b
-                            (copy-rec bound frame1 frame2)
-                            (copy-rec bound-equiv frame1 frame2)))))
+                            (copy-rec bound struct1 struct2)
+                            (copy-rec bound-equiv struct1 struct2)))))
 
-    (defcong nat-equiv equal (copy-rec bound frame1 frame2) 1)
+    (defcong nat-equiv equal (copy-rec bound struct1 struct2) 1)
 
     (local
       (defthm equiv-implies-equal-copy-rec-2-lemma
-        (implies (equiv (double-rewrite frame1)
-                        (double-rewrite frame1-equiv))
+        (implies (equiv (double-rewrite struct1)
+                        (double-rewrite struct1-equiv))
                  (equiv-rec b
-                            (copy-rec bound frame1 frame2)
-                            (copy-rec bound frame1-equiv frame2)))))
+                            (copy-rec bound struct1 struct2)
+                            (copy-rec bound struct1-equiv struct2)))))
 
-    (defcong equiv equal (copy-rec bound frame1 frame2) 2)
+    (defcong equiv equal (copy-rec bound struct1 struct2) 2)
 
     (local
       (defthm equiv-implies-equal-copy-rec-3-lemma
-        (implies (equiv (double-rewrite frame2)
-                        (double-rewrite frame2-equiv))
+        (implies (equiv (double-rewrite struct2)
+                        (double-rewrite struct2-equiv))
                  (equiv-rec b
-                            (copy-rec bound frame1 frame2)
-                            (copy-rec bound frame1 frame2-equiv)))))
+                            (copy-rec bound struct1 struct2)
+                            (copy-rec bound struct1 struct2-equiv)))))
 
-    (defcong equiv equal (copy-rec bound frame1 frame2) 3)
+    (defcong equiv equal (copy-rec bound struct1 struct2) 3)
 
     (defthm length-of-copy-rec
-      (equal (length (copy-rec bound frame1 frame2))
-             (length frame1)))
+      (equal (length (copy-rec bound struct1 struct2))
+             (length struct1)))
 
     (defthm accessor-of-copy-rec
-      (equal (accessor i (copy-rec bound frame1 frame2))
+      (equal (accessor i (copy-rec bound struct1 struct2))
              (cond
-               ((<= (length frame1) (nfix index))
+               ((<= (length struct1) (nfix index))
                 (initial-value))
                ((< (nfix index) (nfix bound))
-                (accessor i frame2))
+                (accessor i struct2))
                (t
-                (accessor i frame1)))))))
+                (accessor i struct1)))))))
 
 (local
   (in-theory
@@ -1555,40 +1555,40 @@
 
 
 ;;;; `COPY'
-(defun copy (frame1 frame2)
-  (declare (xargs :guard (and (recognizer frame1)
-                              (recognizer frame2))
+(defun copy (struct1 struct2)
+  (declare (xargs :guard (and (recognizer struct1)
+                              (recognizer struct2))
                   :type-prescription :none))
-  (let* ((length2 (length frame2))
-         (frame1 (resizer length2 frame1)))
-    (copy-rec length2 frame1 frame2)))
+  (let* ((length2 (length struct2))
+         (struct1 (resizer length2 struct1)))
+    (copy-rec length2 struct1 struct2)))
 
 (defthm recognizer-of-copy
-  (recognizer (copy frame1 frame2))
+  (recognizer (copy struct1 struct2))
   :rule-classes
-  ((:rewrite :corollary (equal (recognizer (copy frame1 frame2)) t))
-   (:forward-chaining :trigger-terms ((copy frame1 frame2)))))
+  ((:rewrite :corollary (equal (recognizer (copy struct1 struct2)) t))
+   (:forward-chaining :trigger-terms ((copy struct1 struct2)))))
 
-(defcong equiv equal (copy frame1 frame2) 1)
+(defcong equiv equal (copy struct1 struct2) 1)
 
-(defcong equiv equal (copy frame1 frame2) 2)
+(defcong equiv equal (copy struct1 struct2) 2)
 
 (encapsulate ()
   (local
     (defthm %copy-rw-lemma
       (equiv-rec b
-                 (copy-rec (length frame2)
-                           (resizer (length frame2) frame1)
-                           frame2)
-                 frame2)))
+                 (copy-rec (length struct2)
+                           (resizer (length struct2) struct1)
+                           struct2)
+                 struct2)))
 
   (local
     (in-theory
-      (enable frame-extensionality)))
+      (enable struct-extensionality)))
 
   (defthm copy-rw
-    (equal (copy frame1 frame2)
-           (fixer frame2))))
+    (equal (copy struct1 struct2)
+           (fixer struct2))))
 
 (local
   (in-theory
@@ -1711,47 +1711,47 @@
 
 
 ;;;; `EXPORT-ACC'
-(defun export-acc (bound acc frame)
+(defun export-acc (bound acc struct)
   (declare (xargs :guard (and (natp bound)
                               (true-listp acc)
                               (exportp-rec acc)
-                              (recognizer frame)
-                              (<= bound (length frame)))
+                              (recognizer struct)
+                              (<= bound (length struct)))
                   :type-prescription :none))
   (if (zp bound)
       (true-list-fix acc)
       (let* ((index (1- bound))
-             (field (accessor i frame))
+             (field (accessor i struct))
              (field-export (field-export field)))
         (export-acc index
                     (cons field-export acc)
-                    frame))))
+                    struct))))
 
 (defthm export-acc-tp
-  (true-listp (export-acc bound acc frame))
+  (true-listp (export-acc bound acc struct))
   :rule-classes
-  ((:rewrite :corollary (equal (true-listp (export-acc bound acc frame)) t))
-   (:type-prescription :typed-term (export-acc bound acc frame)
+  ((:rewrite :corollary (equal (true-listp (export-acc bound acc struct)) t))
+   (:type-prescription :typed-term (export-acc bound acc struct)
                        :corollary (implies (true-listp acc)
-                                           (true-listp (export-acc bound acc frame))))))
+                                           (true-listp (export-acc bound acc struct))))))
 
 (defthm exportp-rec-of-export-acc
   (implies (true-listp acc)
-           (equal (exportp-rec (export-acc bound acc frame))
+           (equal (exportp-rec (export-acc bound acc struct))
                   (exportp-rec acc))))
 
-(defcong nat-equiv equal (export-acc bound acc frame) 1
+(defcong nat-equiv equal (export-acc bound acc struct) 1
   :hints
   (("Goal"
     :induct (double-dec-ind bound bound-equiv)
     :in-theory (disable acl2::nat-equiv-implies-equal-zp-1))))
 
-(defcong list-equiv equal (export-acc bound acc frame) 2)
+(defcong list-equiv equal (export-acc bound acc struct) 2)
 
-(defcong equiv equal (export-acc bound acc frame) 3)
+(defcong equiv equal (export-acc bound acc struct) 3)
 
 (defthm len-of-export-acc
-  (equal (len (export-acc bound acc frame))
+  (equal (len (export-acc bound acc struct))
          (+ (nfix bound) (len acc))))
 
 (encapsulate ()
@@ -1764,22 +1764,22 @@
     (defthm nth-of-export-acc-lemma
       (implies (and (natp n)
                     (natp bound))
-               (equal (nth n (export-acc bound acc frame))
+               (equal (nth n (export-acc bound acc struct))
                       (cond
                         ((< n bound)
-                         (field-export (accessor (double-rewrite n) frame)))
+                         (field-export (accessor (double-rewrite n) struct)))
                         ((< n (+ bound (len acc)))
                          (nth (- n bound) acc))
                         (t
                          nil))))))
 
   (defthm nth-of-export-acc
-    (equal (nth n (export-acc bound acc frame))
+    (equal (nth n (export-acc bound acc struct))
            (let ((n (nfix n))
                  (bound (nfix bound)))
              (cond
                ((< n bound)
-                (field-export (accessor n frame)))
+                (field-export (accessor n struct)))
                ((< n (+ bound (len acc)))
                 (nth (- n bound) acc))
                (t
@@ -1792,95 +1792,95 @@
 
 
 ;;;; `EXPORT'
-(defun export (frame)
-  (declare (xargs :guard (recognizer frame)
+(defun export (struct)
+  (declare (xargs :guard (recognizer struct)
                   :type-prescription :none))
   (cons (name)
-        (export-acc (length frame) () frame)))
+        (export-acc (length struct) () struct)))
 
 (defthm export-tp
-  (and (consp (export frame))
-       (true-listp (export frame)))
+  (and (consp (export struct))
+       (true-listp (export struct)))
   :rule-classes :type-prescription)
 
 (defthm exportp-of-export
-  (exportp (export frame))
+  (exportp (export struct))
   :rule-classes
-  ((:rewrite :corollary (equal (exportp (export frame)) t))
-   (:forward-chaining :trigger-terms ((export frame)))))
+  ((:rewrite :corollary (equal (exportp (export struct)) t))
+   (:forward-chaining :trigger-terms ((export struct)))))
 
-(defcong equiv equal (export frame) 1)
+(defcong equiv equal (export struct) 1)
 
 
 ;;;; `IMPORT-REC'
-(defun import-rec (list index frame)
+(defun import-rec (list index struct)
   (declare (xargs :guard (and (exportp-rec list)
                               (natp index)
-                              (recognizer frame)
-                              (<= (+ (len list) index) (length frame)))
+                              (recognizer struct)
+                              (<= (+ (len list) index) (length struct)))
                   :type-prescription :none))
   (if (atom list)
-      (fixer frame)
+      (fixer struct)
       (let* ((index (nfix index))
-             (field (accessor i frame))
+             (field (accessor i struct))
              (field (field-import (car list) field))
-             (frame (updater i field frame)))
-        (import-rec (cdr list) (1+ index) frame))))
+             (struct (updater i field struct)))
+        (import-rec (cdr list) (1+ index) struct))))
 
 (defthm recognizer-of-import-rec
-  (recognizer (import-rec list index frame))
+  (recognizer (import-rec list index struct))
   :rule-classes
-  ((:rewrite :corollary (equal (recognizer (import-rec list index frame)) t))
-   (:forward-chaining :trigger-terms ((import-rec list index frame)))))
+  ((:rewrite :corollary (equal (recognizer (import-rec list index struct)) t))
+   (:forward-chaining :trigger-terms ((import-rec list index struct)))))
 
-(defcong nat-equiv equal (import-rec list index frame) 2)
+(defcong nat-equiv equal (import-rec list index struct) 2)
 
-(defcong equiv equal (import-rec list index frame) 3)
+(defcong equiv equal (import-rec list index struct) 3)
 
 (defthm length-of-import-rec
-  (equal (length (import-rec list index frame))
-         (length frame)))
+  (equal (length (import-rec list index struct))
+         (length struct)))
 
 (encapsulate ()
   (local
     (defthm import-rec-of-updater
       (implies (and (natp index1)
                     (natp index2))
-               (equal (import-rec list index1 (updater index2 field frame))
+               (equal (import-rec list index1 (updater index2 field struct))
                       (if (or (atom list)
                               (< index2 index1)
                               (<= (+ (len (double-rewrite list)) index1) index2))
-                          (updater index2 field (import-rec list index1 frame))
-                          (import-rec list index1 frame))))))
+                          (updater index2 field (import-rec list index1 struct))
+                          (import-rec list index1 struct))))))
 
   (local
     (defthm accessor-of-import-rec-lemma
       (implies (and (natp index1)
                     (natp index2))
-               (equal (accessor i1 (import-rec list index2 frame))
+               (equal (accessor i1 (import-rec list index2 struct))
                       (cond
                         ((or (< index1 index2)
-                             (<= (length frame) index1))
-                         (accessor i1 frame))
+                             (<= (length struct) index1))
+                         (accessor i1 struct))
                         ((< index1 (+ (len (double-rewrite list)) index2))
                          (field-import (nth (- index1 index2) (double-rewrite list))
                                        :ignore))
                         (t
-                         (accessor i1 frame)))))))
+                         (accessor i1 struct)))))))
 
   (defthm accessor-of-import-rec
-    (equal (accessor i1 (import-rec list index2 frame))
+    (equal (accessor i1 (import-rec list index2 struct))
            (let ((index1 (nfix index1))
                  (index2 (nfix index2)))
              (cond
                ((or (< index1 index2)
-                    (<= (length frame) index1))
-                (accessor i1 frame))
+                    (<= (length struct) index1))
+                (accessor i1 struct))
                ((< index1 (+ (len list) index2))
                 (field-import (nth (- index1 index2) list)
                               :ignore))
                (t
-                (accessor i1 frame)))))
+                (accessor i1 struct)))))
     :hints
     (("Goal"
       :use ((:instance accessor-of-import-rec-lemma
@@ -1889,23 +1889,23 @@
 
 
 ;;;; `IMPORT'
-(defun import (export frame)
+(defun import (export struct)
   (declare (xargs :guard (and (exportp export)
-                              (recognizer frame))
+                              (recognizer struct))
                   :type-prescription :none))
   (if (exportp export)
       (let* ((list (cdr export))
-             (frame (resizer (len list) frame)))
-        (import-rec list 0 frame))
+             (struct (resizer (len list) struct)))
+        (import-rec list 0 struct))
       (creator)))
 
 (defthm recognizer-of-import
-  (recognizer (import export frame))
+  (recognizer (import export struct))
   :rule-classes
-  ((:rewrite :corollary (equal (recognizer (import export frame)) t))
-   (:forward-chaining :trigger-terms ((import export frame)))))
+  ((:rewrite :corollary (equal (recognizer (import export struct)) t))
+   (:forward-chaining :trigger-terms ((import export struct)))))
 
-(defcong equiv equal (import export frame) 2)
+(defcong equiv equal (import export struct) 2)
 
 (encapsulate ()
   (local
@@ -1913,24 +1913,24 @@
       (implies (exportp-rec list)
                (equiv-rec b
                           (import-rec list
-                                      0 (resizer (len list) frame))
+                                      0 (resizer (len list) struct))
                           (import-rec list
                                       0
                                       (resizer (len list) :ignore))))
       :hints
       (("Goal"
-        :induct (equiv-rec-induction b frame :ignore)))))
+        :induct (equiv-rec-induction b struct :ignore)))))
 
   (local
     (in-theory
-      (enable frame-extensionality)))
+      (enable struct-extensionality)))
 
   (defthm import-ignores-2
-    (equal (import export frame)
+    (equal (import export struct)
            (import export :ignore))
     :rule-classes
-    ((:rewrite :corollary (implies (syntaxp (not (equal frame '':ignore)))
-                                   (equal (import export frame)
+    ((:rewrite :corollary (implies (syntaxp (not (equal struct '':ignore)))
+                                   (equal (import export struct)
                                           (import export :ignore)))))))
 
 
@@ -1948,7 +1948,7 @@
 
   (defthm export-of-import
     (implies (exportp export)
-             (equal (export (import export frame))
+             (equal (export (import export struct))
                     export))
     :hints
     ((acl2::equal-by-nths-hint))))
@@ -1957,18 +1957,18 @@
   (local
     (defthm import-of-export-lemma
       (equiv-rec b
-                 (import-rec (export-acc (length frame1)
-                                         () frame1)
-                             0 (resizer (length frame1) :ignore))
-                 frame1)))
+                 (import-rec (export-acc (length struct1)
+                                         () struct1)
+                             0 (resizer (length struct1) :ignore))
+                 struct1)))
 
   (local
     (in-theory
-      (enable frame-extensionality)))
+      (enable struct-extensionality)))
 
   (defthm import-of-export
-    (equal (import (export frame1) frame2)
-           (fixer frame1))))
+    (equal (import (export struct1) struct2)
+           (fixer struct1))))
 
 
 ;;;; Constraints
@@ -1997,8 +1997,8 @@
                       equiv-rec
                       equiv
                       ;; equiv-rec-induction
-                      ;; frame-same-fields
-                      ;; frame-index
+                      ;; struct-same-fields
+                      ;; struct-index
                       ;; copy-rec
                       ;; copy
                       ;; exportp-rec
@@ -2048,7 +2048,7 @@
            (equiv)
            equiv-rec-induction
            (equiv-rec-induction)
-           frame-same-fields
+           struct-same-fields
            copy-rec
            (copy-rec)
            copy

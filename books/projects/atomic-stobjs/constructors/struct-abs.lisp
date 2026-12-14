@@ -49,18 +49,18 @@
     :debug))
 
 
-;;;; `DEFINE-FRAME$CORR'
-(defmacro define-frame$corr (frame
-                             &key
-                               (logic 'nil)
-                               (exec 'nil)
+;;;; `DEFSTRUCT$CORR'
+(defmacro defstruct$corr (struct
+                          &key
+                            (logic 'nil)
+                            (exec 'nil)
 
-                               (pkg-witness 'nil pkg-witness-supplied-p)
-                               (pkg-witness$a 'nil pkg-witness$a-supplied-p)
-                               (pkg-witness$c 'nil pkg-witness$c-supplied-p)
-                               (debug 'nil))
+                            (pkg-witness 'nil pkg-witness-supplied-p)
+                            (pkg-witness$a 'nil pkg-witness$a-supplied-p)
+                            (pkg-witness$c 'nil pkg-witness$c-supplied-p)
+                            (debug 'nil))
 
-  (declare (xargs :guard (and (symbolp frame)
+  (declare (xargs :guard (and (symbolp struct)
                               (symbolp logic)
                               (symbolp exec)
                               ;; (pkg-witness-p pkg-witness)
@@ -73,7 +73,7 @@
             *constructor-output*)
 
      (make-event
-       (let* ((frame ',frame)
+       (let* ((struct ',struct)
               (logic ',logic)
               (exec ',exec)
               (pkg-witness (pkg-witness-fix (if ',pkg-witness-supplied-p
@@ -86,42 +86,42 @@
                                                   ',pkg-witness$c
                                                   pkg-witness)))
 
-              (frame$corr (symbolicate$ pkg-witness frame "$CORR"))
+              (struct$corr (symbolicate$ pkg-witness struct "$CORR"))
 
-              (frame$a (or logic
-                           (symbolicate$ pkg-witness$a frame "$A")))
-              (frame$c (or exec
-                           (symbolicate$ pkg-witness$c frame "$C")))
+              (struct$a (or logic
+                           (symbolicate$ pkg-witness$a struct "$A")))
+              (struct$c (or exec
+                           (symbolicate$ pkg-witness$c struct "$C")))
 
-              (stobj$c-property (stobj$c-property frame$c (w state)))
-              (recognizer$c (access frame$c-property
+              (stobj$c-property (stobj$c-property struct$c (w state)))
+              (recognizer$c (access struct$c-property
                                     stobj$c-property
                                     :recognizer))
-              (accessors$c (access frame$c-property
+              (accessors$c (access struct$c-property
                                    stobj$c-property
                                    :accessors))
 
-              (stobj$a-property (stobj$a-property frame$a (w state)))
-              (recognizer$a (access frame$a-property stobj$a-property :recognizer))
-              (accessors$a (access frame$a-property stobj$a-property :accessors)))
+              (stobj$a-property (stobj$a-property struct$a (w state)))
+              (recognizer$a (access struct$a-property stobj$a-property :recognizer))
+              (accessors$a (access struct$a-property stobj$a-property :accessors)))
 
          `(progn
-            (defun-nx ,frame$corr (,frame$c ,frame$a)
-              (declare (xargs :stobjs ,frame$c
-                              :guard (,recognizer$a ,frame$a)
+            (defun-nx ,struct$corr (,struct$c ,struct$a)
+              (declare (xargs :stobjs ,struct$c
+                              :guard (,recognizer$a ,struct$a)
                               :verify-guards nil))
-              (and (,recognizer$c ,frame$c)
-                   (,recognizer$a ,frame$a)
+              (and (,recognizer$c ,struct$c)
+                   (,recognizer$a ,struct$a)
                    ,@(loop$ :for accessor$c :in accessors$c
                            :as accessor$a :in accessors$a
-                           :collect `(equal (,accessor$c ,frame$c)
-                                            (,accessor$a ,frame$a)))))
+                           :collect `(equal (,accessor$c ,struct$c)
+                                            (,accessor$a ,struct$a)))))
 
-            (table corr ',frame ',frame$corr))))))
+            (table corr ',struct ',struct$corr))))))
 
 
-;;;; `FRAME$ABS' Predicates
-(defun frame$abs-descriptor-p (descriptor)
+;;;; `STRUCT$ABS' Predicates
+(defun struct$abs-descriptor-p (descriptor)
   (declare (xargs :guard t))
   (and (consp descriptor)
        (let ((name (car descriptor))
@@ -136,23 +136,23 @@
                      (symbolp updater)
                      (symbolp stobj)))))))
 
-(defun frame$abs-descriptor-list-p (fds)
+(defun struct$abs-descriptor-list-p (fds)
   (declare (xargs :guard t))
   (if (atom fds)
       (null fds)
-      (and (frame$abs-descriptor-p (car fds))
-           (frame$abs-descriptor-list-p (cdr fds)))))
+      (and (struct$abs-descriptor-p (car fds))
+           (struct$abs-descriptor-list-p (cdr fds)))))
 
-(defun frame$abs-body-p (body)
+(defun struct$abs-body-p (body)
   (declare (xargs :guard t))
   (and (true-listp body)
        (if (consp (car body))
-           (and (frame$abs-descriptor-p (car body))
-                (frame$abs-body-p (cdr body)))
+           (and (struct$abs-descriptor-p (car body))
+                (struct$abs-body-p (cdr body)))
            (and (keyword-value-listp body)
                 (subsetp (evens body) *body-keywords$abs* :test 'eq)
-                (let ((frame$a (cadr (assoc-keyword :logic body)))
-                      (frame$c (cadr (assoc-keyword :exec body)))
+                (let ((struct$a (cadr (assoc-keyword :logic body)))
+                      (struct$c (cadr (assoc-keyword :exec body)))
                       (recognizer (cadr (assoc-keyword :recognizer body)))
                       (creator (cadr (assoc-keyword :creator body)))
                       (fixer (cadr (assoc-keyword :fixer body)))
@@ -161,8 +161,8 @@
                       (pkg-witness$a (pkg-witness-fix (cadr (assoc-keyword :pkg-witness$a body))))
                       (pkg-witness$c (pkg-witness-fix (cadr (assoc-keyword :pkg-witness$c body))))
                       (debug (cadr (assoc-keyword :debug body))))
-                  (and (symbolp frame$a)
-                       (symbolp frame$c)
+                  (and (symbolp struct$a)
+                       (symbolp struct$c)
                        (symbolp recognizer)
                        (symbolp creator)
                        (symbolp fixer)
@@ -172,50 +172,50 @@
                        (pkg-witness-p pkg-witness$c)
                        (booleanp debug)))))))
 
-(defthm frame$abs-body-p-when-frame$abs-descriptor-list-p
-  (implies (frame$abs-descriptor-list-p fds)
-           (frame$abs-body-p fds))
+(defthm struct$abs-body-p-when-struct$abs-descriptor-list-p
+  (implies (struct$abs-descriptor-list-p fds)
+           (struct$abs-body-p fds))
   :hints
   (("Goal"
     :induct (len fds))))
 
-(defun frame$abs-form-p (form)
+(defun struct$abs-form-p (form)
   (declare (xargs :guard t))
   (and (true-listp form)
-       (eq (car form) 'define-frame$abs)
+       (eq (car form) 'defstruct$abs)
        (symbolp (cadr form))
-       (frame$abs-body-p (cddr form))))
+       (struct$abs-body-p (cddr form))))
 
 
-;;;; `DEFINE-FRAME$ABS' Parser
+;;;; `DEFSTRUCT$ABS' Parser
 (with-books (("std/lists/rev" :dir :system))
   (defun split-body$abs (fds body)
-    (declare (xargs :guard (and (frame$abs-descriptor-list-p fds)
-                                (frame$abs-body-p body))))
+    (declare (xargs :guard (and (struct$abs-descriptor-list-p fds)
+                                (struct$abs-body-p body))))
     (if (or (endp body)
             (atom (car body)))
         (mv (reverse fds) body)
         (split-body$abs (cons (car body) fds) (cdr body))))
 
   (local
-    (defthm frame$abs-descriptor-list-p-of-rev
-      (implies (frame$abs-descriptor-list-p fds)
-               (frame$abs-descriptor-list-p (acl2::rev fds)))
+    (defthm struct$abs-descriptor-list-p-of-rev
+      (implies (struct$abs-descriptor-list-p fds)
+               (struct$abs-descriptor-list-p (acl2::rev fds)))
       :hints
       (("Goal"
-        :in-theory (disable frame$abs-descriptor-p)))))
+        :in-theory (disable struct$abs-descriptor-p)))))
 
   (defthm split-body$abs-values
-    (implies (and (frame$abs-descriptor-list-p fds)
-                  (frame$abs-body-p body))
+    (implies (and (struct$abs-descriptor-list-p fds)
+                  (struct$abs-body-p body))
              (mv-let (fds kvl)
                      (split-body$abs fds body)
-               (and (frame$abs-descriptor-list-p fds)
-                    (frame$abs-body-p kvl)
+               (and (struct$abs-descriptor-list-p fds)
+                    (struct$abs-body-p kvl)
                     (keyword-value-listp kvl))))))
 
 (defun parse-fds$abs (fds fields accessors updaters stobjs)
-  (declare (xargs :guard (and (frame$abs-descriptor-list-p fds)
+  (declare (xargs :guard (and (struct$abs-descriptor-list-p fds)
                               (symbol-listp fields)
                               (symbol-listp accessors)
                               (symbol-listp updaters)
@@ -238,7 +238,7 @@
                        (cons stobj stobjs)))))
 
 (defun parse-kvl$abs (kvl)
-  (declare (xargs :guard (and (frame$abs-body-p kvl)
+  (declare (xargs :guard (and (struct$abs-body-p kvl)
                               (keyword-value-listp kvl))))
   (let* ((executable (cadr (assoc-keyword :executable kvl)))
          (logic (cadr (assoc-keyword :logic kvl)))
@@ -268,7 +268,7 @@
         debug)))
 
 (defun parse-form$abs (form)
-  (declare (xargs :guard (frame$abs-form-p form)))
+  (declare (xargs :guard (struct$abs-form-p form)))
   (let ((body (cddr form)))
     (mv-let (fds kvl)
             (split-body$abs () body)
@@ -292,35 +292,35 @@
               debug))))))
 
 
-;;;; `DEFINE-FRAME$ABS'
-(defun frame$abs-updater$c-guards (updaters$c acc state)
+;;;; `DEFSTRUCT$ABS'
+(defun struct$abs-updater$c-guards (updaters$c acc state)
   (declare (xargs :mode :program
                   :stobjs state
                   :guard (and (symbol-listp updaters$c)
                               (true-listp acc))))
   (if (endp updaters$c)
       (reverse acc)
-      (frame$abs-updater$c-guards (cdr updaters$c)
+      (struct$abs-updater$c-guards (cdr updaters$c)
                                   (cons (cadr (untranslate (getpropc (car updaters$c) 'acl2::guard)
                                                            nil
                                                            (w state)))
                                         acc)
                                   state)))
 
-(defun frame$abs-updater$c-fields (updaters$c acc state)
+(defun struct$abs-updater$c-fields (updaters$c acc state)
   (declare (xargs :mode :program
                   :stobjs state
                   :guard (and (symbol-listp updaters$c)
                               (true-listp acc))))
   (if (endp updaters$c)
       (reverse acc)
-      (frame$abs-updater$c-fields (cdr updaters$c)
+      (struct$abs-updater$c-fields (cdr updaters$c)
                                   (cons (car (getpropc (car updaters$c) 'acl2::formals))
                                         acc)
                                   state)))
 
-(defmacro define-frame$abs (&whole form frame &body body)
-  (declare (xargs :guard (frame$abs-form-p form))
+(defmacro defstruct$abs (&whole form struct &body body)
+  (declare (xargs :guard (struct$abs-form-p form))
            (ignore body))
   (mv-let (fields accessors updaters stobjs
                   logic exec
@@ -337,7 +337,7 @@
               *constructor-output*)
 
        (make-event
-         (let* ((frame ',frame)
+         (let* ((struct ',struct)
                 (logic ',logic)
                 (exec ',exec)
                 (recognizer ',recognizer)
@@ -359,57 +359,57 @@
                                                     pkg-witness)))
 
                 ;; Interface Symbols
-                (frame$a (or logic
-                             (symbolicate$ pkg-witness$a frame "$A")))
-                (frame$c (or exec
-                             (symbolicate$ pkg-witness$c frame "$C")))
+                (struct$a (or logic
+                             (symbolicate$ pkg-witness$a struct "$A")))
+                (struct$c (or exec
+                             (symbolicate$ pkg-witness$c struct "$C")))
                 (recognizer (or recognizer
-                                (symbolicate$ pkg-witness frame (make-predicate-suffix frame))))
+                                (symbolicate$ pkg-witness struct (make-predicate-suffix struct))))
                 (creator (or creator
-                             (symbolicate$ pkg-witness "CREATE-" frame)))
+                             (symbolicate$ pkg-witness "CREATE-" struct)))
                 (fixer (or fixer
-                           (symbolicate$ pkg-witness frame "-FIX")))
+                           (symbolicate$ pkg-witness struct "-FIX")))
                 (accessors (loop$ :for field :in fields
                                  :as accessor :in accessors
                                  :collect (or accessor
-                                              (symbolicate$ pkg-witness frame "-" field))))
+                                              (symbolicate$ pkg-witness struct "-" field))))
                 (updaters (loop$ :for field :in fields
                                 :as updater :in updaters
                                 :collect (or updater
-                                             (symbolicate$ pkg-witness frame "-" field "-SET"))))
+                                             (symbolicate$ pkg-witness struct "-" field "-SET"))))
 
                 (world (w state))
-                (frame$corr (cdr (assoc frame (table-alist 'corr world))))
+                (struct$corr (cdr (assoc struct (table-alist 'corr world))))
 
-                ;; `FRAME$C'
-                (stobj$c-property (stobj$c-property frame$c (w state)))
-                (recognizer$c (access frame$c-property
+                ;; `STRUCT$C'
+                (stobj$c-property (stobj$c-property struct$c (w state)))
+                (recognizer$c (access struct$c-property
                                       stobj$c-property
                                       :recognizer))
-                (creator$c (access frame$c-property
+                (creator$c (access struct$c-property
                                    stobj$c-property
                                    :creator))
-                (fixer$c (access frame$c-property
+                (fixer$c (access struct$c-property
                                  stobj$c-property
                                  :fixer))
                 (fixer$c$inline (or (cdr (assoc fixer$c (table-alist 'acl2::macro-aliases-table world)))
                                     fixer$c))
-                (recognizers$c (access frame$c-property
+                (recognizers$c (access struct$c-property
                                        stobj$c-property
                                        :recognizers))
-                (accessors$c (access frame$c-property
+                (accessors$c (access struct$c-property
                                      stobj$c-property
                                      :accessors))
-                (updaters$c (access frame$c-property
+                (updaters$c (access struct$c-property
                                     stobj$c-property
                                     :updaters))
 
-                ;; `FRAME$A'
-                (stobj$a-property (stobj$a-property frame$a world))
-                (recognizer$a (access frame$a-property stobj$a-property :recognizer))
-                (creator$a (access frame$a-property stobj$a-property :creator))
-                (fixer$a (access frame$a-property stobj$a-property :fixer))
-                (frame$a-theory (symbolicate$ frame$a frame$a "-THEORY"))
+                ;; `STRUCT$A'
+                (stobj$a-property (stobj$a-property struct$a world))
+                (recognizer$a (access struct$a-property stobj$a-property :recognizer))
+                (creator$a (access struct$a-property stobj$a-property :creator))
+                (fixer$a (access struct$a-property stobj$a-property :fixer))
+                (struct$a-theory (symbolicate$ struct$a struct$a "-THEORY"))
                 (stobj-property-list (loop$ :for stobj :in stobjs
                                            :collect (and stobj
                                                          (getprop stobj
@@ -419,7 +419,7 @@
                                                                   world))))
 
                 (recognizers (loop$ :for stobj-property :in stobj-property-list
-                                   :as recognizer$a :in (access frame$a-property stobj$a-property :recognizers)
+                                   :as recognizer$a :in (access struct$a-property stobj$a-property :recognizers)
                                    :collect (if stobj-property
                                                 (caadr stobj-property)
                                                 recognizer$a)))
@@ -430,18 +430,18 @@
                                                                  nil
                                                                  'acl2::current-acl2-world
                                                                  world))))
-                (recognizers$a (access frame$a-property stobj$a-property :recognizers))
+                (recognizers$a (access struct$a-property stobj$a-property :recognizers))
                 (stobj$a-property-list (loop$ :for stobj :in stobjs
                                              :collect (and stobj
                                                            (stobj$a-property stobj world))))
                 (creators$a (loop$ :for stobj$a-property :in stobj$a-property-list
                                   :collect (and stobj$a-property
                                                 (access stobj$a-property stobj$a-property :creator))))
-                (initial-element-names (access frame$a-property stobj$a-property :initial-elements))
-                (fixers$a (access frame$a-property stobj$a-property :fixers))
-                (equivs$a (access frame$a-property stobj$a-property :equivs))
-                (accessors$a (access frame$a-property stobj$a-property :accessors))
-                (updaters$a (access frame$a-property stobj$a-property :updaters))
+                (initial-element-names (access struct$a-property stobj$a-property :initial-elements))
+                (fixers$a (access struct$a-property stobj$a-property :fixers))
+                (equivs$a (access struct$a-property stobj$a-property :equivs))
+                (accessors$a (access struct$a-property stobj$a-property :accessors))
+                (updaters$a (access struct$a-property stobj$a-property :updaters))
 
                 ;; Theorem Names
                 (len-of-cons (symbolicate$ "ATOMIC-STOBJS" "LEN-OF-CONS"))
@@ -471,9 +471,9 @@
                                                        :exec ,updater$c))))
 
                 ;; Miscellaneous
-                (updater$c-guards (frame$abs-updater$c-guards updaters$c () state))
+                (updater$c-guards (struct$abs-updater$c-guards updaters$c () state))
 
-                (updater$c-fields (frame$abs-updater$c-fields updaters$c () state)))
+                (updater$c-fields (struct$abs-updater$c-fields updaters$c () state)))
 
            `(encapsulate ()
 
@@ -511,7 +511,7 @@
                                          ;; This is an ugly hack for the
                                          ;; situation that the field has
                                          ;; concrete type `T'
-                                         ,@(and (not (eq updater$c-guard frame$c))
+                                         ,@(and (not (eq updater$c-guard struct$c))
                                                 `((implies (,recognizer$a ,updater$c-field)
                                                            ,updater$c-guard))))
                                     :rule-classes
@@ -523,7 +523,7 @@
                                      (:rewrite :corollary
                                                (implies (,recognizer$a ,updater$c-field)
                                                         (,recognizer$c ,updater$c-field)))
-                                     ,@(and (not (eq updater$c-guard frame$c))
+                                     ,@(and (not (eq updater$c-guard struct$c))
                                             `((:forward-chaining :corollary
                                                                  (implies (,recognizer$a ,updater$c-field)
                                                                           ,updater$c-guard))))))))
@@ -569,7 +569,7 @@
                 (in-theory
                   (union-theories
                    (union-theories (current-theory 'acl2::ground-zero)
-                                   (theory ',frame$a-theory))
+                                   (theory ',struct$a-theory))
                    (set-difference-theories (universal-theory 'end-of-prologue)
                                             (universal-theory 'start-of-prologue)))))
 
@@ -595,7 +595,7 @@
                                   :collect `(:e ,recognizer$c))
                           ,@accessors$c
                           ,@updaters$c
-                          ,frame$corr
+                          ,struct$corr
                           ,@(loop$ :for stobj$a-property :in stobj$a-property-list
                                   :when stobj$a-property
                                   :collect (let ((stobj$a (access stobj$a-property stobj$a-property :name)))
@@ -618,7 +618,7 @@
               (local
                 (progn
                   (defthm ,creator{correspondence}
-                    (,frame$corr (,creator$c) (,creator$a))
+                    (,struct$corr (,creator$c) (,creator$a))
                     :rule-classes ())
 
                   (defthm ,creator{preserved}
@@ -626,28 +626,28 @@
                     :rule-classes ())
 
                   (defthm ,fixer{correspondence}
-                    (implies (and (,frame$corr ,frame$c ,frame)
-                                  (,recognizer$a ,frame))
-                             (,frame$corr (,fixer$c ,frame$c)
-                                          (,fixer$a ,frame)))
+                    (implies (and (,struct$corr ,struct$c ,struct)
+                                  (,recognizer$a ,struct))
+                             (,struct$corr (,fixer$c ,struct$c)
+                                          (,fixer$a ,struct)))
                     :rule-classes ()
                     :hints
                     (("Goal"
                       :in-theory (enable ,fixer$c))))
 
                   (defthm ,fixer{preserved}
-                    (implies (,recognizer$a ,frame)
-                             (,recognizer$a (,fixer$a ,frame)))
+                    (implies (,recognizer$a ,struct)
+                             (,recognizer$a (,fixer$a ,struct)))
                     :rule-classes ())
 
                   ,@(loop$ :for accessor :in accessors
                           :as accessor$c :in accessors$c
                           :as accessor$a :in accessors$a
                           :collect `(defthm ,(symbolicate$ pkg-witness accessor "{CORRESPONDENCE}")
-                                      (implies (and (,frame$corr ,frame$c ,frame)
-                                                    (,recognizer$a ,frame))
-                                               (equal (,accessor$c ,frame$c)
-                                                      (,accessor$a ,frame)))
+                                      (implies (and (,struct$corr ,struct$c ,struct)
+                                                    (,recognizer$a ,struct))
+                                               (equal (,accessor$c ,struct$c)
+                                                      (,accessor$a ,struct)))
                                       :rule-classes ()))
 
                   ,@(loop$ :for updater :in updaters
@@ -656,12 +656,12 @@
                           :as updater$c-field :in updater$c-fields
                           :as field-recognizer :in recognizers
                           :collect `(defthm ,(symbolicate$ pkg-witness updater "{CORRESPONDENCE}")
-                                      (implies (and (,frame$corr ,frame$c ,frame)
+                                      (implies (and (,struct$corr ,struct$c ,struct)
                                                     ,@(and field-recognizer
                                                            `((,field-recognizer ,updater$c-field)))
-                                                    (,recognizer$a ,frame))
-                                               (,frame$corr (,updater$c ,updater$c-field ,frame$c)
-                                                            (,updater$a ,updater$c-field ,frame)))
+                                                    (,recognizer$a ,struct))
+                                               (,struct$corr (,updater$c ,updater$c-field ,struct$c)
+                                                            (,updater$a ,updater$c-field ,struct)))
                                       :rule-classes ()))
 
                   ,@(loop$ :for updater :in updaters
@@ -669,10 +669,10 @@
                           :as updater$c-field :in updater$c-fields
                           :as field-recognizer :in recognizers
                           :collect `(defthm ,(symbolicate$ pkg-witness updater "{GUARD-THM}")
-                                      (implies (and (,frame$corr ,frame$c ,frame)
+                                      (implies (and (,struct$corr ,struct$c ,struct)
                                                     ,@(and field-recognizer
                                                            `((,field-recognizer ,updater$c-field)))
-                                                    (,recognizer$a ,frame))
+                                                    (,recognizer$a ,struct))
                                                ,updater$c-guard)
                                       :rule-classes ()))
 
@@ -683,19 +683,19 @@
                           :collect `(defthm ,(symbolicate$ pkg-witness updater "{PRESERVED}")
                                       (implies ,(if field-recognizer
                                                     `(and (,field-recognizer ,updater$c-field)
-                                                          (,recognizer$a ,frame))
-                                                    `(,recognizer$a ,frame))
-                                               (,recognizer$a (,updater$a ,updater$c-field ,frame)))
+                                                          (,recognizer$a ,struct))
+                                                    `(,recognizer$a ,struct))
+                                               (,recognizer$a (,updater$a ,updater$c-field ,struct)))
                                       :rule-classes ()))))
 
-              (defabsstobj ,frame
-                :foundation ,frame$c
+              (defabsstobj ,struct
+                :foundation ,struct$c
                 :recognizer (,recognizer :logic ,recognizer$a
                                          :exec ,recognizer$c)
                 :creator (,creator :logic ,creator$a
                                    :exec ,creator$c)
-                :corr-fn ,frame$corr
+                :corr-fn ,struct$corr
                 :non-executable ,(not executable)
                 :exports ,exports)
 
-              (table stobj$a ',frame ',stobj$a-property)))))))
+              (table stobj$a ',struct ',stobj$a-property)))))))

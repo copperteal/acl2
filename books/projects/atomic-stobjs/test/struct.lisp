@@ -32,9 +32,7 @@
 
 (include-book "std/basic/arith-equivs" :dir :system)
 
-(include-book "../constructors/frame-c")
-(include-book "../constructors/frame-a")
-(include-book "../constructors/frame-abs")
+(include-book "../constructors/struct")
 
 (defun null-symbol-fix (x)
   (declare (xargs :guard t))
@@ -81,58 +79,26 @@
 (defequiv string-equiv)
 
 
-(atomic-stobjs::define-frame$c fr$c
-  (f0 :element-type unsigned-byte
-      :initial-element 0)
-  (f1 :element-type symbol)
-  (f2 :element-type string
-      :initial-element ""))
+(atomic-stobjs::defstruct fr/empty)
 
-(atomic-stobjs::define-frame$a fr$a
-  (f0 :recognizer natp
+(atomic-stobjs::defstruct fr
+  (f0 :element-type unsigned-byte
+      :recognizer natp
       :fixer nfix
       :equiv nat-equiv
       :initial-element 0)
-  (f1 :recognizer symbolp
+  (f1 :element-type symbol
+      :recognizer symbolp
       :fixer null-symbol-fix
-      :equiv null-symbol-equiv
-      :initial-element nil)
-  (f2 :recognizer stringp
+      :equiv null-symbol-equiv)
+  (f2 :element-type string
+      :recognizer stringp
       :fixer string-fix
       :equiv string-equiv
       :initial-element ""))
 
-(atomic-stobjs::define-frame$corr fr)
-
-(atomic-stobjs::define-frame$abs fr
-  (f0)
-  (f1)
-  (f2))
-
 
-(atomic-stobjs::define-frame$c fr/big$c
-  (f0) (f1) (f2) (f3)
-  (f4) (f5) (f6) (f7)
-  (f8) (f9) (f10) (f11)
-  (f12) (f13) (f14) (f15)
-  (f16) (f17) (f18) (f19)
-  (f20) (f21) (f22) (f23)
-  (f24) (f25) (f26) (f27)
-  (f28) (f29) (f30) (f31))
-
-(atomic-stobjs::define-frame$a fr/big$a
-  (f0) (f1) (f2) (f3)
-  (f4) (f5) (f6) (f7)
-  (f8) (f9) (f10) (f11)
-  (f12) (f13) (f14) (f15)
-  (f16) (f17) (f18) (f19)
-  (f20) (f21) (f22) (f23)
-  (f24) (f25) (f26) (f27)
-  (f28) (f29) (f30) (f31))
-
-(atomic-stobjs::define-frame$corr fr/big)
-
-(atomic-stobjs::define-frame$abs fr/big
+(atomic-stobjs::defstruct fr/big
   (f0) (f1) (f2) (f3)
   (f4) (f5) (f6) (f7)
   (f8) (f9) (f10) (f11)

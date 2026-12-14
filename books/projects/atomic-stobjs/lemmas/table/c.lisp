@@ -27,7 +27,7 @@
 ;;; POSSIBILITY OF SUCH DAMAGE.
 
 
-(in-package "LEM/HASH-TABLE$C")
+(in-package "LEM/TABLE$C")
 (set-verify-guards-eagerness 2)
 
 (include-book "std/osets/top" :dir :system)
@@ -115,68 +115,68 @@
     (t
      (contents-recognizer (cdr contents)))))
 
-(defun recognizer (hash-table)
+(defun recognizer (table)
   (declare (xargs :guard t))
-  (and (true-listp hash-table)
-       (= (cl::length hash-table) 1)
-       (contents-recognizer (nth 0 hash-table))
+  (and (true-listp table)
+       (= (cl::length table) 1)
+       (contents-recognizer (nth 0 table))
        t))
 
 (defun creator ()
   (declare (xargs :guard t))
   (list nil))
 
-(defun accessor (key hash-table)
-  (declare (xargs :guard (and (recognizer hash-table)
+(defun accessor (key table)
+  (declare (xargs :guard (and (recognizer table)
                               (key-guard key))))
-  (let ((pair (hons-assoc-equal key (nth 0 hash-table))))
+  (let ((pair (hons-assoc-equal key (nth 0 table))))
     (if pair
         (cdr pair)
         (default-value))))
 
-(defun updater (key value hash-table)
-  (declare (xargs :guard (and (recognizer hash-table)
+(defun updater (key value table)
+  (declare (xargs :guard (and (recognizer table)
                               (key-guard key)
                               (element-recognizer value))))
   (update-nth 0
               (cons (cons key value)
-                    (nth 0 hash-table))
-              hash-table))
+                    (nth 0 table))
+              table))
 
-(defun boundp (key hash-table)
-  (declare (xargs :guard (and (recognizer hash-table)
+(defun boundp (key table)
+  (declare (xargs :guard (and (recognizer table)
                               (key-guard key))))
-  (consp (hons-assoc-equal key (nth 0 hash-table))))
+  (consp (hons-assoc-equal key (nth 0 table))))
 
-(defun getp (key hash-table)
-  (declare (xargs :guard (and (recognizer hash-table)
+(defun getp (key table)
+  (declare (xargs :guard (and (recognizer table)
                               (key-guard key))))
-  (mv (accessor key hash-table)
-      (boundp key hash-table)))
+  (mv (accessor key table)
+      (boundp key table)))
 
-(defun remover (key hash-table)
-  (declare (xargs :guard (and (recognizer hash-table)
+(defun remover (key table)
+  (declare (xargs :guard (and (recognizer table)
                               (key-guard key))))
   (update-nth 0
-              (hons-remove-assoc key (nth 0 hash-table))
-              hash-table))
+              (hons-remove-assoc key (nth 0 table))
+              table))
 
-(defun count (hash-table)
-  (declare (xargs :guard (recognizer hash-table)))
-  (count-keys (nth 0 hash-table)))
+(defun count (table)
+  (declare (xargs :guard (recognizer table)))
+  (count-keys (nth 0 table)))
 
-(defun keys (hash-table)
-  (declare (xargs :guard (recognizer hash-table)))
+(defun keys (table)
+  (declare (xargs :guard (recognizer table)))
   (remove-adjacent-duplicates
    (merge-sort-lexorder
-    (alist-keys (nth 0 hash-table)))))
+    (alist-keys (nth 0 table)))))
 
-(defun clear (hash-table)
-  (declare (xargs :guard (recognizer hash-table)))
-  (update-nth 0 nil hash-table))
+(defun clear (table)
+  (declare (xargs :guard (recognizer table)))
+  (update-nth 0 nil table))
 
-(defun init (ht-size rehash-size rehash-threshold hash-table)
-  (declare (xargs :guard (and (recognizer hash-table)
+(defun init (ht-size rehash-size rehash-threshold table)
+  (declare (xargs :guard (and (recognizer table)
                               (or (natp ht-size)
                                   (not ht-size))
                               (or (and (rationalp rehash-size)
@@ -187,7 +187,7 @@
                                        (<= rehash-threshold 1))
                                   (not rehash-threshold))))
            (ignorable ht-size rehash-size rehash-threshold))
-  (update-nth 0 nil hash-table))
+  (update-nth 0 nil table))
 
 
 ;;;; `CONTENTS-RECOGNIZER'
@@ -202,13 +202,13 @@
   (recognizer (creator)))
 
 (defthm recognizer-of-updater
-  (implies (and (recognizer hash-table)
+  (implies (and (recognizer table)
                 (element-recognizer value))
-           (recognizer (updater key value hash-table))))
+           (recognizer (updater key value table))))
 
 (defthm recognizer-of-remover
-  (implies (recognizer hash-table)
-           (recognizer (remover key hash-table))))
+  (implies (recognizer table)
+           (recognizer (remover key table))))
 
 
 ;;;; `ACCESSOR'
@@ -217,30 +217,30 @@
          (default-value)))
 
 (defthm accessor-of-updater
-  (equal (accessor key1 (updater key2 value hash-table))
+  (equal (accessor key1 (updater key2 value table))
          (if (equal key1 key2)
              value
-             (accessor key1 hash-table))))
+             (accessor key1 table))))
 
 (defthm accessor-of-remover
-  (equal (accessor key1 (remover key2 hash-table))
+  (equal (accessor key1 (remover key2 table))
          (if (equal key1 key2)
              (default-value)
-             (accessor key1 hash-table))))
+             (accessor key1 table))))
 
 
 ;;;; `BOUNDP'
 (defthm boundp-rw
-  (equal (boundp key hash-table)
-         (set::in key (keys hash-table))))
+  (equal (boundp key table)
+         (set::in key (keys table))))
 
 
 ;;;; `GETP'
 (defthm getp-rw
   (mv-let (v0 v1)
-          (getp key hash-table)
-    (and (equal v0 (accessor key hash-table))
-         (equal v1 (boundp key hash-table)))))
+          (getp key table)
+    (and (equal v0 (accessor key table))
+         (equal v1 (boundp key table)))))
 
 
 ;;;; `COUNT'
@@ -341,14 +341,14 @@
         :in-theory (enable set::setp)))))
 
   (defthm count-rw
-    (equal (count hash-table)
-           (set::cardinality (keys hash-table)))
+    (equal (count table)
+           (set::cardinality (keys table)))
     :hints
     (("Goal"
       :do-not-induct t
       :use ((:instance len-when-no-duplicatesp
-                       (x (remove-duplicates-equal (alist-keys (car hash-table))))
-                       (y (set::mergesort (alist-keys (car hash-table))))))))))
+                       (x (remove-duplicates-equal (alist-keys (car table))))
+                       (y (set::mergesort (alist-keys (car table))))))))))
 
 
 ;;;; `KEYS'
@@ -357,8 +357,8 @@
          nil))
 
 (defthm keys-of-updater
-  (equal (keys (updater key value hash-table))
-         (set::insert key (keys hash-table))))
+  (equal (keys (updater key value table))
+         (set::insert key (keys table))))
 
 (encapsulate ()
   (local
@@ -372,14 +372,14 @@
                            hons-remove-assoc)))))
 
   (defthm keys-of-remover
-    (equal (keys (remover key hash-table))
-           (set::delete key (keys hash-table)))))
+    (equal (keys (remover key table))
+           (set::delete key (keys table)))))
 
 
 ;;;; `CLEAR'
 (defthm clear-rw
-  (implies (recognizer hash-table)
-           (equal (clear hash-table)
+  (implies (recognizer table)
+           (equal (clear table)
                   (creator)))
   :hints
   ((equal-by-nths-hint)))
@@ -387,8 +387,8 @@
 
 ;;;; `INIT'
 (defthm init-rw
-  (implies (recognizer hash-table)
-           (equal (init ht-size rehash-size rehash-threshold hash-table)
+  (implies (recognizer table)
+           (equal (init ht-size rehash-size rehash-threshold table)
                   (creator)))
   :hints
   ((equal-by-nths-hint)))

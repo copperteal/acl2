@@ -31,10 +31,10 @@
 (set-verify-guards-eagerness 2)
 
 #|
+(include-book "nat-defuns")
+(include-book "nat-types")
 (include-book "c-resizable")
 (include-book "c-fixed-length")
 (include-book "a-resizable")
 (include-book "a-fixed-length")
-(include-book "abs-resizable")
-(include-book "abs-fixed-length")
 |#

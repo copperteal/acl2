@@ -1,4 +1,4 @@
-;;; Copyright 2025 J. David Taylor
+;;; Copyright 2026 J. David Taylor
 ;;;
 ;;; Redistribution and use in source and binary forms, with or without
 ;;; modification, are permitted provided that the following conditions are met:
@@ -27,5 +27,10 @@
 ;;; POSSIBILITY OF SUCH DAMAGE.
 
 
-(ld "cert.acl2")
-(ld "../lemmas/hash-table-c.acl2")
+(in-package "ACL2")
+(set-verify-guards-eagerness 2)
+
+#|
+(include-book "c")
+(include-book "a")
+|#

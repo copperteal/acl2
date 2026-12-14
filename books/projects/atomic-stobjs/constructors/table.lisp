@@ -34,14 +34,14 @@
 (include-book "projects/type-spec/top" :dir :system)
 
 (include-book "../utilities/top")
-(include-book "hash-table-c")
-(include-book "hash-table-a")
-(include-book "hash-table-abs")
+(include-book "table-c")
+(include-book "table-a")
+(include-book "table-abs")
 
 
-;;;; `DEFINE-HASH-TABLE'
-(defmacro define-hash-table
-    (hash-table test
+;;;; `DEFTABLE'
+(defmacro deftable
+    (table test
      &key
        (size 'nil size-supplied-p)
        (element-type 't element-type-supplied-p)
@@ -81,7 +81,7 @@
        (pkg-witness 'nil pkg-witness-supplied-p)
        (debug 'nil))
 
-  (declare (xargs :guard (and (symbolp hash-table)
+  (declare (xargs :guard (and (symbolp table)
                               (symbolp test)
                               (member test '(eq eql hons-equal equal) :test 'eq)
                               (or (null size)
@@ -137,7 +137,7 @@
             *constructor-output*)
 
      (make-event
-       (let* ((hash-table ',hash-table)
+       (let* ((table ',table)
               (logic ',logic)
               (exec ',exec)
               (pkg-witness (pkg-witness-fix (if ',pkg-witness-supplied-p
@@ -180,39 +180,39 @@
 
               (debug ',debug)
 
-              (hash-table$a (or logic
-                                (symbolicate$ pkg-witness hash-table "$A")))
-              (hash-table$c (or exec
-                                (symbolicate$ pkg-witness hash-table "$C")))
+              (table$a (or logic
+                           (symbolicate$ pkg-witness table "$A")))
+              (table$c (or exec
+                           (symbolicate$ pkg-witness table "$C")))
               (recognizer (or recognizer
-                              (symbolicate$ pkg-witness hash-table (make-predicate-suffix hash-table))))
+                              (symbolicate$ pkg-witness table (make-predicate-suffix table))))
               (creator (or creator
-                           (symbolicate$ pkg-witness "CREATE-" hash-table)))
+                           (symbolicate$ pkg-witness "CREATE-" table)))
               (fixer (or fixer
-                         (symbolicate$ pkg-witness hash-table "-FIX")))
+                         (symbolicate$ pkg-witness table "-FIX")))
               (accessor (or accessor
-                            (symbolicate$ pkg-witness hash-table "-GET")))
+                            (symbolicate$ pkg-witness table "-GET")))
               (updater (or updater
-                           (symbolicate$ pkg-witness hash-table "-PUT")))
+                           (symbolicate$ pkg-witness table "-PUT")))
               (boundp (or boundp
-                          (symbolicate$ pkg-witness hash-table "-BNDP")))
+                          (symbolicate$ pkg-witness table "-BNDP")))
               (getp (or getp
-                        (symbolicate$ pkg-witness hash-table "-GETP")))
+                        (symbolicate$ pkg-witness table "-GETP")))
               (remover (or remover
-                           (symbolicate$ pkg-witness hash-table "-REM")))
+                           (symbolicate$ pkg-witness table "-REM")))
               (count (or count
-                         (symbolicate$ pkg-witness hash-table "-CNT")))
+                         (symbolicate$ pkg-witness table "-CNT")))
               (clear (or clear
-                         (symbolicate$ pkg-witness hash-table "-CLR")))
+                         (symbolicate$ pkg-witness table "-CLR")))
               (init (or init
-                        (symbolicate$ pkg-witness hash-table "-INIT")))
+                        (symbolicate$ pkg-witness table "-INIT")))
               (keys (or keys
-                        (symbolicate$ pkg-witness hash-table "-KEYS")))
+                        (symbolicate$ pkg-witness table "-KEYS")))
               (keys-set (or keys-set
-                            (symbolicate$ pkg-witness hash-table "-KEYS-SET"))))
+                            (symbolicate$ pkg-witness table "-KEYS-SET"))))
 
          `(progn
-            (define-hash-table$c ,hash-table$c ,test
+            (deftable$c ,table$c ,test
               ,@(and ,size-supplied-p
                      `(:size ,size))
               ,@(and ,element-type-supplied-p
@@ -231,7 +231,7 @@
                      `(:pkg-witness ,pkg-witness))
               :debug ,debug)
 
-            (define-hash-table$a ,hash-table$a ,test
+            (deftable$a ,table$a ,test
               ,@(and ,key-recognizer-supplied-p
                      `(:key-recognizer ,key-recognizer))
               ,@(and ,key-fixer-supplied-p
@@ -261,18 +261,18 @@
                      `(:pkg-witness ,pkg-witness))
               :debug ,debug)
 
-            (define-hash-table$corr ,hash-table
-              :logic ,hash-table$a
-              :exec ,hash-table$c
+            (deftable$corr ,table
+              :logic ,table$a
+              :exec ,table$c
               ,@(and ,copyable-supplied-p
                      `(:copyable ,copyable))
               ,@(and ,pkg-witness-supplied-p
                      `(:pkg-witness ,pkg-witness))
               :debug ,debug)
 
-            (define-hash-table$abs ,hash-table
-              :logic ,hash-table$a
-              :exec ,hash-table$c
+            (deftable$abs ,table
+              :logic ,table$a
+              :exec ,table$c
               :copyable ,copyable
               :recognizer ,recognizer
               :creator ,creator
@@ -294,14 +294,14 @@
                      `(:pkg-witness ,pkg-witness))
               :debug ,debug)
 
-            (defmacro ,(symbolicate$ pkg-witness "THE-" hash-table) (,hash-table)
-              (declare (xargs :guard (symbolp ,hash-table)))
-              `(mbe :logic ,(list ',fixer ,hash-table)
-                    :exec ,,hash-table))
+            (defmacro ,(symbolicate$ pkg-witness "THE-" table) (,table)
+              (declare (xargs :guard (symbolp ,table)))
+              `(mbe :logic ,(list ',fixer ,table)
+                    :exec ,,table))
 
             (in-theory
               (disable ,(symbolicate$ (if ,pkg-witness-supplied-p
                                           pkg-witness
-                                          hash-table$c)
-                                      hash-table$c
+                                          table$c)
+                                      table$c
                                       "-THEORY"))))))))

@@ -46,8 +46,8 @@
     :pkg-witness :debug))
 
 
-;;;; `DEFINE-FRAME$A' Predicates
-(defun frame$a-descriptor-p (descriptor)
+;;;; `DEFSTRUCT$A' Predicates
+(defun struct$a-descriptor-p (descriptor)
   (declare (xargs :guard t))
   (and (consp descriptor)
        (let ((name (car descriptor))
@@ -76,19 +76,19 @@
                      (symbolp accessor)
                      (symbolp updater)))))))
 
-(defun frame$a-descriptor-list-p (fds)
+(defun struct$a-descriptor-list-p (fds)
   (declare (xargs :guard t))
   (if (atom fds)
       (null fds)
-      (and (frame$a-descriptor-p (car fds))
-           (frame$a-descriptor-list-p (cdr fds)))))
+      (and (struct$a-descriptor-p (car fds))
+           (struct$a-descriptor-list-p (cdr fds)))))
 
-(defun frame$a-body-p (body)
+(defun struct$a-body-p (body)
   (declare (xargs :guard t))
   (and (true-listp body)
        (if (consp (car body))
-           (and (frame$a-descriptor-p (car body))
-                (frame$a-body-p (cdr body)))
+           (and (struct$a-descriptor-p (car body))
+                (struct$a-body-p (cdr body)))
            (and (keyword-value-listp body)
                 (subsetp (evens body) *body-keywords$a* :test 'eq)
                 (let ((recognizer (cadr (assoc-keyword :recognizer body)))
@@ -106,51 +106,51 @@
                        (pkg-witness-p pkg-witness)
                        (booleanp debug)))))))
 
-(defthm frame$a-body-p-when-frame$a-descriptor-list-p
-  (implies (frame$a-descriptor-list-p fds)
-           (frame$a-body-p fds))
+(defthm struct$a-body-p-when-struct$a-descriptor-list-p
+  (implies (struct$a-descriptor-list-p fds)
+           (struct$a-body-p fds))
   :hints
   (("Goal"
     :induct (len fds))))
 
-(defun frame$a-form-p (form)
+(defun struct$a-form-p (form)
   (declare (xargs :guard t))
   (and (true-listp form)
-       (eq (car form) 'define-frame$a)
+       (eq (car form) 'defstruct$a)
        (symbolp (cadr form))
-       (frame$a-body-p (cddr form))))
+       (struct$a-body-p (cddr form))))
 
 
-;;;; `DEFINE-FRAME$A' Parser
+;;;; `DEFSTRUCT$A' Parser
 (with-books (("std/lists/rev" :dir :system))
   (defun split-body$a (fds body)
-    (declare (xargs :guard (and (frame$a-descriptor-list-p fds)
-                                (frame$a-body-p body))))
+    (declare (xargs :guard (and (struct$a-descriptor-list-p fds)
+                                (struct$a-body-p body))))
     (if (or (endp body)
             (atom (car body)))
         (mv (reverse fds) body)
         (split-body$a (cons (car body) fds) (cdr body))))
 
   (local
-    (defthm frame$a-descriptor-list-p-of-rev
-      (implies (frame$a-descriptor-list-p fds)
-               (frame$a-descriptor-list-p (acl2::rev fds)))
+    (defthm struct$a-descriptor-list-p-of-rev
+      (implies (struct$a-descriptor-list-p fds)
+               (struct$a-descriptor-list-p (acl2::rev fds)))
       :hints
       (("Goal"
-        :in-theory (disable frame$a-descriptor-p)))))
+        :in-theory (disable struct$a-descriptor-p)))))
 
   (defthm split-body$a-values
-    (implies (and (frame$a-descriptor-list-p fds)
-                  (frame$a-body-p body))
+    (implies (and (struct$a-descriptor-list-p fds)
+                  (struct$a-body-p body))
              (mv-let (fds kvl)
                      (split-body$a fds body)
-               (and (frame$a-descriptor-list-p fds)
-                    (frame$a-body-p kvl)
+               (and (struct$a-descriptor-list-p fds)
+                    (struct$a-body-p kvl)
                     (keyword-value-listp kvl))))))
 
 (defun parse-fds$a (fds fields recognizers fixers equivs stobjs
                     initial-elements accessors updaters)
-  (declare (xargs :guard (and (frame$a-descriptor-list-p fds)
+  (declare (xargs :guard (and (struct$a-descriptor-list-p fds)
                               (symbol-listp fields)
                               (symbol-listp recognizers)
                               (symbol-listp fixers)
@@ -189,7 +189,7 @@
                      (cons updater updaters)))))
 
 (defun parse-kvl$a (kvl)
-  (declare (xargs :guard (and (frame$a-body-p kvl)
+  (declare (xargs :guard (and (struct$a-body-p kvl)
                               (keyword-value-listp kvl))))
   (let* ((recognizer (cadr (assoc-keyword :recognizer kvl)))
          (creator (cadr (assoc-keyword :creator kvl)))
@@ -205,7 +205,7 @@
         pkg-witness pkg-witness-supplied-p debug)))
 
 (defun parse-form$a (form)
-  (declare (xargs :guard (frame$a-form-p form)))
+  (declare (xargs :guard (struct$a-form-p form)))
   (let ((body (cddr form)))
     (mv-let (fds kvl)
             (split-body$a () body)
@@ -221,9 +221,9 @@
               pkg-witness pkg-witness-supplied-p debug))))))
 
 
-;;;; `DEFINE-FRAME$A'
-(defmacro define-frame$a (&whole form frame &body body)
-  (declare (xargs :guard (frame$a-form-p form))
+;;;; `DEFSTRUCT$A'
+(defmacro defstruct$a (&whole form struct &body body)
+  (declare (xargs :guard (struct$a-form-p form))
            (ignore body))
   (mv-let (fields recognizers fixers equivs stobjs
                   initial-elements accessors updaters
@@ -236,7 +236,7 @@
               *constructor-output*)
 
        (make-event
-         (let* ((frame ',frame)
+         (let* ((struct ',struct)
                 (pkg-witness (pkg-witness-fix (if ',pkg-witness-supplied-p
                                                   ',pkg-witness
                                                   (current-package state))))
@@ -301,7 +301,7 @@
                 (initial-element-names (loop$ :for field :in fields
                                              :as stobj-property :in stobj-property-list
                                              :collect (and (not stobj-property)
-                                                           (symbolicate$ pkg-witness "*" frame "-" field "-INITIAL-ELEMENT*"))))
+                                                           (symbolicate$ pkg-witness "*" struct "-" field "-INITIAL-ELEMENT*"))))
                 (initial-elements (loop$ :for initial-element-name :in initial-element-names
                                         :as creator :in creators
                                         :collect (if creator
@@ -318,34 +318,34 @@
 
                 ;; Interface Symbols
                 (recognizer (or recognizer
-                                (symbolicate$ pkg-witness frame (make-predicate-suffix frame))))
+                                (symbolicate$ pkg-witness struct (make-predicate-suffix struct))))
                 (creator (or creator
-                             (symbolicate$ pkg-witness "CREATE-" frame)))
+                             (symbolicate$ pkg-witness "CREATE-" struct)))
                 (fixer (or fixer
-                           (symbolicate$ pkg-witness frame "-FIX")))
+                           (symbolicate$ pkg-witness struct "-FIX")))
                 (equiv (or equiv
-                           (symbolicate$ pkg-witness frame "-EQUIV")))
+                           (symbolicate$ pkg-witness struct "-EQUIV")))
                 (view (or view
-                          (symbolicate$ pkg-witness frame "-VIEW")))
+                          (symbolicate$ pkg-witness struct "-VIEW")))
                 (accessors (loop$ :for field :in fields
                                  :as accessor :in accessors
                                  :collect (or accessor
-                                              (symbolicate$ pkg-witness frame "-" field))))
+                                              (symbolicate$ pkg-witness struct "-" field))))
                 (updaters (loop$ :for field :in fields
                                 :as updater :in updaters
                                 :collect (or updater
-                                             (symbolicate$ pkg-witness frame "-" field "-SET"))))
+                                             (symbolicate$ pkg-witness struct "-" field "-SET"))))
 
                 ;; Prologue
-                (frame-begin (symbolicate$ pkg-witness frame "-BEGIN"))
-                (frame-end (symbolicate$ pkg-witness frame "-END"))
+                (struct-begin (symbolicate$ pkg-witness struct "-BEGIN"))
+                (struct-end (symbolicate$ pkg-witness struct "-END"))
                 (defconst-forms (loop$ :for initial-element-name :in initial-element-names
                                       :as initial-element :in ',initial-elements
                                       :as stobj-property :in stobj-property-list
                                       :when initial-element-name
                                       :collect `(defconst ,initial-element-name ',initial-element)))
                 (prologue
-                 `((deflabel ,frame-begin)
+                 `((deflabel ,struct-begin)
 
                    ,@defconst-forms))
 
@@ -373,36 +373,36 @@
                 (view-elim (symbolicate$ pkg-witness view "-ELIM"))
                 (equal-of-view (symbolicate$ pkg-witness "EQUAL-OF-" view))
 
-                (%frame (symbolicate$ pkg-witness "%" frame))
-                (frame-equal (symbolicate$ pkg-witness frame "-EQUAL"))
-                (frame-equal-fc (symbolicate$ pkg-witness frame-equal "-FC"))
+                (%struct (symbolicate$ pkg-witness "%" struct))
+                (struct-equal (symbolicate$ pkg-witness struct "-EQUAL"))
+                (struct-equal-fc (symbolicate$ pkg-witness struct-equal "-FC"))
 
                 ;; Epilogue
-                (frame-theory (symbolicate$ pkg-witness frame "-THEORY"))
-                (frame-aggressive (symbolicate$ pkg-witness frame "-AGGRESSIVE"))
+                (struct-theory (symbolicate$ pkg-witness struct "-THEORY"))
+                (struct-aggressive (symbolicate$ pkg-witness struct "-AGGRESSIVE"))
                 (epilogue
                  `((in-theory
                      (enable ,@(loop$ :for updater :in updaters
                                      :collect (symbolicate$ pkg-witness updater "-RW"))))
 
-                   (deflabel ,frame-end)
+                   (deflabel ,struct-end)
 
-                   (deftheory-static ,frame-theory
+                   (deftheory-static ,struct-theory
                      (set-difference-theories
                       (set-difference-theories
-                       (current-theory ',frame-end)
-                       (current-theory ',frame-begin))
+                       (current-theory ',struct-end)
+                       (current-theory ',struct-begin))
                       ',(append
                          (list recognizer
                                creator
                                fixer
                                equiv
                                view
-                               frame-equal)
+                               struct-equal)
                          accessors
                          updaters)))
 
-                   (deftheory-static ,frame-aggressive
+                   (deftheory-static ,struct-aggressive
                      ',(append
                         (loop$ :for i :from 1 :to (len fields)
                               :as recognizer :in recognizers
@@ -412,8 +412,8 @@
                               :collect (symbolicate$ pkg-witness accessor "-WHEN-NOT-" recognizer))))
 
                    (in-theory
-                     (union-theories (current-theory ',frame-begin)
-                                     (theory ',frame-theory)))))
+                     (union-theories (current-theory ',struct-begin)
+                                     (theory ',struct-theory)))))
 
                 (body
                  `(encapsulate ()
@@ -503,7 +503,7 @@
                         (union-theories (current-theory 'acl2::ground-zero)
                                         (set-difference-theories
                                          (universal-theory 'end-of-prologue)
-                                         (universal-theory ',frame-begin)))))
+                                         (universal-theory ',struct-begin)))))
 
                     ,@(loop$ :for stobj-property :in stobj-property-list
                             :as recognizer :in recognizers
@@ -539,31 +539,31 @@
                                  (in-theory
                                    (enable ,@exec-recognizers))))))
 
-                    (defun ,recognizer (,frame)
+                    (defun ,recognizer (,struct)
                       (declare (xargs :guard t))
-                      (and (true-listp ,frame)
-                           (= (len ,frame) ,(len fields))
+                      (and (true-listp ,struct)
+                           (= (len ,struct) ,(len fields))
                            ,@(loop$ :for i :from 0 :to (1- (len fields))
                                    :as recognizer :in recognizers
                                    :when recognizer
-                                   :collect `(,recognizer (nth ,i ,frame)))
+                                   :collect `(,recognizer (nth ,i ,struct)))
                            t))
 
                     (defun-nx ,creator ()
                       (declare (xargs :guard t))
                       (list ,@initial-elements))
 
-                    (defun ,fixer (,frame)
-                      (declare (xargs :guard (,recognizer ,frame)))
-                      (if (,recognizer ,frame)
-                          ,frame
+                    (defun ,fixer (,struct)
+                      (declare (xargs :guard (,recognizer ,struct)))
+                      (if (,recognizer ,struct)
+                          ,struct
                           (,creator)))
 
-                    (defun ,equiv (,%frame ,frame)
-                      (declare (xargs :guard (and (,recognizer ,%frame)
-                                                  (,recognizer ,frame))))
-                      (equal (,fixer ,%frame)
-                             (,fixer ,frame)))
+                    (defun ,equiv (,%struct ,struct)
+                      (declare (xargs :guard (and (,recognizer ,%struct)
+                                                  (,recognizer ,struct))))
+                      (equal (,fixer ,%struct)
+                             (,fixer ,struct)))
 
                     (defun-nx ,view (,@fields)
                       (declare (xargs :guard ,(let* ((guard (loop$ :for field :in fields
@@ -586,46 +586,46 @@
                     ,@(loop$ :for i :from 0 :to (1- (len fields))
                             :as field-fixer :in fixers
                             :as accessor :in accessors
-                            :collect `(defun ,accessor (,frame)
-                                        (declare (xargs :guard (,recognizer ,frame)))
-                                        (let ((,frame (,fixer ,frame)))
+                            :collect `(defun ,accessor (,struct)
+                                        (declare (xargs :guard (,recognizer ,struct)))
+                                        (let ((,struct (,fixer ,struct)))
                                           ,(if field-fixer
-                                               `(,field-fixer (nth ,i ,frame))
-                                               `(nth ,i ,frame)))))
+                                               `(,field-fixer (nth ,i ,struct))
+                                               `(nth ,i ,struct)))))
 
                     ,@(loop$ :for i :from 0 :to (1- (len fields))
                             :as field :in fields
                             :as guard-recognizer :in guard-recognizers
                             :as field-fixer :in fixers
                             :as updater :in updaters
-                            :collect `(defun ,updater (,field ,frame)
+                            :collect `(defun ,updater (,field ,struct)
                                         (declare (xargs :guard ,(if guard-recognizer
                                                                     `(and (,guard-recognizer ,field)
-                                                                          (,recognizer ,frame))
-                                                                    `(,recognizer ,frame))))
+                                                                          (,recognizer ,struct))
+                                                                    `(,recognizer ,struct))))
                                         (let (,@(and field-fixer
                                                      `((,field (,field-fixer ,field))))
-                                              (,frame (,fixer ,frame)))
-                                          (update-nth ,i ,field ,frame))))
+                                              (,struct (,fixer ,struct)))
+                                          (update-nth ,i ,field ,struct))))
 
                     ;; `RECOGNIZER'
                     (defthm ,recognizer-tp
-                      (booleanp (,recognizer ,frame))
+                      (booleanp (,recognizer ,struct))
                       :rule-classes :type-prescription)
 
                     (defthm ,recognizer-cr
-                      (implies (,recognizer ,frame)
+                      (implies (,recognizer ,struct)
                                ,(if (consp fields)
-                                    `(and (consp ,frame)
-                                          (true-listp ,frame))
-                                    `(null ,frame)))
+                                    `(and (consp ,struct)
+                                          (true-listp ,struct))
+                                    `(null ,struct)))
                       :rule-classes :compound-recognizer)
 
                     (defthm ,recognizer-of-creator
                       (,recognizer (,creator)))
 
                     (defthm ,recognizer-of-fixer
-                      (,recognizer (,fixer ,frame))
+                      (,recognizer (,fixer ,struct))
                       :hints
                       (("Goal"
                         :in-theory (disable ,recognizer
@@ -637,22 +637,22 @@
                     ;; `FIXER'
                     (defthm ,fixer-tp
                       ,(if (consp fields)
-                           `(and (consp (,fixer ,frame))
-                                 (true-listp (,fixer ,frame)))
-                           `(null (,fixer ,frame)))
+                           `(and (consp (,fixer ,struct))
+                                 (true-listp (,fixer ,struct)))
+                           `(null (,fixer ,struct)))
                       :rule-classes :type-prescription)
 
                     (defthm ,fixer-when-recognizer
-                      (implies (,recognizer ,frame)
-                               (equal (,fixer ,frame)
-                                      ,frame))
+                      (implies (,recognizer ,struct)
+                               (equal (,fixer ,struct)
+                                      ,struct))
                       :hints
                       (("Goal"
                         :in-theory (disable ,recognizer))))
 
                     (defthm ,fixer-when-not-recognizer
-                      (implies (not (,recognizer ,frame))
-                               (equal (,fixer ,frame)
+                      (implies (not (,recognizer ,struct))
+                               (equal (,fixer ,struct)
                                       (,creator)))
                       :hints
                       (("Goal"
@@ -660,7 +660,7 @@
 
                     ;; `EQUIV'
                     (defthm ,equiv-tp
-                      (booleanp (,equiv ,%frame ,frame))
+                      (booleanp (,equiv ,%struct ,struct))
                       :rule-classes :type-prescription)
 
                     (defequiv ,equiv
@@ -668,20 +668,20 @@
                       (("Goal"
                         :in-theory (disable ,fixer))))
 
-                    (defcong ,equiv equal (,fixer ,frame) 1
+                    (defcong ,equiv equal (,fixer ,struct) 1
                       :hints
                       (("Goal"
                         :in-theory (disable ,fixer))))
 
                     (defthm ,fixer-mod-equiv
-                      (,equiv (,fixer ,frame) ,frame)
+                      (,equiv (,fixer ,struct) ,struct)
                       :hints
                       (("Goal"
                         :in-theory (disable ,fixer))))
 
                     (defthm ,equiv-when-not-recognizer
-                      (implies (not (,recognizer ,frame))
-                               (,equiv ,frame (,creator)))
+                      (implies (not (,recognizer ,struct))
+                               (,equiv ,struct (,creator)))
                       :hints
                       (("Goal"
                         :in-theory (disable ,fixer))))
@@ -712,10 +712,10 @@
 
                     ,@(and (consp fields)
                            `((defthm ,view-elim
-                               (implies (,recognizer ,frame)
+                               (implies (,recognizer ,struct)
                                         (equal (,view ,@(loop$ :for accessor :in accessors
-                                                              :collect `(,accessor ,frame)))
-                                               ,frame))
+                                                              :collect `(,accessor ,struct)))
+                                               ,struct))
                                :rule-classes
                                (:rewrite
                                 :elim)
@@ -738,19 +738,19 @@
                             :as accessor :in accessors
                             :when recognizer
                             :collect `(defthm ,(symbolicate$ pkg-witness recognizer "-OF-" accessor)
-                                        (,recognizer (,accessor ,frame))
+                                        (,recognizer (,accessor ,struct))
                                         :rule-classes
                                         (:rewrite
                                          :type-prescription)))
 
                     ,@(loop$ :for accessor :in accessors
-                            :collect `(defcong ,equiv equal (,accessor ,frame) 1))
+                            :collect `(defcong ,equiv equal (,accessor ,struct) 1))
 
                     ,@(loop$ :for accessor :in accessors
                             :as initial-element :in initial-elements
                             :collect `(defthmd ,(symbolicate$ pkg-witness accessor "-WHEN-NOT-" recognizer)
-                                        (implies (not (,recognizer ,frame))
-                                                 (equal (,accessor ,frame)
+                                        (implies (not (,recognizer ,struct))
+                                                 (equal (,accessor ,struct)
                                                         ,initial-element))))
 
                     ,@(loop$ :for accessor :in accessors
@@ -770,14 +770,14 @@
 
                     ;; `UPDATERS'
                     ,@(let ((arguments (loop$ :for accessor :in accessors
-                                             :collect `(,accessor (double-rewrite ,frame)))))
+                                             :collect `(,accessor (double-rewrite ,struct)))))
                         (loop$ :for i :from 0 :to (1- (len fields))
                               :as field :in fields
                               :as updater :in updaters
                               :collect `(defthmd ,(symbolicate$ pkg-witness updater "-RW")
-                                          (implies (syntaxp (not (and (consp ,frame)
-                                                                      (eq (car ,frame) ',view))))
-                                                   (equal (,updater ,field ,frame)
+                                          (implies (syntaxp (not (and (consp ,struct)
+                                                                      (eq (car ,struct) ',view))))
+                                                   (equal (,updater ,field ,struct)
                                                           (,view ,@(update-nth i field arguments))))
                                           :hints
                                           ((acl2::equal-by-nths-hint)))))
@@ -791,28 +791,28 @@
                                         :hints
                                         ((acl2::equal-by-nths-hint))))
 
-                    ;; `FRAME-EQUAL'
-                    (defun-nx ,frame-equal (,%frame ,frame)
+                    ;; `STRUCT-EQUAL'
+                    (defun-nx ,struct-equal (,%struct ,struct)
                       (declare (xargs :guard t
                                       :verify-guards nil))
-                      (and (,recognizer ,%frame)
-                           (,recognizer ,frame)
+                      (and (,recognizer ,%struct)
+                           (,recognizer ,struct)
                            ,@(loop$ :for accessor :in accessors
-                                   :collect `(equal (,accessor ,%frame)
-                                                    (,accessor ,frame)))))
+                                   :collect `(equal (,accessor ,%struct)
+                                                    (,accessor ,struct)))))
 
-                    (table equality ',frame ',frame-equal)
+                    (table equality ',struct ',struct-equal)
 
-                    (defthm ,frame-equal-fc
-                      (implies (,frame-equal ,%frame ,frame)
-                               (equal ,%frame ,frame))
+                    (defthm ,struct-equal-fc
+                      (implies (,struct-equal ,%struct ,struct)
+                               (equal ,%struct ,struct))
                       :rule-classes
                       ((:forward-chaining :trigger-terms
-                                          ((,frame-equal ,%frame ,frame))
+                                          ((,struct-equal ,%struct ,struct))
                                           :corollary
                                           (implies t
-                                                   (implies (,frame-equal ,%frame ,frame)
-                                                            (equal ,%frame ,frame)))))
+                                                   (implies (,struct-equal ,%struct ,struct)
+                                                            (equal ,%struct ,struct)))))
                       :hints
                       ((acl2::equal-by-nths-hint)
                        ,@(and (consp fields)
@@ -820,8 +820,8 @@
                                  :cases ,(loop$ :for i :from 0 :to (1- (len fields))
                                                :collect `(equal acl2::n ,i)))))))))
 
-                (stobj$a-property (make frame$a-property
-                                        :name frame
+                (stobj$a-property (make struct$a-property
+                                        :name struct
                                         :recognizer recognizer
                                         :creator creator
                                         :fixer fixer
@@ -843,4 +843,4 @@
 
               ,@epilogue
 
-              (table stobj$a ',frame ',stobj$a-property)))))))
+              (table stobj$a ',struct ',stobj$a-property)))))))

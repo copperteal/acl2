@@ -32,7 +32,7 @@
 
 (include-book "std/basic/arith-equivs" :dir :system)
 
-(include-book "../constructors/frame-a")
+(include-book "../constructors/struct-a")
 
 (defun null-symbol-fix (x)
   (declare (xargs :guard t))
@@ -80,9 +80,9 @@
 
 
 ;;;; Concrete Tests
-(atomic-stobjs::define-frame$a fr$a/empty)
+(atomic-stobjs::defstruct$a fr$a/empty)
 
-(atomic-stobjs::define-frame$a fr$a
+(atomic-stobjs::defstruct$a fr$a
   (f0 :recognizer natp
       :fixer nfix
       :equiv nat-equiv
@@ -96,7 +96,7 @@
       :equiv string-equiv
       :initial-element ""))
 
-(atomic-stobjs::define-frame$a fr$a/big
+(atomic-stobjs::defstruct$a fr$a/big
   (f0) (f1) (f2) (f3)
   (f4) (f5) (f6) (f7)
   (f8) (f9) (f10) (f11)

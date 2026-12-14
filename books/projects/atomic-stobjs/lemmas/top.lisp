@@ -32,6 +32,6 @@
 
 #|
 (include-book "vector/top")
-(include-book "hash-table/top")
-(include-book "frame/top")
+(include-book "table/top")
+(include-book "struct/top")
 |#

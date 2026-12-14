@@ -33,8 +33,8 @@
 (include-book "std/basic/arith-equivs" :dir :system)
 
 (include-book "../constructors/vector")
-(include-book "../constructors/hash-table")
-(include-book "../constructors/frame")
+(include-book "../constructors/table")
+(include-book "../constructors/struct")
 (include-book "../constructors/congruent")
 (include-book "../constructors/copy")
 (include-book "../constructors/export")
@@ -105,7 +105,7 @@
 
 (defequiv keyword-equiv)
 
-(atomic-stobjs::define-hash-table ht0 eq
+(atomic-stobjs::deftable ht0 eq
   :element-type unsigned-byte
   :key-recognizer keywordp
   :key-fixer keyword-fix
@@ -124,7 +124,7 @@
 (atomic-stobjs::define-export ht0)
 
 
-(atomic-stobjs::define-frame fr0
+(atomic-stobjs::defstruct fr0
   (f0 :element-type (unsigned-byte 8)
       :recognizer bytep
       :fixer byte-fix

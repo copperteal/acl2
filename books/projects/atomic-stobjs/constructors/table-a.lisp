@@ -31,7 +31,7 @@
 (set-verify-guards-eagerness 2)
 
 #|
-(include-book "../lemmas/hash-table-a")
+(include-book "../lemmas/table-a")
 |#
 
 (include-book "std/osets/top" :dir :system)
@@ -55,9 +55,9 @@
   (set::equiv (set::sfix x) x))
 
 
-;;;; `DEFINE-HASH-TABLE$A'
-(defmacro define-hash-table$a
-    (hash-table test
+;;;; `DEFTABLE$A'
+(defmacro deftable$a
+    (table test
      &key
        (key-recognizer 'nil)
        (key-fixer 'nil)
@@ -97,7 +97,7 @@
        (pkg-witness 'nil pkg-witness-supplied-p)
        (debug 'nil))
 
-  (declare (xargs :guard (and (symbolp hash-table)
+  (declare (xargs :guard (and (symbolp table)
                               (symbolp test)
                               (member test '(eq eql hons-equal equal) :test 'eq)
                               (symbol-listp (list key-recognizer
@@ -150,7 +150,7 @@
             *constructor-output*)
 
      (make-event
-       (let* ((hash-table ',hash-table)
+       (let* ((table ',table)
               (pkg-witness (pkg-witness-fix (if ',pkg-witness-supplied-p
                                                 ',pkg-witness
                                                 (current-package state))))
@@ -164,7 +164,7 @@
               (key-fixer ',key-fixer)
               (key-equiv (or ',key-equiv
                              'equal))
-              (default-key-name (symbolicate$ pkg-witness "*" hash-table "-DEFAULT-KEY*"))
+              (default-key-name (symbolicate$ pkg-witness "*" table "-DEFAULT-KEY*"))
               (default-key default-key-name)
 
               (val (or ',val
@@ -199,7 +199,7 @@
                            (t
                             'equal)))
               (default-val-name (and (not stobj-property)
-                                     (symbolicate$ pkg-witness "*" hash-table "-DEFAULT-VAL*")))
+                                     (symbolicate$ pkg-witness "*" table "-DEFAULT-VAL*")))
               (default-val (if val-creator
                                `(,val-creator)
                                default-val-name))
@@ -230,52 +230,52 @@
 
               ;; Interface Symbols
               (recognizer (or recognizer
-                              (symbolicate$ pkg-witness hash-table (make-predicate-suffix hash-table))))
+                              (symbolicate$ pkg-witness table (make-predicate-suffix table))))
               (creator (or creator
-                           (symbolicate$ pkg-witness "CREATE-" hash-table)))
+                           (symbolicate$ pkg-witness "CREATE-" table)))
               (fixer (or fixer
-                         (symbolicate$ pkg-witness hash-table "-FIX")))
+                         (symbolicate$ pkg-witness table "-FIX")))
               (equiv (or equiv
-                         (symbolicate$ pkg-witness hash-table "-EQUIV")))
+                         (symbolicate$ pkg-witness table "-EQUIV")))
               (accessor (or accessor
-                            (symbolicate$ pkg-witness hash-table "-GET")))
+                            (symbolicate$ pkg-witness table "-GET")))
               (updater (or updater
-                           (symbolicate$ pkg-witness hash-table "-PUT")))
+                           (symbolicate$ pkg-witness table "-PUT")))
               (boundp (or boundp
-                          (symbolicate$ pkg-witness hash-table "-BNDP")))
+                          (symbolicate$ pkg-witness table "-BNDP")))
               (getp (or getp
-                        (symbolicate$ pkg-witness hash-table "-GETP")))
+                        (symbolicate$ pkg-witness table "-GETP")))
               (remover (or remover
-                           (symbolicate$ pkg-witness hash-table "-REM")))
+                           (symbolicate$ pkg-witness table "-REM")))
               (count (or count
-                         (symbolicate$ pkg-witness hash-table "-CNT")))
+                         (symbolicate$ pkg-witness table "-CNT")))
               (clear (or clear
-                         (symbolicate$ pkg-witness hash-table "-CLR")))
+                         (symbolicate$ pkg-witness table "-CLR")))
               (init (or init
-                        (symbolicate$ pkg-witness hash-table "-INIT")))
+                        (symbolicate$ pkg-witness table "-INIT")))
               (keysp (if (and copyable
                               key-recognizer)
                          (or keysp
-                             (symbolicate$ pkg-witness hash-table "-KEYS-P"))
+                             (symbolicate$ pkg-witness table "-KEYS-P"))
                          'set::setp))
               (keys-fix (if (and copyable
                                  key-recognizer)
                             (or keys-fix
-                                (symbolicate$ pkg-witness hash-table "-KEYS-FIX"))
+                                (symbolicate$ pkg-witness table "-KEYS-FIX"))
                             'set::sfix))
               (keys-equiv (if (and copyable
                                    key-recognizer)
                               (or keys-equiv
-                                  (symbolicate$ pkg-witness hash-table "-KEYS-EQUIV"))
+                                  (symbolicate$ pkg-witness table "-KEYS-EQUIV"))
                               'set::equiv))
               (keys (or keys
-                        (symbolicate$ pkg-witness hash-table "-KEYS")))
+                        (symbolicate$ pkg-witness table "-KEYS")))
               (keys-set (or keys-set
-                            (symbolicate$ pkg-witness hash-table "-KEYS-SET")))
+                            (symbolicate$ pkg-witness table "-KEYS-SET")))
               (contents (if copyable
                             (or contents
-                                (symbolicate$ pkg-witness hash-table "-CONTENTS"))
-                            hash-table))
+                                (symbolicate$ pkg-witness table "-CONTENTS"))
+                            table))
               (%contents (symbolicate$ pkg-witness "%" contents))
               (contents-recognizer (if copyable
                                        (symbolicate$ pkg-witness contents "-P")
@@ -312,10 +312,10 @@
                                  init))
 
               ;; Prologue
-              (hash-table-begin (symbolicate$ pkg-witness hash-table "-BEGIN"))
-              (hash-table-end (symbolicate$ pkg-witness hash-table "-END"))
+              (table-begin (symbolicate$ pkg-witness table "-BEGIN"))
+              (table-end (symbolicate$ pkg-witness table "-END"))
               (prologue
-               `((deflabel ,hash-table-begin)
+               `((deflabel ,table-begin)
 
                  (defconst ,default-key-name ',',default-key)
 
@@ -330,8 +330,8 @@
               (val-fixer-constraints (symbolicate$ "ATOMIC-STOBJS" val-fixer "-CONSTRAINTS-2"))
               (val-equiv-constraints (symbolicate$ "ATOMIC-STOBJS" val-equiv "-CONSTRAINTS-2"))
 
-              (hash-table-constraints/unique (symbolicate$ pkg-witness hash-table "-CONSTRAINTS/UNIQUE"))
-              (hash-table-constraints/copyable (symbolicate$ pkg-witness hash-table "-CONSTRAINTS/COPYABLE"))
+              (table-constraints/unique (symbolicate$ pkg-witness table "-CONSTRAINTS/UNIQUE"))
+              (table-constraints/copyable (symbolicate$ pkg-witness table "-CONSTRAINTS/COPYABLE"))
 
               (keysp-tp (symbolicate$ pkg-witness keysp "-TP"))
               (keysp-cr (symbolicate$ pkg-witness keysp "-CR"))
@@ -474,28 +474,28 @@
               (keys-set-of-keys-free (symbolicate$ pkg-witness keys-set-of-keys "-FREE"))
               (keys-set-of-keys-set (symbolicate$ pkg-witness keys-set "-OF-" keys-set))
 
-              (%hash-table (symbolicate$ pkg-witness "%" hash-table))
-              (keys-equal (symbolicate$ pkg-witness hash-table "-KEYS-EQUAL"))
+              (%table (symbolicate$ pkg-witness "%" table))
+              (keys-equal (symbolicate$ pkg-witness table "-KEYS-EQUAL"))
               ;; (keys-equal-necc (symbolicate$ pkg-witness keys-equal "-NECC"))
               (keys-equal-witness (symbolicate$ pkg-witness keys-equal "-WITNESS"))
-              (vals-equal (symbolicate$ pkg-witness hash-table "-VALS-EQUAL"))
+              (vals-equal (symbolicate$ pkg-witness table "-VALS-EQUAL"))
               ;; (vals-equal-necc (symbolicate$ pkg-witness vals-equal "-NECC"))
               (vals-equal-witness (symbolicate$ pkg-witness vals-equal "-WITNESS"))
-              (hash-table-equal (symbolicate$ pkg-witness hash-table "-EQUAL"))
-              (hash-table-equal-constraints (symbolicate$ pkg-witness hash-table-equal "-CONSTRAINTS"))
-              (hash-table-equal-fc (symbolicate$ pkg-witness hash-table-equal "-FC"))
+              (table-equal (symbolicate$ pkg-witness table "-EQUAL"))
+              (table-equal-constraints (symbolicate$ pkg-witness table-equal "-CONSTRAINTS"))
+              (table-equal-fc (symbolicate$ pkg-witness table-equal "-FC"))
 
               ;; Epilogue
-              (hash-table-theory (symbolicate$ pkg-witness hash-table "-THEORY"))
-              (hash-table-aggressive (symbolicate$ pkg-witness hash-table "-AGGRESSIVE"))
+              (table-theory (symbolicate$ pkg-witness table "-THEORY"))
+              (table-aggressive (symbolicate$ pkg-witness table "-AGGRESSIVE"))
               (epilogue
-               `((deflabel ,hash-table-end)
+               `((deflabel ,table-end)
 
-                 (deftheory-static ,hash-table-theory
+                 (deftheory-static ,table-theory
                    (set-difference-theories
                     (set-difference-theories
-                     (current-theory ',hash-table-end)
-                     (current-theory ',hash-table-begin))
+                     (current-theory ',table-end)
+                     (current-theory ',table-begin))
                     ',(append
                        (list contents-recognizer
                              contents-creator
@@ -509,7 +509,7 @@
                              contents-count
                              contents-clear
                              contents-init
-                             hash-table-equal)
+                             table-equal)
                        (and copyable
                             (list recognizer
                                   creator
@@ -530,7 +530,7 @@
                                   keys-fix
                                   keys-equiv)))))
 
-                 (deftheory-static ,hash-table-aggressive
+                 (deftheory-static ,table-aggressive
                    ',(append
                       (list accessor-when-not-recognizer
                             accessor-of-updater
@@ -573,90 +573,90 @@
                                  subset-when-keysp))))
 
                  (in-theory
-                   (union-theories (current-theory ',hash-table-begin)
-                                   (theory ',hash-table-theory)))
+                   (union-theories (current-theory ',table-begin)
+                                   (theory ',table-theory)))
 
                  (in-theory
-                   ;; Ensure `:USE' `HASH-TABLE-EQUAL' automagically works.
+                   ;; Ensure `:USE' `TABLE-EQUAL' automagically works.
                    (enable ,keys-equal
                            ,vals-equal))))
 
               ;; Functional Instantiation
               (fi-bindings
                (append
-                (list `(lem-hash-table$a::keysp ,keysp)
-                      `(lem-hash-table$a::keys-fix ,keys-fix)
-                      `(lem-hash-table$a::keys-equiv ,keys-equiv)
+                (list `(lem-table$a::keysp ,keysp)
+                      `(lem-table$a::keys-fix ,keys-fix)
+                      `(lem-table$a::keys-equiv ,keys-equiv)
 
-                      `(lem-hash-table$a::key-recognizer ,(or key-recognizer
-                                                              '(lambda (key)
-                                                                t)))
-                      `(lem-hash-table$a::default-key (lambda ()
-                                                        ,default-key-name))
-                      `(lem-hash-table$a::key-fixer ,(or key-fixer
+                      `(lem-table$a::key-recognizer ,(or key-recognizer
                                                          '(lambda (key)
-                                                           key)))
-                      `(lem-hash-table$a::key-equiv ,key-equiv)
+                                                           t)))
+                      `(lem-table$a::default-key (lambda ()
+                                                   ,default-key-name))
+                      `(lem-table$a::key-fixer ,(or key-fixer
+                                                    '(lambda (key)
+                                                      key)))
+                      `(lem-table$a::key-equiv ,key-equiv)
 
-                      `(lem-hash-table$a::val-recognizer ,(or val-recognizer
-                                                              '(lambda (val)
-                                                                t)))
-                      `(lem-hash-table$a::default-val ,(or val-creator
-                                                           `(lambda ()
-                                                              ,default-val-name)))
-                      `(lem-hash-table$a::val-fixer ,(or val-fixer
+                      `(lem-table$a::val-recognizer ,(or val-recognizer
                                                          '(lambda (val)
-                                                           val)))
-                      `(lem-hash-table$a::val-equiv ,val-equiv)
+                                                           t)))
+                      `(lem-table$a::default-val ,(or val-creator
+                                                      `(lambda ()
+                                                         ,default-val-name)))
+                      `(lem-table$a::val-fixer ,(or val-fixer
+                                                    '(lambda (val)
+                                                      val)))
+                      `(lem-table$a::val-equiv ,val-equiv)
 
-                      `(lem-hash-table$a::recognizer/unique ,contents-recognizer)
-                      `(lem-hash-table$a::creator/unique ,contents-creator)
-                      `(lem-hash-table$a::fixer/unique ,contents-fixer)
-                      `(lem-hash-table$a::equiv/unique ,(if copyable
-                                                            `(lambda (%c c)
-                                                               (equal (,contents-fixer %c)
-                                                                      (,contents-fixer c)))
-                                                            equiv))
-                      `(lem-hash-table$a::accessor/unique ,contents-accessor)
-                      `(lem-hash-table$a::updater/unique ,contents-updater)
-                      `(lem-hash-table$a::boundp/unique ,contents-boundp)
-                      `(lem-hash-table$a::getp/unique ,contents-getp)
-                      `(lem-hash-table$a::remover/unique ,contents-remover)
-                      `(lem-hash-table$a::count/unique ,contents-count)
-                      `(lem-hash-table$a::clear/unique ,contents-clear)
-                      `(lem-hash-table$a::init/unique ,contents-init))
+                      `(lem-table$a::recognizer/unique ,contents-recognizer)
+                      `(lem-table$a::creator/unique ,contents-creator)
+                      `(lem-table$a::fixer/unique ,contents-fixer)
+                      `(lem-table$a::equiv/unique ,(if copyable
+                                                       `(lambda (%c c)
+                                                          (equal (,contents-fixer %c)
+                                                                 (,contents-fixer c)))
+                                                       equiv))
+                      `(lem-table$a::accessor/unique ,contents-accessor)
+                      `(lem-table$a::updater/unique ,contents-updater)
+                      `(lem-table$a::boundp/unique ,contents-boundp)
+                      `(lem-table$a::getp/unique ,contents-getp)
+                      `(lem-table$a::remover/unique ,contents-remover)
+                      `(lem-table$a::count/unique ,contents-count)
+                      `(lem-table$a::clear/unique ,contents-clear)
+                      `(lem-table$a::init/unique ,contents-init))
 
                 (and copyable
-                     (list `(lem-hash-table$a::recognizer/copyable ,recognizer)
-                           `(lem-hash-table$a::creator/copyable ,creator)
-                           `(lem-hash-table$a::fixer/copyable ,fixer)
-                           `(lem-hash-table$a::equiv/copyable ,equiv)
-                           `(lem-hash-table$a::accessor/copyable ,accessor)
-                           `(lem-hash-table$a::updater/copyable ,updater)
-                           `(lem-hash-table$a::boundp/copyable ,boundp)
-                           `(lem-hash-table$a::getp/copyable ,getp)
-                           `(lem-hash-table$a::remover/copyable ,remover)
-                           `(lem-hash-table$a::count/copyable ,count)
-                           `(lem-hash-table$a::clear/copyable ,clear)
-                           `(lem-hash-table$a::init/copyable ,init)
-                           `(lem-hash-table$a::keys ,keys)
-                           `(lem-hash-table$a::keys-set ,keys-set)))))
+                     (list `(lem-table$a::recognizer/copyable ,recognizer)
+                           `(lem-table$a::creator/copyable ,creator)
+                           `(lem-table$a::fixer/copyable ,fixer)
+                           `(lem-table$a::equiv/copyable ,equiv)
+                           `(lem-table$a::accessor/copyable ,accessor)
+                           `(lem-table$a::updater/copyable ,updater)
+                           `(lem-table$a::boundp/copyable ,boundp)
+                           `(lem-table$a::getp/copyable ,getp)
+                           `(lem-table$a::remover/copyable ,remover)
+                           `(lem-table$a::count/copyable ,count)
+                           `(lem-table$a::clear/copyable ,clear)
+                           `(lem-table$a::init/copyable ,init)
+                           `(lem-table$a::keys ,keys)
+                           `(lem-table$a::keys-set ,keys-set)))))
 
               (fi-bindings-with-contents-skolem
-               (list* `(lem-hash-table$a::keys-equal/unique ,keys-equal)
-                      `(lem-hash-table$a::keys-equal/unique-witness ,keys-equal-witness)
-                      `(lem-hash-table$a::vals-equal/unique ,vals-equal)
-                      `(lem-hash-table$a::vals-equal/unique-witness ,vals-equal-witness)
-                      `(lem-hash-table$a::equal/unique ,hash-table-equal)
+               (list* `(lem-table$a::keys-equal/unique ,keys-equal)
+                      `(lem-table$a::keys-equal/unique-witness ,keys-equal-witness)
+                      `(lem-table$a::vals-equal/unique ,vals-equal)
+                      `(lem-table$a::vals-equal/unique-witness ,vals-equal-witness)
+                      `(lem-table$a::equal/unique ,table-equal)
                       fi-bindings))
               (fi-bindings-with-skolem
                (append
                 (and copyable
-                     (list `(lem-hash-table$a::keys-equal/copyable ,keys-equal)
-                           `(lem-hash-table$a::keys-equal/copyable-witness ,keys-equal-witness)
-                           `(lem-hash-table$a::vals-equal/copyable ,vals-equal)
-                           `(lem-hash-table$a::vals-equal/copyable-witness ,vals-equal-witness)
-                           `(lem-hash-table$a::equal/copyable ,hash-table-equal)))
+                     (list `(lem-table$a::keys-equal/copyable ,keys-equal)
+                           `(lem-table$a::keys-equal/copyable-witness ,keys-equal-witness)
+                           `(lem-table$a::vals-equal/copyable ,vals-equal)
+                           `(lem-table$a::vals-equal/copyable-witness ,vals-equal-witness)
+                           `(lem-table$a::equal/copyable ,table-equal)))
                 fi-bindings-with-contents-skolem))
 
               (body
@@ -731,7 +731,7 @@
                     (deflabel end-of-prologue))
 
                   (local
-                    (include-book "projects/atomic-stobjs/lemmas/hash-table-a" :dir :system))
+                    (include-book "projects/atomic-stobjs/lemmas/table-a" :dir :system))
 
                   (local
                     (table acl2::theory-invariant-table nil nil :clear))
@@ -741,7 +741,7 @@
                       (union-theories (current-theory 'acl2::ground-zero)
                                       (set-difference-theories
                                        (universal-theory 'end-of-prologue)
-                                       (universal-theory ',hash-table-begin)))))
+                                       (universal-theory ',table-begin)))))
 
                   ,@(and absstobj-info
                          `((local
@@ -789,7 +789,7 @@
                              (equal (,keys-fix ,%set)
                                     (,keys-fix ,set)))))
 
-                  ;; If hash-table isn't copyable, then all "CONTENTS"-prefixed
+                  ;; If table isn't copyable, then all "CONTENTS"-prefixed
                   ;; symbols refer to their non-prefixed base.
                   (defun ,contents-recognizer (,contents)
                     (declare (xargs :guard t))
@@ -807,11 +807,11 @@
                         (null ,contents)))
 
                   ,@(and copyable
-                         `((defun ,recognizer (,hash-table)
+                         `((defun ,recognizer (,table)
                              (declare (xargs :guard t))
-                             (and (consp ,hash-table)
-                                  (,keysp (car ,hash-table))
-                                  (,contents-recognizer (cdr ,hash-table))))))
+                             (and (consp ,table)
+                                  (,keysp (car ,table))
+                                  (,contents-recognizer (cdr ,table))))))
 
                   (defun-nx ,contents-creator ()
                     (declare (xargs :guard t))
@@ -829,17 +829,17 @@
                         (,contents-creator)))
 
                   ,@(and copyable
-                         `((defun ,fixer (,hash-table)
-                             (declare (xargs :guard (,recognizer ,hash-table)))
-                             (if (,recognizer ,hash-table)
-                                 ,hash-table
+                         `((defun ,fixer (,table)
+                             (declare (xargs :guard (,recognizer ,table)))
+                             (if (,recognizer ,table)
+                                 ,table
                                  (,creator)))))
 
-                  (defun ,equiv (,%hash-table ,hash-table)
-                    (declare (xargs :guard (and (,recognizer ,%hash-table)
-                                                (,recognizer ,hash-table))))
-                    (equal (,fixer ,%hash-table)
-                           (,fixer ,hash-table)))
+                  (defun ,equiv (,%table ,table)
+                    (declare (xargs :guard (and (,recognizer ,%table)
+                                                (,recognizer ,table))))
+                    (equal (,fixer ,%table)
+                           (,fixer ,table)))
 
                   (defun ,contents-accessor (,key ,contents)
                     (declare (xargs :guard ,(if key-recognizer
@@ -862,15 +862,15 @@
                          (,contents-accessor ,key (cdr ,contents))))))
 
                   ,@(and copyable
-                         `((defun ,accessor (,key ,hash-table)
+                         `((defun ,accessor (,key ,table)
                              (declare (xargs :guard ,(if key-recognizer
                                                          `(and (,key-recognizer ,key)
-                                                               (,recognizer ,hash-table))
-                                                         `(,recognizer ,hash-table))))
+                                                               (,recognizer ,table))
+                                                         `(,recognizer ,table))))
                              (let (,@(and key-fixer
                                           `((,key (,key-fixer ,key))))
-                                   (,hash-table (,fixer ,hash-table)))
-                               (,contents-accessor ,key (cdr ,hash-table))))))
+                                   (,table (,fixer ,table)))
+                               (,contents-accessor ,key (cdr ,table))))))
 
                   (defun ,contents-updater (,key ,val ,contents)
                     (declare (xargs :guard ,(cond
@@ -905,28 +905,28 @@
                                (,contents-updater ,key ,val (cdr ,contents)))))))
 
                   ,@(and copyable
-                         `((defun ,updater (,key ,val ,hash-table)
+                         `((defun ,updater (,key ,val ,table)
                              (declare (xargs :guard ,(cond
                                                        ((and key-recognizer
                                                              guard-val-recognizer)
                                                         `(and (,key-recognizer ,key)
                                                               (,guard-val-recognizer ,val)
-                                                              (,recognizer ,hash-table)))
+                                                              (,recognizer ,table)))
                                                        (key-recognizer
                                                         `(and (,key-recognizer ,key)
-                                                              (,recognizer ,hash-table)))
+                                                              (,recognizer ,table)))
                                                        (guard-val-recognizer
                                                         `(and (,guard-val-recognizer ,val)
-                                                              (,recognizer ,hash-table)))
+                                                              (,recognizer ,table)))
                                                        (t
-                                                        `(,recognizer ,hash-table)))))
+                                                        `(,recognizer ,table)))))
                              (let (,@(and key-fixer
                                           `((,key (,key-fixer ,key))))
                                    ,@(and val-fixer
                                           `((,val (,val-fixer ,val))))
-                                     (,hash-table (,fixer ,hash-table)))
-                               (cons (car ,hash-table)
-                                     (,contents-updater ,key ,val (cdr ,hash-table)))))))
+                                     (,table (,fixer ,table)))
+                               (cons (car ,table)
+                                     (,contents-updater ,key ,val (cdr ,table)))))))
 
                   (defun ,contents-boundp (,key ,contents)
                     (declare (xargs :guard ,(if key-recognizer
@@ -947,15 +947,15 @@
                          (,contents-boundp ,key (cdr ,contents))))))
 
                   ,@(and copyable
-                         `((defun ,boundp (,key ,hash-table)
+                         `((defun ,boundp (,key ,table)
                              (declare (xargs :guard ,(if key-recognizer
                                                          `(and (,key-recognizer ,key)
-                                                               (,recognizer ,hash-table))
-                                                         `(,recognizer ,hash-table))))
+                                                               (,recognizer ,table))
+                                                         `(,recognizer ,table))))
                              (let (,@(and key-fixer
                                           `((,key (,key-fixer ,key))))
-                                   (,hash-table (,fixer ,hash-table)))
-                               (,contents-boundp ,key (cdr ,hash-table))))))
+                                   (,table (,fixer ,table)))
+                               (,contents-boundp ,key (cdr ,table))))))
 
                   (defun ,contents-getp (,key ,contents)
                     (declare (xargs :guard ,(if key-recognizer
@@ -969,15 +969,15 @@
                           (,contents-boundp ,key ,contents))))
 
                   ,@(and copyable
-                         `((defun ,getp (,key ,hash-table)
+                         `((defun ,getp (,key ,table)
                              (declare (xargs :guard ,(if key-recognizer
                                                          `(and (,key-recognizer ,key)
-                                                               (,recognizer ,hash-table))
-                                                         `(,recognizer ,hash-table))))
+                                                               (,recognizer ,table))
+                                                         `(,recognizer ,table))))
                              (let (,@(and key-fixer
                                           `((,key (,key-fixer ,key))))
-                                   (,hash-table (,fixer ,hash-table)))
-                               (,contents-getp ,key (cdr ,hash-table))))))
+                                   (,table (,fixer ,table)))
+                               (,contents-getp ,key (cdr ,table))))))
 
                   (defun ,contents-remover (,key ,contents)
                     (declare (xargs :guard ,(if key-recognizer
@@ -1000,16 +1000,16 @@
                                (,contents-remover ,key (cdr ,contents)))))))
 
                   ,@(and copyable
-                         `((defun ,remover (,key ,hash-table)
+                         `((defun ,remover (,key ,table)
                              (declare (xargs :guard ,(if key-recognizer
                                                          `(and (,key-recognizer ,key)
-                                                               (,recognizer ,hash-table))
-                                                         `(,recognizer ,hash-table))))
+                                                               (,recognizer ,table))
+                                                         `(,recognizer ,table))))
                              (let (,@(and key-fixer
                                           `((,key (,key-fixer ,key))))
-                                   (,hash-table (,fixer ,hash-table)))
-                               (cons (car ,hash-table)
-                                     (,contents-remover ,key (cdr ,hash-table)))))))
+                                   (,table (,fixer ,table)))
+                               (cons (car ,table)
+                                     (,contents-remover ,key (cdr ,table)))))))
 
                   (defun ,contents-count (,contents)
                     (declare (xargs :guard (,contents-recognizer ,contents)))
@@ -1019,10 +1019,10 @@
                           0)))
 
                   ,@(and copyable
-                         `((defun ,count (,hash-table)
-                             (declare (xargs :guard (,recognizer ,hash-table)))
-                             (let ((,hash-table (,fixer ,hash-table)))
-                               (,contents-count (cdr ,hash-table))))))
+                         `((defun ,count (,table)
+                             (declare (xargs :guard (,recognizer ,table)))
+                             (let ((,table (,fixer ,table)))
+                               (,contents-count (cdr ,table))))))
 
                   (defun ,contents-clear (,contents)
                     (declare (xargs :guard (,contents-recognizer ,contents))
@@ -1030,9 +1030,9 @@
                     (,contents-creator))
 
                   ,@(and copyable
-                         `((defun ,clear (,hash-table)
-                             (declare (xargs :guard (,recognizer ,hash-table))
-                                      (ignore ,hash-table))
+                         `((defun ,clear (,table)
+                             (declare (xargs :guard (,recognizer ,table))
+                                      (ignore ,table))
                              (,creator))))
 
                   (defun ,contents-init (ht-size rehash-size rehash-threshold ,contents)
@@ -1050,8 +1050,8 @@
                     (,contents-creator))
 
                   ,@(and copyable
-                         `((defun ,init (ht-size rehash-size rehash-threshold ,hash-table)
-                             (declare (xargs :guard (and (,recognizer ,hash-table)
+                         `((defun ,init (ht-size rehash-size rehash-threshold ,table)
+                             (declare (xargs :guard (and (,recognizer ,table)
                                                          (or (natp ht-size)
                                                              (not ht-size))
                                                          (or (and (rationalp rehash-size)
@@ -1061,22 +1061,22 @@
                                                                   (<= 0 rehash-threshold)
                                                                   (<= rehash-threshold 1))
                                                              (not rehash-threshold))))
-                                      (ignore ht-size rehash-size rehash-threshold ,hash-table))
+                                      (ignore ht-size rehash-size rehash-threshold ,table))
                              (,creator))))
 
                   ,@(and copyable
-                         `((defun ,keys (,hash-table)
-                             (declare (xargs :guard (,recognizer ,hash-table)))
-                             (let ((,hash-table (,fixer ,hash-table)))
-                               (car ,hash-table)))))
+                         `((defun ,keys (,table)
+                             (declare (xargs :guard (,recognizer ,table)))
+                             (let ((,table (,fixer ,table)))
+                               (car ,table)))))
 
                   ,@(and copyable
-                         `((defun ,keys-set (,set ,hash-table)
+                         `((defun ,keys-set (,set ,table)
                              (declare (xargs :guard (and (,keysp ,set)
-                                                         (,recognizer ,hash-table))))
+                                                         (,recognizer ,table))))
                              (let ((,set (,keys-fix ,set))
-                                   (,hash-table (,fixer ,hash-table)))
-                               (cons ,set (cdr ,hash-table))))))
+                                   (,table (,fixer ,table)))
+                               (cons ,set (cdr ,table))))))
 
                   ;; (local
                   ;;   ;; This is a hack.
@@ -1103,7 +1103,7 @@
                                (:e ,contents-remover))))
 
                   (local
-                    (defthm ,hash-table-constraints/unique
+                    (defthm ,table-constraints/unique
                       (and (equal (,contents-recognizer ,contents)
                                   (if (consp ,contents)
                                       (if (consp (car ,contents))
@@ -1256,13 +1256,13 @@
                       (("Goal"
                         :do-not-induct t
                         :use (:instance (:functional-instance
-                                         lem-hash-table$a::hash-table-constraints/unique
+                                         lem-table$a::table-constraints/unique
                                          ,@fi-bindings)
-                                        (lem-hash-table$a::hash-table ,contents)
-                                        (lem-hash-table$a::key ,key)
-                                        (lem-hash-table$a::val ,val)
+                                        (lem-table$a::table ,contents)
+                                        (lem-table$a::key ,key)
+                                        (lem-table$a::val ,val)
                                         ,@(and (not copyable)
-                                               `((lem-hash-table$a::%hash-table ,%contents))))))))
+                                               `((lem-table$a::%table ,%contents))))))))
 
                   (local
                     (in-theory
@@ -1307,7 +1307,7 @@
 
                   ,@(and copyable
                          `((local
-                             (defthm ,hash-table-constraints/copyable
+                             (defthm ,table-constraints/copyable
                                (and (equal (,keysp ,set)
                                            (if (consp ,set)
                                                ,(if key-recognizer
@@ -1332,77 +1332,77 @@
                                            (if (,keysp ,set) ,set 'nil))
                                     (equal (,keys-equiv ,%set ,set)
                                            (equal (,keys-fix ,%set) (,keys-fix ,set)))
-                                    (equal (,recognizer ,hash-table)
-                                           (if (consp ,hash-table)
-                                               (if (,keysp (car ,hash-table))
-                                                   (,contents-recognizer (cdr ,hash-table))
+                                    (equal (,recognizer ,table)
+                                           (if (consp ,table)
+                                               (if (,keysp (car ,table))
+                                                   (,contents-recognizer (cdr ,table))
                                                    'nil)
                                                'nil))
                                     (equal (,creator)
                                            (cons 'nil (,contents-creator)))
-                                    (equal (,fixer ,hash-table)
-                                           (if (,recognizer ,hash-table)
-                                               ,hash-table
+                                    (equal (,fixer ,table)
+                                           (if (,recognizer ,table)
+                                               ,table
                                                (,creator)))
-                                    (equal (,equiv ,%hash-table ,hash-table)
-                                           (equal (,fixer ,%hash-table)
-                                                  (,fixer ,hash-table)))
-                                    (equal (,accessor ,key ,hash-table)
-                                           ((lambda (,key ,hash-table)
-                                              (,contents-accessor ,key (cdr ,hash-table)))
+                                    (equal (,equiv ,%table ,table)
+                                           (equal (,fixer ,%table)
+                                                  (,fixer ,table)))
+                                    (equal (,accessor ,key ,table)
+                                           ((lambda (,key ,table)
+                                              (,contents-accessor ,key (cdr ,table)))
                                             ,(if key-fixer
                                                  `(,key-fixer ,key)
                                                  key)
-                                            (,fixer ,hash-table)))
-                                    (equal (,updater ,key ,val ,hash-table)
-                                           ((lambda (,key ,val ,hash-table)
-                                              (cons (car ,hash-table)
-                                                    (,contents-updater ,key ,val (cdr ,hash-table))))
+                                            (,fixer ,table)))
+                                    (equal (,updater ,key ,val ,table)
+                                           ((lambda (,key ,val ,table)
+                                              (cons (car ,table)
+                                                    (,contents-updater ,key ,val (cdr ,table))))
                                             ,(if key-fixer
                                                  `(,key-fixer ,key)
                                                  key)
                                             ,(if val-fixer
                                                  `(,val-fixer ,val)
                                                  val)
-                                            (,fixer ,hash-table)))
-                                    (equal (,boundp ,key ,hash-table)
-                                           ((lambda (,key ,hash-table)
-                                              (,contents-boundp ,key (cdr ,hash-table)))
+                                            (,fixer ,table)))
+                                    (equal (,boundp ,key ,table)
+                                           ((lambda (,key ,table)
+                                              (,contents-boundp ,key (cdr ,table)))
                                             ,(if key-fixer
                                                  `(,key-fixer ,key)
                                                  key)
-                                            (,fixer ,hash-table)))
-                                    (equal (,getp ,key ,hash-table)
-                                           ((lambda (,key ,hash-table)
-                                              (,contents-getp ,key (cdr ,hash-table)))
+                                            (,fixer ,table)))
+                                    (equal (,getp ,key ,table)
+                                           ((lambda (,key ,table)
+                                              (,contents-getp ,key (cdr ,table)))
                                             ,(if key-fixer
                                                  `(,key-fixer ,key)
                                                  key)
-                                            (,fixer ,hash-table)))
-                                    (equal (,remover ,key ,hash-table)
-                                           ((lambda (,key ,hash-table)
-                                              (cons (car ,hash-table)
-                                                    (,contents-remover ,key (cdr ,hash-table))))
+                                            (,fixer ,table)))
+                                    (equal (,remover ,key ,table)
+                                           ((lambda (,key ,table)
+                                              (cons (car ,table)
+                                                    (,contents-remover ,key (cdr ,table))))
                                             ,(if key-fixer
                                                  `(,key-fixer ,key)
                                                  key)
-                                            (,fixer ,hash-table)))
-                                    (equal (,count ,hash-table)
-                                           ((lambda (,hash-table)
-                                              (,contents-count (cdr ,hash-table)))
-                                            (,fixer ,hash-table)))
-                                    (equal (,clear ,hash-table)
+                                            (,fixer ,table)))
+                                    (equal (,count ,table)
+                                           ((lambda (,table)
+                                              (,contents-count (cdr ,table)))
+                                            (,fixer ,table)))
+                                    (equal (,clear ,table)
                                            (,creator))
-                                    (equal (,init ht-size rehash-size rehash-threshold ,hash-table)
+                                    (equal (,init ht-size rehash-size rehash-threshold ,table)
                                            (,creator))
-                                    (equal (,keys ,hash-table)
-                                           ((lambda (,hash-table) (car ,hash-table))
-                                            (,fixer ,hash-table)))
-                                    (equal (,keys-set ,set ,hash-table)
-                                           ((lambda (,set ,hash-table)
-                                              (cons ,set (cdr ,hash-table)))
+                                    (equal (,keys ,table)
+                                           ((lambda (,table) (car ,table))
+                                            (,fixer ,table)))
+                                    (equal (,keys-set ,set ,table)
+                                           ((lambda (,set ,table)
+                                              (cons ,set (cdr ,table)))
                                             (,keys-fix ,set)
-                                            (,fixer ,hash-table))))
+                                            (,fixer ,table))))
                                :rule-classes ()
                                :hints
                                (("Goal"
@@ -1411,14 +1411,14 @@
                                                     set::sets-are-true-lists-compound-recognizer
                                                     (:e set::setp))
                                  :use (:instance (:functional-instance
-                                                  lem-hash-table$a::hash-table-constraints/copyable
+                                                  lem-table$a::table-constraints/copyable
                                                   ,@fi-bindings)
-                                                 (lem-hash-table$a::%hash-table ,%hash-table)
-                                                 (lem-hash-table$a::hash-table ,hash-table)
-                                                 (lem-hash-table$a::key ,key)
-                                                 (lem-hash-table$a::val ,val)
-                                                 (lem-hash-table$a::set ,set)
-                                                 (lem-hash-table$a::%set ,%set))))))))
+                                                 (lem-table$a::%table ,%table)
+                                                 (lem-table$a::table ,table)
+                                                 (lem-table$a::key ,key)
+                                                 (lem-table$a::val ,val)
+                                                 (lem-table$a::set ,set)
+                                                 (lem-table$a::%set ,%set))))))))
 
                   ,@(and copyable
                          `((local
@@ -1446,11 +1446,11 @@
                   ,@(and copyable
                          (append
                           `((defthm ,keysp-of-keys
-                              (,keysp (,keys ,hash-table))
+                              (,keysp (,keys ,table))
                               :hints
                               (("Goal"
                                 :by (:functional-instance
-                                     lem-hash-table$a::keysp-of-keys
+                                     lem-table$a::keysp-of-keys
                                      ,@fi-bindings)))))
                           (and key-recognizer
                                `((defthm ,keysp-tp
@@ -1459,7 +1459,7 @@
                                    :hints
                                    (("Goal"
                                      :by (:functional-instance
-                                          lem-hash-table$a::keysp-tp
+                                          lem-table$a::keysp-tp
                                           ,@fi-bindings))))
 
                                  (defthm ,keysp-cr
@@ -1469,7 +1469,7 @@
                                    :hints
                                    (("Goal"
                                      :by (:functional-instance
-                                          lem-hash-table$a::keysp-cr
+                                          lem-table$a::keysp-cr
                                           ,@fi-bindings))))
 
                                  (defthmd ,keysp-def
@@ -1483,7 +1483,7 @@
                                    :hints
                                    (("Goal"
                                      :by (:functional-instance
-                                          lem-hash-table$a::keysp-def
+                                          lem-table$a::keysp-def
                                           ,@fi-bindings))))
 
                                  (defthm ,setp-when-keysp
@@ -1492,7 +1492,7 @@
                                    :hints
                                    (("Goal"
                                      :by (:functional-instance
-                                          lem-hash-table$a::setp-when-keysp
+                                          lem-table$a::setp-when-keysp
                                           ,@fi-bindings))))
 
                                  (defthmd ,keysp-when-emptyp
@@ -1502,7 +1502,7 @@
                                    :hints
                                    (("Goal"
                                      :by (:functional-instance
-                                          lem-hash-table$a::keysp-when-emptyp
+                                          lem-table$a::keysp-when-emptyp
                                           ,@fi-bindings))))
 
                                  (defthm ,keysp-of-keys-fix
@@ -1510,7 +1510,7 @@
                                    :hints
                                    (("Goal"
                                      :by (:functional-instance
-                                          lem-hash-table$a::keysp-of-keys-fix
+                                          lem-table$a::keysp-of-keys-fix
                                           ,@fi-bindings))))
 
                                  (defthm ,keysp-of-sfix
@@ -1520,7 +1520,7 @@
                                    :hints
                                    (("Goal"
                                      :by (:functional-instance
-                                          lem-hash-table$a::keysp-of-sfix
+                                          lem-table$a::keysp-of-sfix
                                           ,@fi-bindings))))
 
                                  (defthm ,key-recognizer-of-head-when-keysp
@@ -1530,7 +1530,7 @@
                                    :hints
                                    (("Goal"
                                      :by (:functional-instance
-                                          lem-hash-table$a::key-recognizer-of-head-when-keysp
+                                          lem-table$a::key-recognizer-of-head-when-keysp
                                           ,@fi-bindings))))
 
                                  (defthm ,keysp-of-tail-when-keysp
@@ -1540,7 +1540,7 @@
                                    :hints
                                    (("Goal"
                                      :by (:functional-instance
-                                          lem-hash-table$a::keysp-of-tail-when-keysp
+                                          lem-table$a::keysp-of-tail-when-keysp
                                           ,@fi-bindings))))
 
 
@@ -1552,7 +1552,7 @@
                                    :hints
                                    (("Goal"
                                      :by (:functional-instance
-                                          lem-hash-table$a::keysp-of-insert
+                                          lem-table$a::keysp-of-insert
                                           ,@fi-bindings))))
 
                                  (defthmd ,in-when-keysp-split
@@ -1567,7 +1567,7 @@
                                    :hints
                                    (("Goal"
                                      :by (:functional-instance
-                                          lem-hash-table$a::in-when-keysp
+                                          lem-table$a::in-when-keysp
                                           ,@fi-bindings))))
 
                                  (defthm ,in-when-keysp
@@ -1577,7 +1577,7 @@
                                    :hints
                                    (("Goal"
                                      :by (:functional-instance
-                                          lem-hash-table$a::in-when-keysp
+                                          lem-table$a::in-when-keysp
                                           ,@fi-bindings))))
 
                                  (defthmd ,subset-when-keysp
@@ -1588,7 +1588,7 @@
                                    :hints
                                    (("Goal"
                                      :by (:functional-instance
-                                          lem-hash-table$a::subset-when-keysp
+                                          lem-table$a::subset-when-keysp
                                           ,@fi-bindings))))
 
                                  (defthm ,keysp-of-delete
@@ -1597,7 +1597,7 @@
                                    :hints
                                    (("Goal"
                                      :by (:functional-instance
-                                          lem-hash-table$a::keysp-of-delete
+                                          lem-table$a::keysp-of-delete
                                           ,@fi-bindings))))
 
                                  (defthm ,keysp-of-union
@@ -1609,7 +1609,7 @@
                                    :hints
                                    (("Goal"
                                      :by (:functional-instance
-                                          lem-hash-table$a::keysp-of-union
+                                          lem-table$a::keysp-of-union
                                           ,@fi-bindings))))
 
                                  (defthm ,keysp-of-intersect
@@ -1619,7 +1619,7 @@
                                    :hints
                                    (("Goal"
                                      :by (:functional-instance
-                                          lem-hash-table$a::keysp-of-intersect
+                                          lem-table$a::keysp-of-intersect
                                           ,@fi-bindings))))
 
                                  (defthm ,keysp-of-difference
@@ -1628,7 +1628,7 @@
                                    :hints
                                    (("Goal"
                                      :by (:functional-instance
-                                          lem-hash-table$a::keysp-of-difference
+                                          lem-table$a::keysp-of-difference
                                           ,@fi-bindings))))))))
 
                   ;; `KEYS-FIX'
@@ -1640,7 +1640,7 @@
                              :hints
                              (("Goal"
                                :by (:functional-instance
-                                    lem-hash-table$a::keys-fix-tp
+                                    lem-table$a::keys-fix-tp
                                     ,@fi-bindings))))
 
                            (defthm ,keys-fix-when-keysp
@@ -1650,7 +1650,7 @@
                              :hints
                              (("Goal"
                                :by (:functional-instance
-                                    lem-hash-table$a::keys-fix-when-keysp
+                                    lem-table$a::keys-fix-when-keysp
                                     ,@fi-bindings))))
 
                            (defthm ,keys-fix-when-not-keysp
@@ -1659,7 +1659,7 @@
                              :hints
                              (("Goal"
                                :by (:functional-instance
-                                    lem-hash-table$a::keys-fix-when-not-keysp
+                                    lem-table$a::keys-fix-when-not-keysp
                                     ,@fi-bindings))))))
 
                   ;; `KEYS-EQUIV'
@@ -1671,21 +1671,21 @@
                              :hints
                              (("Goal"
                                :by (:functional-instance
-                                    lem-hash-table$a::keys-equiv-tp
+                                    lem-table$a::keys-equiv-tp
                                     ,@fi-bindings))))
 
                            (defequiv ,keys-equiv
                              :hints
                              (("Goal"
                                :by (:functional-instance
-                                    lem-hash-table$a::keys-equiv-is-an-equivalence
+                                    lem-table$a::keys-equiv-is-an-equivalence
                                     ,@fi-bindings))))
 
                            (defcong ,keys-equiv equal (,keys-fix ,set) 1
                              :hints
                              (("Goal"
                                :by (:functional-instance
-                                    lem-hash-table$a::keys-equiv-implies-equal-keys-fix-1
+                                    lem-table$a::keys-equiv-implies-equal-keys-fix-1
                                     ,@fi-bindings))))
 
                            (defthm ,keys-fix-mod-keys-equiv
@@ -1693,7 +1693,7 @@
                              :hints
                              (("Goal"
                                :by (:functional-instance
-                                    lem-hash-table$a::keys-fix-mod-keys-equiv
+                                    lem-table$a::keys-fix-mod-keys-equiv
                                     ,@fi-bindings))))
 
                            (defthm ,keys-equiv-when-not-keysp
@@ -1702,34 +1702,34 @@
                              :hints
                              (("Goal"
                                :by (:functional-instance
-                                    lem-hash-table$a::keys-equiv-when-not-keysp
+                                    lem-table$a::keys-equiv-when-not-keysp
                                     ,@fi-bindings))))))
 
                   ;; `RECOGNIZER'
                   (defthm ,recognizer-tp
-                    (booleanp (,recognizer ,hash-table))
+                    (booleanp (,recognizer ,table))
                     :rule-classes :type-prescription
                     :hints
                     (("Goal"
                       :by (:functional-instance
                            ,(if copyable
-                                'lem-hash-table$a::recognizer/copyable-tp
-                                'lem-hash-table$a::recognizer/unique-tp)
+                                'lem-table$a::recognizer/copyable-tp
+                                'lem-table$a::recognizer/unique-tp)
                            ,@fi-bindings))))
 
                   (defthm ,recognizer-cr
-                    (implies (,recognizer ,hash-table)
+                    (implies (,recognizer ,table)
                              ,(if copyable
-                                  `(and (consp ,hash-table)
-                                        (true-listp ,hash-table))
-                                  `(true-listp ,hash-table)))
+                                  `(and (consp ,table)
+                                        (true-listp ,table))
+                                  `(true-listp ,table)))
                     :rule-classes :compound-recognizer
                     :hints
                     (("Goal"
                       :by (:functional-instance
                            ,(if copyable
-                                'lem-hash-table$a::recognizer/copyable-cr
-                                'lem-hash-table$a::recognizer/unique-cr)
+                                'lem-table$a::recognizer/copyable-cr
+                                'lem-table$a::recognizer/unique-cr)
                            ,@fi-bindings))))
 
                   (defthm ,recognizer-of-creator
@@ -1738,98 +1738,98 @@
                     (("Goal"
                       :by (:functional-instance
                            ,(if copyable
-                                'lem-hash-table$a::recognizer/copyable-of-creator/copyable
-                                'lem-hash-table$a::recognizer/unique-of-creator/unique)
+                                'lem-table$a::recognizer/copyable-of-creator/copyable
+                                'lem-table$a::recognizer/unique-of-creator/unique)
                            ,@fi-bindings))))
 
                   (defthm ,recognizer-of-fixer
-                    (,recognizer (,fixer ,hash-table))
+                    (,recognizer (,fixer ,table))
                     :hints
                     (("Goal"
                       :by (:functional-instance
                            ,(if copyable
-                                'lem-hash-table$a::recognizer/copyable-of-fixer/copyable
-                                'lem-hash-table$a::recognizer/unique-of-fixer/unique)
+                                'lem-table$a::recognizer/copyable-of-fixer/copyable
+                                'lem-table$a::recognizer/unique-of-fixer/unique)
                            ,@fi-bindings))))
 
                   (defthm ,recognizer-of-updater
-                    (,recognizer (,updater ,key ,val ,hash-table))
+                    (,recognizer (,updater ,key ,val ,table))
                     :hints
                     (("Goal"
                       :by (:functional-instance
                            ,(if copyable
-                                'lem-hash-table$a::recognizer/copyable-of-updater/copyable
-                                'lem-hash-table$a::recognizer/unique-of-updater/unique)
+                                'lem-table$a::recognizer/copyable-of-updater/copyable
+                                'lem-table$a::recognizer/unique-of-updater/unique)
                            ,@fi-bindings))))
 
                   (defthm ,recognizer-of-remover
-                    (,recognizer (,remover ,key ,hash-table))
+                    (,recognizer (,remover ,key ,table))
                     :hints
                     (("Goal"
                       :by (:functional-instance
                            ,(if copyable
-                                'lem-hash-table$a::recognizer/copyable-of-remover/copyable
-                                'lem-hash-table$a::recognizer/unique-of-remover/unique)
+                                'lem-table$a::recognizer/copyable-of-remover/copyable
+                                'lem-table$a::recognizer/unique-of-remover/unique)
                            ,@fi-bindings))))
 
                   ,@(and copyable
                          `((defthm ,recognizer-of-keys-set
-                             (,recognizer (,keys-set ,set ,hash-table))
+                             (,recognizer (,keys-set ,set ,table))
                              :hints
                              (("Goal"
                                :by (:functional-instance
-                                    lem-hash-table$a::recognizer/copyable-of-keys-set
+                                    lem-table$a::recognizer/copyable-of-keys-set
                                     ,@fi-bindings))))))
 
                   ;; `FIXER'
                   (defthm ,fixer-tp
                     ,(if copyable
-                         `(and (consp (,fixer ,hash-table))
-                               (true-listp (,fixer ,hash-table)))
-                         `(true-listp (,fixer ,hash-table)))
+                         `(and (consp (,fixer ,table))
+                               (true-listp (,fixer ,table)))
+                         `(true-listp (,fixer ,table)))
                     :rule-classes :type-prescription
                     :hints
                     (("Goal"
                       :by (:functional-instance
                            ,(if copyable
-                                'lem-hash-table$a::fixer/copyable-tp
-                                'lem-hash-table$a::fixer/unique-tp)
+                                'lem-table$a::fixer/copyable-tp
+                                'lem-table$a::fixer/unique-tp)
                            ,@fi-bindings))))
 
                   (defthm ,fixer-when-recognizer
-                    (implies (,recognizer ,hash-table)
-                             (equal (,fixer ,hash-table)
-                                    ,hash-table))
+                    (implies (,recognizer ,table)
+                             (equal (,fixer ,table)
+                                    ,table))
                     :hints
                     (("Goal"
                       :by (:functional-instance
                            ,(if copyable
-                                'lem-hash-table$a::fixer/copyable-when-recognizer/copyable
-                                'lem-hash-table$a::fixer/unique-when-recognizer/unique)
+                                'lem-table$a::fixer/copyable-when-recognizer/copyable
+                                'lem-table$a::fixer/unique-when-recognizer/unique)
                            ,@fi-bindings))))
 
                   (defthm ,fixer-when-not-recognizer
-                    (implies (not (,recognizer ,hash-table))
-                             (equal (,fixer ,hash-table)
+                    (implies (not (,recognizer ,table))
+                             (equal (,fixer ,table)
                                     (,creator)))
                     :hints
                     (("Goal"
                       :by (:functional-instance
                            ,(if copyable
-                                'lem-hash-table$a::fixer/copyable-when-not-recognizer/copyable
-                                'lem-hash-table$a::fixer/unique-when-not-recognizer/unique)
+                                'lem-table$a::fixer/copyable-when-not-recognizer/copyable
+                                'lem-table$a::fixer/unique-when-not-recognizer/unique)
                            ,@fi-bindings))))
 
                   ;; `EQUIV'
                   (defthm ,equiv-tp
-                    (booleanp (,equiv ,%hash-table ,hash-table))
+                    (booleanp (,equiv ,%table ,table))
                     :rule-classes :type-prescription
                     :hints
                     (("Goal"
                       :by (:functional-instance
                            ,(if copyable
-                                'lem-hash-table$a::equiv/copyable-tp
-                                'lem-hash-table$a::equiv/unique-tp)
+                                'lem-table$a::equiv/copyable-tp
+                                'lem-table$a::equiv/unique-tp)
                            ,@fi-bindings))))
 
                   (defequiv ,equiv
@@ -1837,44 +1837,44 @@
                     (("Goal"
                       :by (:functional-instance
                            ,(if copyable
-                                'lem-hash-table$a::equiv/copyable-is-an-equivalence
-                                'lem-hash-table$a::equiv/unique-is-an-equivalence)
+                                'lem-table$a::equiv/copyable-is-an-equivalence
+                                'lem-table$a::equiv/unique-is-an-equivalence)
                            ,@fi-bindings))))
 
-                  (defcong ,equiv equal (,fixer ,hash-table) 1
+                  (defcong ,equiv equal (,fixer ,table) 1
                     :hints
                     (("Goal"
                       :by (:functional-instance
                            ,(if copyable
-                                'lem-hash-table$a::equiv/copyable-implies-equal-fixer/copyable-1
-                                'lem-hash-table$a::equiv/unique-implies-equal-fixer/unique-1)
+                                'lem-table$a::equiv/copyable-implies-equal-fixer/copyable-1
+                                'lem-table$a::equiv/unique-implies-equal-fixer/unique-1)
                            ,@fi-bindings))))
 
                   (defthm ,fixer-mod-equiv
-                    (,equiv (,fixer ,hash-table) ,hash-table)
+                    (,equiv (,fixer ,table) ,table)
                     :hints
                     (("Goal"
                       :by (:functional-instance
                            ,(if copyable
-                                'lem-hash-table$a::fixer/copyable-mod-equiv/copyable
-                                'lem-hash-table$a::fixer/unique-mod-equiv/unique)
+                                'lem-table$a::fixer/copyable-mod-equiv/copyable
+                                'lem-table$a::fixer/unique-mod-equiv/unique)
                            ,@fi-bindings))))
 
                   (defthm ,equiv-when-not-recognizer
-                    (implies (not (,recognizer ,hash-table))
-                             (,equiv ,hash-table (,creator)))
+                    (implies (not (,recognizer ,table))
+                             (,equiv ,table (,creator)))
                     :hints
                     (("Goal"
                       :by (:functional-instance
                            ,(if copyable
-                                'lem-hash-table$a::equiv/copyable-when-not-recognizer/copyable
-                                'lem-hash-table$a::equiv/unique-when-not-recognizer/unique)
+                                'lem-table$a::equiv/copyable-when-not-recognizer/copyable
+                                'lem-table$a::equiv/unique-when-not-recognizer/unique)
                            ,@fi-bindings))))
 
                   ;; `ACCESSOR'
                   ,@(and val-recognizer
                          `((defthm ,val-recognizer-of-accessor
-                             (,val-recognizer (,accessor ,key ,hash-table))
+                             (,val-recognizer (,accessor ,key ,table))
                              :rule-classes
                              (:rewrite
                               :type-prescription)
@@ -1882,54 +1882,54 @@
                              (("Goal"
                                :by (:functional-instance
                                     ,(if copyable
-                                         'lem-hash-table$a::val-recognizer-of-accessor/copyable
-                                         'lem-hash-table$a::val-recognizer-of-accessor/unique)
+                                         'lem-table$a::val-recognizer-of-accessor/copyable
+                                         'lem-table$a::val-recognizer-of-accessor/unique)
                                     ,@fi-bindings))))))
 
                   ,@(and key-recognizer
                          key-fixer
                          (not (eq key-equiv 'equal))
-                         `((defcong ,key-equiv equal (,accessor ,key ,hash-table) 1
+                         `((defcong ,key-equiv equal (,accessor ,key ,table) 1
                              :hints
                              (("Goal"
                                :by (:functional-instance
                                     ,(if copyable
-                                         'lem-hash-table$a::key-equiv-implies-equal-accessor/copyable-1
-                                         'lem-hash-table$a::key-equiv-implies-equal-accessor/unique-1)
+                                         'lem-table$a::key-equiv-implies-equal-accessor/copyable-1
+                                         'lem-table$a::key-equiv-implies-equal-accessor/unique-1)
                                     ,@fi-bindings))))))
 
-                  (defcong ,equiv equal (,accessor ,key ,hash-table) 2
+                  (defcong ,equiv equal (,accessor ,key ,table) 2
                     :hints
                     (("Goal"
                       :by (:functional-instance
                            ,(if copyable
-                                'lem-hash-table$a::equiv/copyable-implies-equal-accessor/copyable-2
-                                'lem-hash-table$a::equiv/unique-implies-equal-accessor/unique-2)
+                                'lem-table$a::equiv/copyable-implies-equal-accessor/copyable-2
+                                'lem-table$a::equiv/unique-implies-equal-accessor/unique-2)
                            ,@fi-bindings))))
 
                   ,@(and key-recognizer
                          `((defthmd ,accessor-when-not-key-recognizer
                              (implies (not (,key-recognizer ,key))
-                                      (equal (,accessor ,key ,hash-table)
-                                             (,accessor ,default-key ,hash-table)))
+                                      (equal (,accessor ,key ,table)
+                                             (,accessor ,default-key ,table)))
                              :hints
                              (("Goal"
                                :by (:functional-instance
                                     ,(if copyable
-                                         'lem-hash-table$a::accessor/copyable-when-not-key-recognizer
-                                         'lem-hash-table$a::accessor/unique-when-not-key-recognizer)
+                                         'lem-table$a::accessor/copyable-when-not-key-recognizer
+                                         'lem-table$a::accessor/unique-when-not-key-recognizer)
                                     ,@fi-bindings))))))
 
                   (defthmd ,accessor-when-not-recognizer
-                    (implies (not (,recognizer ,hash-table))
-                             (equal (,accessor ,key ,hash-table)
+                    (implies (not (,recognizer ,table))
+                             (equal (,accessor ,key ,table)
                                     ,default-val))
                     :hints
                     (("Goal"
                       :by (:functional-instance
                            ,(if copyable
-                                'lem-hash-table$a::accessor/copyable-when-not-recognizer/copyable
-                                'lem-hash-table$a::accessor/unique-when-not-recognizer/unique)
+                                'lem-table$a::accessor/copyable-when-not-recognizer/copyable
+                                'lem-table$a::accessor/unique-when-not-recognizer/unique)
                            ,@fi-bindings))))
 
                   (defthm ,accessor-of-creator
@@ -1939,38 +1939,38 @@
                     (("Goal"
                       :by (:functional-instance
                            ,(if copyable
-                                'lem-hash-table$a::accessor/copyable-of-creator/copyable
-                                'lem-hash-table$a::accessor/unique-of-creator/unique)
+                                'lem-table$a::accessor/copyable-of-creator/copyable
+                                'lem-table$a::accessor/unique-of-creator/unique)
                            ,@fi-bindings))))
 
                   (defthmd ,accessor-of-updater
-                    (equal (,accessor ,%key (,updater ,key ,val ,hash-table))
+                    (equal (,accessor ,%key (,updater ,key ,val ,table))
                            (if (,key-equiv ,%key ,key)
                                ,(if val-fixer
                                     `(,val-fixer ,val)
                                     val)
-                               (,accessor ,%key ,hash-table)))
+                               (,accessor ,%key ,table)))
                     :rule-classes
                     ((:rewrite :corollary
-                               (equal (,accessor ,%key (,updater ,key ,val ,hash-table))
+                               (equal (,accessor ,%key (,updater ,key ,val ,table))
                                       (if (,key-equiv ,%key ,(if (eq key-equiv 'equal)
                                                                  key
                                                                  `(double-rewrite ,key)))
                                           ,(if val-fixer
                                                `(,val-fixer (double-rewrite ,val))
                                                val)
-                                          (,accessor ,%key (double-rewrite ,hash-table))))))
+                                          (,accessor ,%key (double-rewrite ,table))))))
                     :hints
                     (("Goal"
                       :by (:functional-instance
                            ,(if copyable
-                                'lem-hash-table$a::accessor/copyable-of-updater/copyable
-                                'lem-hash-table$a::accessor/unique-of-updater/unique)
+                                'lem-table$a::accessor/copyable-of-updater/copyable
+                                'lem-table$a::accessor/unique-of-updater/unique)
                            ,@fi-bindings))))
 
                   (defthm ,accessor-of-updater-same
                     (implies (,key-equiv ,%key ,key)
-                             (equal (,accessor ,%key (,updater ,key ,val ,hash-table))
+                             (equal (,accessor ,%key (,updater ,key ,val ,table))
                                     ,(if val-fixer
                                          `(,val-fixer ,val)
                                          val)))
@@ -1979,7 +1979,7 @@
                                (implies (,key-equiv ,%key ,(if (eq key-equiv 'equal)
                                                                key
                                                                `(double-rewrite ,key)))
-                                        (equal (,accessor ,%key (,updater ,key ,val ,hash-table))
+                                        (equal (,accessor ,%key (,updater ,key ,val ,table))
                                                ,(if val-fixer
                                                     `(,val-fixer (double-rewrite ,val))
                                                     val)))))
@@ -1987,388 +1987,388 @@
                     (("Goal"
                       :by (:functional-instance
                            ,(if copyable
-                                'lem-hash-table$a::accessor/copyable-of-updater/copyable-same
-                                'lem-hash-table$a::accessor/unique-of-updater/unique-same)
+                                'lem-table$a::accessor/copyable-of-updater/copyable-same
+                                'lem-table$a::accessor/unique-of-updater/unique-same)
                            ,@fi-bindings))))
 
                   (defthm ,accessor-of-updater-diff
                     (implies (not (,key-equiv ,%key ,key))
-                             (equal (,accessor ,%key (,updater ,key ,val ,hash-table))
-                                    (,accessor ,%key ,hash-table)))
+                             (equal (,accessor ,%key (,updater ,key ,val ,table))
+                                    (,accessor ,%key ,table)))
                     :rule-classes
                     ((:rewrite :corollary
                                (implies (not (,key-equiv ,%key ,(if (eq key-equiv 'equal)
                                                                     key
                                                                     `(double-rewrite ,key))))
-                                        (equal (,accessor ,%key (,updater ,key ,val ,hash-table))
-                                               (,accessor ,%key (double-rewrite ,hash-table))))))
+                                        (equal (,accessor ,%key (,updater ,key ,val ,table))
+                                               (,accessor ,%key (double-rewrite ,table))))))
                     :hints
                     (("Goal"
                       :by (:functional-instance
                            ,(if copyable
-                                'lem-hash-table$a::accessor/copyable-of-updater/copyable-diff
-                                'lem-hash-table$a::accessor/unique-of-updater/unique-diff)
+                                'lem-table$a::accessor/copyable-of-updater/copyable-diff
+                                'lem-table$a::accessor/unique-of-updater/unique-diff)
                            ,@fi-bindings))))
 
                   (defthmd ,accessor-when-not-boundp
-                    (implies (not (,boundp ,key ,hash-table))
-                             (equal (,accessor ,key ,hash-table)
+                    (implies (not (,boundp ,key ,table))
+                             (equal (,accessor ,key ,table)
                                     ,default-val))
                     :hints
                     (("Goal"
                       :by (:functional-instance
                            ,(if copyable
-                                'lem-hash-table$a::accessor/copyable-when-not-boundp/copyable
-                                'lem-hash-table$a::accessor/unique-when-not-boundp/unique)
+                                'lem-table$a::accessor/copyable-when-not-boundp/copyable
+                                'lem-table$a::accessor/unique-when-not-boundp/unique)
                            ,@fi-bindings))))
 
                   (defthmd ,accessor-of-remover
-                    (equal (,accessor ,%key (,remover ,key ,hash-table))
+                    (equal (,accessor ,%key (,remover ,key ,table))
                            (if (,key-equiv ,%key ,key)
                                ,default-val
-                               (,accessor ,%key ,hash-table)))
+                               (,accessor ,%key ,table)))
                     :rule-classes
                     ((:rewrite :corollary
-                               (equal (,accessor ,%key (,remover ,key ,hash-table))
+                               (equal (,accessor ,%key (,remover ,key ,table))
                                       (if (,key-equiv ,%key ,(if (eq key-equiv 'equal)
                                                                  key
                                                                  `(double-rewrite ,key)))
                                           ,default-val
-                                          (,accessor ,%key (double-rewrite ,hash-table))))))
+                                          (,accessor ,%key (double-rewrite ,table))))))
                     :hints
                     (("Goal"
                       :by (:functional-instance
                            ,(if copyable
-                                'lem-hash-table$a::accessor/copyable-of-remover/copyable
-                                'lem-hash-table$a::accessor/unique-of-remover/unique)
+                                'lem-table$a::accessor/copyable-of-remover/copyable
+                                'lem-table$a::accessor/unique-of-remover/unique)
                            ,@fi-bindings))))
 
                   (defthm ,accessor-of-remover-same
                     (implies (,key-equiv ,%key ,key)
-                             (equal (,accessor ,%key (,remover ,key ,hash-table))
+                             (equal (,accessor ,%key (,remover ,key ,table))
                                     ,default-val))
                     :rule-classes
                     ((:rewrite :corollary
                                (implies (,key-equiv ,%key ,(if (eq key-equiv 'equal)
                                                                key
                                                                `(double-rewrite ,key)))
-                                        (equal (,accessor ,%key (,remover ,key ,hash-table))
+                                        (equal (,accessor ,%key (,remover ,key ,table))
                                                ,default-val))))
                     :hints
                     (("Goal"
                       :by (:functional-instance
                            ,(if copyable
-                                'lem-hash-table$a::accessor/copyable-of-remover/copyable-same
-                                'lem-hash-table$a::accessor/unique-of-remover/unique-same)
+                                'lem-table$a::accessor/copyable-of-remover/copyable-same
+                                'lem-table$a::accessor/unique-of-remover/unique-same)
                            ,@fi-bindings))))
 
                   (defthm ,accessor-of-remover-diff
                     (implies (not (,key-equiv ,%key ,key))
-                             (equal (,accessor ,%key (,remover ,key ,hash-table))
-                                    (,accessor ,%key ,hash-table)))
+                             (equal (,accessor ,%key (,remover ,key ,table))
+                                    (,accessor ,%key ,table)))
                     :rule-classes
                     ((:rewrite :corollary
                                (implies (not (,key-equiv ,%key ,(if (eq key-equiv 'equal)
                                                                     key
                                                                     `(double-rewrite ,key))))
-                                        (equal (,accessor ,%key (,remover ,key ,hash-table))
-                                               (,accessor ,%key (double-rewrite ,hash-table))))))
+                                        (equal (,accessor ,%key (,remover ,key ,table))
+                                               (,accessor ,%key (double-rewrite ,table))))))
                     :hints
                     (("Goal"
                       :by (:functional-instance
                            ,(if copyable
-                                'lem-hash-table$a::accessor/copyable-of-remover/copyable-diff
-                                'lem-hash-table$a::accessor/unique-of-remover/unique-diff)
+                                'lem-table$a::accessor/copyable-of-remover/copyable-diff
+                                'lem-table$a::accessor/unique-of-remover/unique-diff)
                            ,@fi-bindings))))
 
                   ,@(and copyable
                          `((defthm ,accessor-of-keys-set
-                             (equal (,accessor ,key (,keys-set ,set ,hash-table))
-                                    (,accessor ,key ,hash-table))
+                             (equal (,accessor ,key (,keys-set ,set ,table))
+                                    (,accessor ,key ,table))
                              :rule-classes
                              ((:rewrite :corollary
-                                        (equal (,accessor ,key (,keys-set ,set ,hash-table))
-                                               (,accessor ,key (double-rewrite ,hash-table)))))
+                                        (equal (,accessor ,key (,keys-set ,set ,table))
+                                               (,accessor ,key (double-rewrite ,table)))))
                              :hints
                              (("Goal"
                                :by (:functional-instance
-                                    lem-hash-table$a::accessor/copyable-of-keys-set
+                                    lem-table$a::accessor/copyable-of-keys-set
                                     ,@fi-bindings))))))
 
                   (defthmd ,accessor-when-count-is-zero
-                    (implies (equal (,count ,hash-table) 0)
-                             (equal (,accessor ,key ,hash-table)
+                    (implies (equal (,count ,table) 0)
+                             (equal (,accessor ,key ,table)
                                     ,default-val))
                     :hints
                     (("Goal"
                       :by (:functional-instance
                            ,(if copyable
-                                'lem-hash-table$a::accessor/copyable-when-count/copyable-is-zero
-                                'lem-hash-table$a::accessor/unique-when-count/unique-is-zero)
+                                'lem-table$a::accessor/copyable-when-count/copyable-is-zero
+                                'lem-table$a::accessor/unique-when-count/unique-is-zero)
                            ,@fi-bindings))))
 
                   ;; `UPDATER'
                   (defthm ,updater-tp
                     ,(if copyable
-                         `(and (consp (,updater ,key ,val ,hash-table))
-                               (true-listp (,updater ,key ,val ,hash-table)))
-                         `(true-listp (,updater ,key ,val ,hash-table)))
+                         `(and (consp (,updater ,key ,val ,table))
+                               (true-listp (,updater ,key ,val ,table)))
+                         `(true-listp (,updater ,key ,val ,table)))
                     :rule-classes :type-prescription
                     :hints
                     (("Goal"
                       :by (:functional-instance
                            ,(if copyable
-                                'lem-hash-table$a::updater/copyable-tp
-                                'lem-hash-table$a::updater/unique-tp)
+                                'lem-table$a::updater/copyable-tp
+                                'lem-table$a::updater/unique-tp)
                            ,@fi-bindings))))
 
                   ,@(and key-recognizer
                          key-fixer
                          (not (eq key-equiv 'equal))
-                         `((defcong ,key-equiv equal (,updater ,key ,val ,hash-table) 1
+                         `((defcong ,key-equiv equal (,updater ,key ,val ,table) 1
                              :hints
                              (("Goal"
                                :by (:functional-instance
                                     ,(if copyable
-                                         'lem-hash-table$a::key-equiv-implies-equal-updater/copyable-1
-                                         'lem-hash-table$a::key-equiv-implies-equal-updater/unique-1)
+                                         'lem-table$a::key-equiv-implies-equal-updater/copyable-1
+                                         'lem-table$a::key-equiv-implies-equal-updater/unique-1)
                                     ,@fi-bindings))))))
 
                   ,@(and val-recognizer
                          val-fixer
                          (not (eq val-equiv 'equal))
-                         `((defcong ,val-equiv equal (,updater ,key ,val ,hash-table) 2
+                         `((defcong ,val-equiv equal (,updater ,key ,val ,table) 2
                              :hints
                              (("Goal"
                                :by (:functional-instance
                                     ,(if copyable
-                                         'lem-hash-table$a::val-equiv-implies-equal-updater/copyable-2
-                                         'lem-hash-table$a::val-equiv-implies-equal-updater/unique-2)
+                                         'lem-table$a::val-equiv-implies-equal-updater/copyable-2
+                                         'lem-table$a::val-equiv-implies-equal-updater/unique-2)
                                     ,@fi-bindings))))))
 
-                  (defcong ,equiv equal (,updater ,key ,val ,hash-table) 3
+                  (defcong ,equiv equal (,updater ,key ,val ,table) 3
                     :hints
                     (("Goal"
                       :by (:functional-instance
                            ,(if copyable
-                                'lem-hash-table$a::equiv/copyable-implies-equal-updater/copyable-3
-                                'lem-hash-table$a::equiv/unique-implies-equal-updater/unique-3)
+                                'lem-table$a::equiv/copyable-implies-equal-updater/copyable-3
+                                'lem-table$a::equiv/unique-implies-equal-updater/unique-3)
                            ,@fi-bindings))))
 
                   ,@(and key-recognizer
                          `((defthmd ,updater-when-not-key-recognizer
                              (implies (not (,key-recognizer ,key))
-                                      (equal (,updater ,key ,val ,hash-table)
-                                             (,updater ,default-key ,val ,hash-table)))
+                                      (equal (,updater ,key ,val ,table)
+                                             (,updater ,default-key ,val ,table)))
                              :hints
                              (("Goal"
                                :by (:functional-instance
                                     ,(if copyable
-                                         'lem-hash-table$a::updater/copyable-when-not-key-recognizer
-                                         'lem-hash-table$a::updater/unique-when-not-key-recognizer)
+                                         'lem-table$a::updater/copyable-when-not-key-recognizer
+                                         'lem-table$a::updater/unique-when-not-key-recognizer)
                                     ,@fi-bindings))))))
 
                   ,@(and val-recognizer
                          `((defthmd ,updater-when-not-val-recognizer
                              (implies (not (,val-recognizer ,val))
-                                      (equal (,updater ,key ,val ,hash-table)
-                                             (,updater ,key ,default-val ,hash-table)))
+                                      (equal (,updater ,key ,val ,table)
+                                             (,updater ,key ,default-val ,table)))
                              :hints
                              (("Goal"
                                :by (:functional-instance
                                     ,(if copyable
-                                         'lem-hash-table$a::updater/copyable-when-not-val-recognizer
-                                         'lem-hash-table$a::updater/unique-when-not-val-recognizer)
+                                         'lem-table$a::updater/copyable-when-not-val-recognizer
+                                         'lem-table$a::updater/unique-when-not-val-recognizer)
                                     ,@fi-bindings))))))
 
                   (defthmd ,updater-when-not-recognizer
-                    (implies (not (,recognizer ,hash-table))
-                             (equal (,updater ,key ,val ,hash-table)
+                    (implies (not (,recognizer ,table))
+                             (equal (,updater ,key ,val ,table)
                                     (,updater ,key ,val (,creator))))
                     :hints
                     (("Goal"
                       :by (:functional-instance
                            ,(if copyable
-                                'lem-hash-table$a::updater/copyable-when-not-recognizer/copyable
-                                'lem-hash-table$a::updater/unique-when-not-recognizer/unique)
+                                'lem-table$a::updater/copyable-when-not-recognizer/copyable
+                                'lem-table$a::updater/unique-when-not-recognizer/unique)
                            ,@fi-bindings))))
 
                   (defthmd ,updater-of-accessor-when-boundp-free
-                    (implies (and (,boundp ,key ,hash-table)
-                                  (,val-equiv ,val (,accessor ,key ,hash-table)))
-                             (equal (,updater ,key ,val ,hash-table)
-                                    (,fixer ,hash-table)))
+                    (implies (and (,boundp ,key ,table)
+                                  (,val-equiv ,val (,accessor ,key ,table)))
+                             (equal (,updater ,key ,val ,table)
+                                    (,fixer ,table)))
                     :hints
                     (("Goal"
                       :by (:functional-instance
                            ,(if copyable
-                                'lem-hash-table$a::updater/copyable-of-accessor/copyable-when-boundp/copyable-free
-                                'lem-hash-table$a::updater/unique-of-accessor/unique-when-boundp/unique-free)
+                                'lem-table$a::updater/copyable-of-accessor/copyable-when-boundp/copyable-free
+                                'lem-table$a::updater/unique-of-accessor/unique-when-boundp/unique-free)
                            ,@fi-bindings))))
 
                   (defthmd ,updater-of-accessor
                     (implies (,key-equiv ,%key ,key)
-                             (equal (,updater ,%key (,accessor ,key ,hash-table) ,hash-table)
-                                    (if (,boundp ,%key ,hash-table)
-                                        (,fixer ,hash-table)
-                                        (,updater ,%key ,default-val ,hash-table))))
+                             (equal (,updater ,%key (,accessor ,key ,table) ,table)
+                                    (if (,boundp ,%key ,table)
+                                        (,fixer ,table)
+                                        (,updater ,%key ,default-val ,table))))
                     :rule-classes
                     ((:rewrite :corollary
                                (implies (case-split (,key-equiv ,%key ,key))
-                                        (equal (,updater ,%key (,accessor ,key ,hash-table) ,hash-table)
-                                               (if (,boundp ,%key ,hash-table)
-                                                   (,fixer ,hash-table)
-                                                   (,updater ,%key ,default-val ,hash-table))))))
+                                        (equal (,updater ,%key (,accessor ,key ,table) ,table)
+                                               (if (,boundp ,%key ,table)
+                                                   (,fixer ,table)
+                                                   (,updater ,%key ,default-val ,table))))))
                     :hints
                     (("Goal"
                       :by (:functional-instance
                            ,(if copyable
-                                'lem-hash-table$a::updater/copyable-of-accessor/copyable
-                                'lem-hash-table$a::updater/unique-of-accessor/unique)
+                                'lem-table$a::updater/copyable-of-accessor/copyable
+                                'lem-table$a::updater/unique-of-accessor/unique)
                            ,@fi-bindings))))
 
                   (defthm ,updater-of-accessor-when-boundp
-                    (implies (and (,boundp ,%key ,hash-table)
+                    (implies (and (,boundp ,%key ,table)
                                   (,key-equiv ,%key ,key)
-                                  (,equiv ,%hash-table ,hash-table))
-                             (equal (,updater ,%key (,accessor ,key ,%hash-table) ,hash-table)
-                                    (,fixer ,hash-table)))
+                                  (,equiv ,%table ,table))
+                             (equal (,updater ,%key (,accessor ,key ,%table) ,table)
+                                    (,fixer ,table)))
                     :hints
                     (("Goal"
                       :by (:functional-instance
                            ,(if copyable
-                                'lem-hash-table$a::updater/copyable-of-accessor/copyable-when-boundp/copyable
-                                'lem-hash-table$a::updater/unique-of-accessor/unique-when-boundp/unique)
+                                'lem-table$a::updater/copyable-of-accessor/copyable-when-boundp/copyable
+                                'lem-table$a::updater/unique-of-accessor/unique-when-boundp/unique)
                            ,@fi-bindings))))
 
                   (defthm ,updater-of-accessor-when-not-boundp
-                    (implies (and (not (,boundp ,%key ,hash-table))
+                    (implies (and (not (,boundp ,%key ,table))
                                   (,key-equiv ,%key ,key))
-                             (equal (,updater ,%key (,accessor ,key ,hash-table) ,hash-table)
-                                    (,updater ,%key ,default-val ,hash-table)))
+                             (equal (,updater ,%key (,accessor ,key ,table) ,table)
+                                    (,updater ,%key ,default-val ,table)))
                     :hints
                     (("Goal"
                       :by (:functional-instance
                            ,(if copyable
-                                'lem-hash-table$a::updater/copyable-of-accessor/copyable-when-not-boundp/copyable
-                                'lem-hash-table$a::updater/unique-of-accessor/unique-when-not-boundp/unique)
+                                'lem-table$a::updater/copyable-of-accessor/copyable-when-not-boundp/copyable
+                                'lem-table$a::updater/unique-of-accessor/unique-when-not-boundp/unique)
                            ,@fi-bindings))))
 
                   (defthmd ,updater-of-updater
-                    (equal (,updater ,%key ,%val (,updater ,key ,val ,hash-table))
+                    (equal (,updater ,%key ,%val (,updater ,key ,val ,table))
                            (if (,key-equiv ,%key ,key)
-                               (,updater ,%key ,%val ,hash-table)
-                               (,updater ,key ,val (,updater ,%key ,%val ,hash-table))))
+                               (,updater ,%key ,%val ,table)
+                               (,updater ,key ,val (,updater ,%key ,%val ,table))))
                     :rule-classes
                     ((:rewrite :loop-stopper ((,%key ,key))))
                     :hints
                     (("Goal"
                       :by (:functional-instance
                            ,(if copyable
-                                'lem-hash-table$a::updater/copyable-of-updater/copyable
-                                'lem-hash-table$a::updater/unique-of-updater/unique)
+                                'lem-table$a::updater/copyable-of-updater/copyable
+                                'lem-table$a::updater/unique-of-updater/unique)
                            ,@fi-bindings))))
 
                   (defthm ,updater-of-updater-same
                     (implies (,key-equiv ,%key ,key)
-                             (equal (,updater ,%key ,%val (,updater ,key ,val ,hash-table))
-                                    (,updater ,%key ,%val ,hash-table)))
+                             (equal (,updater ,%key ,%val (,updater ,key ,val ,table))
+                                    (,updater ,%key ,%val ,table)))
                     :hints
                     (("Goal"
                       :by (:functional-instance
                            ,(if copyable
-                                'lem-hash-table$a::updater/copyable-of-updater/copyable-same
-                                'lem-hash-table$a::updater/unique-of-updater/unique-same)
+                                'lem-table$a::updater/copyable-of-updater/copyable-same
+                                'lem-table$a::updater/unique-of-updater/unique-same)
                            ,@fi-bindings))))
 
                   (defthm ,updater-of-updater-diff
                     (implies (not (,key-equiv ,%key ,key))
-                             (equal (,updater ,%key ,%val (,updater ,key ,val ,hash-table))
-                                    (,updater ,key ,val (,updater ,%key ,%val ,hash-table))))
+                             (equal (,updater ,%key ,%val (,updater ,key ,val ,table))
+                                    (,updater ,key ,val (,updater ,%key ,%val ,table))))
                     :rule-classes
                     ((:rewrite :loop-stopper ((,%key ,key))))
                     :hints
                     (("Goal"
                       :by (:functional-instance
                            ,(if copyable
-                                'lem-hash-table$a::updater/copyable-of-updater/copyable-diff
-                                'lem-hash-table$a::updater/unique-of-updater/unique-diff)
+                                'lem-table$a::updater/copyable-of-updater/copyable-diff
+                                'lem-table$a::updater/unique-of-updater/unique-diff)
                            ,@fi-bindings))))
 
                   (defthm ,updater-of-remover-same
                     (implies (,key-equiv ,%key ,key)
-                             (equal (,updater ,%key ,val (,remover ,key ,hash-table))
-                                    (,updater ,%key ,val ,hash-table)))
+                             (equal (,updater ,%key ,val (,remover ,key ,table))
+                                    (,updater ,%key ,val ,table)))
                     :rule-classes
                     ((:rewrite :corollary
                                (implies (,key-equiv ,%key ,(if (eq key-equiv 'equal)
                                                                key
                                                                `(double-rewrite ,key)))
-                                        (equal (,updater ,%key ,val (,remover ,key ,hash-table))
-                                               (,updater ,%key ,val (double-rewrite ,hash-table))))))
+                                        (equal (,updater ,%key ,val (,remover ,key ,table))
+                                               (,updater ,%key ,val (double-rewrite ,table))))))
                     :hints
                     (("Goal"
                       :by (:functional-instance
                            ,(if copyable
-                                'lem-hash-table$a::updater/copyable-of-remover/copyable-same
-                                'lem-hash-table$a::updater/unique-of-remover/unique-same)
+                                'lem-table$a::updater/copyable-of-remover/copyable-same
+                                'lem-table$a::updater/unique-of-remover/unique-same)
                            ,@fi-bindings))))
 
                   ;; `BOUNDP'
                   (defthm ,boundp-tp
-                    (booleanp (,boundp ,key ,hash-table))
+                    (booleanp (,boundp ,key ,table))
                     :rule-classes :type-prescription
                     :hints
                     (("Goal"
                       :by (:functional-instance
                            ,(if copyable
-                                'lem-hash-table$a::boundp/copyable-tp
-                                'lem-hash-table$a::boundp/unique-tp)
+                                'lem-table$a::boundp/copyable-tp
+                                'lem-table$a::boundp/unique-tp)
                            ,@fi-bindings))))
 
                   ,@(and key-recognizer
                          key-fixer
                          (not (eq key-equiv 'equal))
-                         `((defcong ,key-equiv equal (,boundp ,key ,hash-table) 1
+                         `((defcong ,key-equiv equal (,boundp ,key ,table) 1
                              :hints
                              (("Goal"
                                :by (:functional-instance
                                     ,(if copyable
-                                         'lem-hash-table$a::key-equiv-implies-equal-boundp/copyable-1
-                                         'lem-hash-table$a::key-equiv-implies-equal-boundp/unique-1)
+                                         'lem-table$a::key-equiv-implies-equal-boundp/copyable-1
+                                         'lem-table$a::key-equiv-implies-equal-boundp/unique-1)
                                     ,@fi-bindings))))))
 
-                  (defcong ,equiv equal (,boundp ,key ,hash-table) 2
+                  (defcong ,equiv equal (,boundp ,key ,table) 2
                     :hints
                     (("Goal"
                       :by (:functional-instance
                            ,(if copyable
-                                'lem-hash-table$a::equiv/copyable-implies-equal-boundp/copyable-2
-                                'lem-hash-table$a::equiv/unique-implies-equal-boundp/unique-2)
+                                'lem-table$a::equiv/copyable-implies-equal-boundp/copyable-2
+                                'lem-table$a::equiv/unique-implies-equal-boundp/unique-2)
                            ,@fi-bindings))))
 
                   ,@(and key-recognizer
                          `((defthmd ,boundp-when-not-key-recognizer
                              (implies (not (,key-recognizer ,key))
-                                      (equal (,boundp ,key ,hash-table)
-                                             (,boundp ,default-key ,hash-table)))
+                                      (equal (,boundp ,key ,table)
+                                             (,boundp ,default-key ,table)))
                              :hints
                              (("Goal"
                                :by (:functional-instance
                                     ,(if copyable
-                                         'lem-hash-table$a::boundp/copyable-when-not-key-recognizer
-                                         'lem-hash-table$a::boundp/unique-when-not-key-recognizer)
+                                         'lem-table$a::boundp/copyable-when-not-key-recognizer
+                                         'lem-table$a::boundp/unique-when-not-key-recognizer)
                                     ,@fi-bindings))))))
 
                   (defthmd ,boundp-when-not-recognizer
-                    (implies (not (,recognizer ,hash-table))
-                             (not (,boundp ,key ,hash-table)))
+                    (implies (not (,recognizer ,table))
+                             (not (,boundp ,key ,table)))
                     :hints
                     (("Goal"
                       :by (:functional-instance
                            ,(if copyable
-                                'lem-hash-table$a::boundp/copyable-when-not-recognizer/copyable
-                                'lem-hash-table$a::boundp/unique-when-not-recognizer/unique)
+                                'lem-table$a::boundp/copyable-when-not-recognizer/copyable
+                                'lem-table$a::boundp/unique-when-not-recognizer/unique)
                            ,@fi-bindings))))
 
                   (defthm ,boundp-of-creator
@@ -2377,220 +2377,220 @@
                     (("Goal"
                       :by (:functional-instance
                            ,(if copyable
-                                'lem-hash-table$a::boundp/copyable-of-creator/copyable
-                                'lem-hash-table$a::boundp/unique-of-creator/unique)
+                                'lem-table$a::boundp/copyable-of-creator/copyable
+                                'lem-table$a::boundp/unique-of-creator/unique)
                            ,@fi-bindings))))
 
                   (defthmd ,boundp-of-updater
-                    (equal (,boundp ,%key (,updater ,key ,val ,hash-table))
+                    (equal (,boundp ,%key (,updater ,key ,val ,table))
                            (if (,key-equiv ,%key ,key)
                                t
-                               (,boundp ,%key ,hash-table)))
+                               (,boundp ,%key ,table)))
                     :hints
                     (("Goal"
                       :by (:functional-instance
                            ,(if copyable
-                                'lem-hash-table$a::boundp/copyable-of-updater/copyable
-                                'lem-hash-table$a::boundp/unique-of-updater/unique)
+                                'lem-table$a::boundp/copyable-of-updater/copyable
+                                'lem-table$a::boundp/unique-of-updater/unique)
                            ,@fi-bindings))))
 
                   (defthm ,boundp-of-updater-same
                     (implies (,key-equiv ,%key ,key)
-                             (equal (,boundp ,%key (,updater ,key ,val ,hash-table))
+                             (equal (,boundp ,%key (,updater ,key ,val ,table))
                                     t))
                     :hints
                     (("Goal"
                       :by (:functional-instance
                            ,(if copyable
-                                'lem-hash-table$a::boundp/copyable-of-updater/copyable-same
-                                'lem-hash-table$a::boundp/unique-of-updater/unique-same)
+                                'lem-table$a::boundp/copyable-of-updater/copyable-same
+                                'lem-table$a::boundp/unique-of-updater/unique-same)
                            ,@fi-bindings))))
 
                   (defthm ,boundp-of-updater-diff
                     (implies (not (,key-equiv ,%key ,key))
-                             (equal (,boundp ,%key (,updater ,key ,val ,hash-table))
-                                    (,boundp ,%key ,hash-table)))
+                             (equal (,boundp ,%key (,updater ,key ,val ,table))
+                                    (,boundp ,%key ,table)))
                     :hints
                     (("Goal"
                       :by (:functional-instance
                            ,(if copyable
-                                'lem-hash-table$a::boundp/copyable-of-updater/copyable-diff
-                                'lem-hash-table$a::boundp/unique-of-updater/unique-diff)
+                                'lem-table$a::boundp/copyable-of-updater/copyable-diff
+                                'lem-table$a::boundp/unique-of-updater/unique-diff)
                            ,@fi-bindings))))
 
                   (defthmd ,boundp-of-remover
-                    (equal (,boundp ,%key (,remover ,key ,hash-table))
+                    (equal (,boundp ,%key (,remover ,key ,table))
                            (if (,key-equiv ,%key ,key)
                                nil
-                               (,boundp ,%key ,hash-table)))
+                               (,boundp ,%key ,table)))
                     :rule-classes
                     ((:rewrite :corollary
-                               (equal (,boundp ,%key (,remover ,key ,hash-table))
+                               (equal (,boundp ,%key (,remover ,key ,table))
                                       (if (,key-equiv ,%key ,(if (eq key-equiv 'equal)
                                                                  key
                                                                  `(double-rewrite ,key)))
                                           nil
-                                          (,boundp ,%key (double-rewrite ,hash-table))))))
+                                          (,boundp ,%key (double-rewrite ,table))))))
                     :hints
                     (("Goal"
                       :by (:functional-instance
                            ,(if copyable
-                                'lem-hash-table$a::boundp/copyable-of-remover/copyable
-                                'lem-hash-table$a::boundp/unique-of-remover/unique)
+                                'lem-table$a::boundp/copyable-of-remover/copyable
+                                'lem-table$a::boundp/unique-of-remover/unique)
                            ,@fi-bindings))))
 
                   (defthm ,boundp-of-remover-same
                     (implies (,key-equiv ,%key ,key)
-                             (not (,boundp ,%key (,remover ,key ,hash-table))))
+                             (not (,boundp ,%key (,remover ,key ,table))))
                     :rule-classes
                     ((:rewrite :corollary
                                (implies (,key-equiv ,%key ,(if (eq key-equiv 'equal)
                                                                key
                                                                `(double-rewrite ,key)))
-                                        (not (,boundp ,%key (,remover ,key ,hash-table))))))
+                                        (not (,boundp ,%key (,remover ,key ,table))))))
                     :hints
                     (("Goal"
                       :by (:functional-instance
                            ,(if copyable
-                                'lem-hash-table$a::boundp/copyable-of-remover/copyable-same
-                                'lem-hash-table$a::boundp/unique-of-remover/unique-same)
+                                'lem-table$a::boundp/copyable-of-remover/copyable-same
+                                'lem-table$a::boundp/unique-of-remover/unique-same)
                            ,@fi-bindings))))
 
                   (defthm ,boundp-of-remover-diff
                     (implies (not (,key-equiv ,%key ,key))
-                             (equal (,boundp ,%key (,remover ,key ,hash-table))
-                                    (,boundp ,%key ,hash-table)))
+                             (equal (,boundp ,%key (,remover ,key ,table))
+                                    (,boundp ,%key ,table)))
                     :rule-classes
                     ((:rewrite :corollary
                                (implies (not (,key-equiv ,%key ,(if (eq key-equiv 'equal)
                                                                     key
                                                                     `(double-rewrite ,key))))
-                                        (equal (,boundp ,%key (,remover ,key ,hash-table))
-                                               (,boundp ,%key (double-rewrite ,hash-table))))))
+                                        (equal (,boundp ,%key (,remover ,key ,table))
+                                               (,boundp ,%key (double-rewrite ,table))))))
                     :hints
                     (("Goal"
                       :by (:functional-instance
                            ,(if copyable
-                                'lem-hash-table$a::boundp/copyable-of-remover/copyable-diff
-                                'lem-hash-table$a::boundp/unique-of-remover/unique-diff)
+                                'lem-table$a::boundp/copyable-of-remover/copyable-diff
+                                'lem-table$a::boundp/unique-of-remover/unique-diff)
                            ,@fi-bindings))))
 
                   ,@(and copyable
                          `((defthm ,boundp-of-keys-set
-                             (equal (,boundp ,key (,keys-set ,set ,hash-table))
-                                    (,boundp ,key ,hash-table))
+                             (equal (,boundp ,key (,keys-set ,set ,table))
+                                    (,boundp ,key ,table))
                              :rule-classes
                              ((:rewrite :corollary
-                                        (equal (,boundp ,key (,keys-set ,set ,hash-table))
-                                               (,boundp ,key (double-rewrite ,hash-table)))))
+                                        (equal (,boundp ,key (,keys-set ,set ,table))
+                                               (,boundp ,key (double-rewrite ,table)))))
                              :hints
                              (("Goal"
                                :by (:functional-instance
-                                    lem-hash-table$a::boundp/copyable-of-keys-set
+                                    lem-table$a::boundp/copyable-of-keys-set
                                     ,@fi-bindings))))))
 
                   (defthmd ,boundp-when-count-is-zero
-                    (implies (equal (,count ,hash-table) 0)
-                             (not (,boundp ,key ,hash-table)))
+                    (implies (equal (,count ,table) 0)
+                             (not (,boundp ,key ,table)))
                     :hints
                     (("Goal"
                       :by (:functional-instance
                            ,(if copyable
-                                'lem-hash-table$a::boundp/copyable-when-count/copyable-is-zero
-                                'lem-hash-table$a::boundp/unique-when-count/unique-is-zero)
+                                'lem-table$a::boundp/copyable-when-count/copyable-is-zero
+                                'lem-table$a::boundp/unique-when-count/unique-is-zero)
                            ,@fi-bindings))))
 
                   ;; `GETP'
                   (defthm ,getp-tp
-                    (and (consp (,getp ,key ,hash-table))
-                         (true-listp (,getp ,key ,hash-table)))
+                    (and (consp (,getp ,key ,table))
+                         (true-listp (,getp ,key ,table)))
                     :rule-classes :type-prescription
                     :hints
                     (("Goal"
                       :by (:functional-instance
                            ,(if copyable
-                                'lem-hash-table$a::getp/copyable-tp
-                                'lem-hash-table$a::getp/unique-tp)
+                                'lem-table$a::getp/copyable-tp
+                                'lem-table$a::getp/unique-tp)
                            ,@fi-bindings))))
 
                   (defthm ,getp-rw
                     (mv-let (v0 v1)
-                            (,getp ,key ,hash-table)
-                      (and (equal v0 (,accessor ,key ,hash-table))
-                           (equal v1 (,boundp ,key ,hash-table))))
+                            (,getp ,key ,table)
+                      (and (equal v0 (,accessor ,key ,table))
+                           (equal v1 (,boundp ,key ,table))))
                     :rule-classes
                     ((:rewrite :corollary
                                (mv-let (v0 v1)
-                                       (,getp ,key ,hash-table)
-                                 (and (equal v0 (,accessor (double-rewrite ,key) (double-rewrite ,hash-table)))
-                                      (equal v1 (,boundp (double-rewrite ,key) (double-rewrite ,hash-table)))))))
+                                       (,getp ,key ,table)
+                                 (and (equal v0 (,accessor (double-rewrite ,key) (double-rewrite ,table)))
+                                      (equal v1 (,boundp (double-rewrite ,key) (double-rewrite ,table)))))))
                     :hints
                     (("Goal"
                       :by (:functional-instance
                            ,(if copyable
-                                'lem-hash-table$a::getp/copyable-rw
-                                'lem-hash-table$a::getp/unique-rw)
+                                'lem-table$a::getp/copyable-rw
+                                'lem-table$a::getp/unique-rw)
                            ,@fi-bindings))))
 
                   ;; `REMOVER'
                   (defthm ,remover-tp
                     ,(if copyable
-                         `(and (consp (,remover ,key ,hash-table))
-                               (true-listp (,remover ,key ,hash-table)))
-                         `(true-listp (,remover ,key ,hash-table)))
+                         `(and (consp (,remover ,key ,table))
+                               (true-listp (,remover ,key ,table)))
+                         `(true-listp (,remover ,key ,table)))
                     :rule-classes :type-prescription
                     :hints
                     (("Goal"
                       :by (:functional-instance
                            ,(if copyable
-                                'lem-hash-table$a::remover/copyable-tp
-                                'lem-hash-table$a::remover/unique-tp)
+                                'lem-table$a::remover/copyable-tp
+                                'lem-table$a::remover/unique-tp)
                            ,@fi-bindings))))
 
                   ,@(and key-recognizer
                          key-fixer
                          (not (eq key-equiv 'equal))
-                         `((defcong ,key-equiv equal (,remover ,key ,hash-table) 1
+                         `((defcong ,key-equiv equal (,remover ,key ,table) 1
                              :hints
                              (("Goal"
                                :by (:functional-instance
                                     ,(if copyable
-                                         'lem-hash-table$a::key-equiv-implies-equal-remover/copyable-1
-                                         'lem-hash-table$a::key-equiv-implies-equal-remover/unique-1)
+                                         'lem-table$a::key-equiv-implies-equal-remover/copyable-1
+                                         'lem-table$a::key-equiv-implies-equal-remover/unique-1)
                                     ,@fi-bindings))))))
 
-                  (defcong ,equiv equal (,remover ,key ,hash-table) 2
+                  (defcong ,equiv equal (,remover ,key ,table) 2
                     :hints
                     (("Goal"
                       :by (:functional-instance
                            ,(if copyable
-                                'lem-hash-table$a::equiv/copyable-implies-equal-remover/copyable-2
-                                'lem-hash-table$a::equiv/unique-implies-equal-remover/unique-2)
+                                'lem-table$a::equiv/copyable-implies-equal-remover/copyable-2
+                                'lem-table$a::equiv/unique-implies-equal-remover/unique-2)
                            ,@fi-bindings))))
 
                   ,@(and key-recognizer
                          `((defthmd ,remover-when-not-key-recognizer
                              (implies (not (,key-recognizer ,key))
-                                      (equal (,remover ,key ,hash-table)
-                                             (,remover ,default-key ,hash-table)))
+                                      (equal (,remover ,key ,table)
+                                             (,remover ,default-key ,table)))
                              :hints
                              (("Goal"
                                :by (:functional-instance
                                     ,(if copyable
-                                         'lem-hash-table$a::remover/copyable-when-not-key-recognizer
-                                         'lem-hash-table$a::remover/unique-when-not-key-recognizer)
+                                         'lem-table$a::remover/copyable-when-not-key-recognizer
+                                         'lem-table$a::remover/unique-when-not-key-recognizer)
                                     ,@fi-bindings))))))
 
                   (defthmd ,remover-when-not-recognizer
-                    (implies (not (,recognizer ,hash-table))
-                             (equal (,remover ,key ,hash-table)
+                    (implies (not (,recognizer ,table))
+                             (equal (,remover ,key ,table)
                                     (,creator)))
                     :hints
                     (("Goal"
                       :by (:functional-instance
                            ,(if copyable
-                                'lem-hash-table$a::remover/copyable-when-not-recognizer/copyable
-                                'lem-hash-table$a::remover/unique-when-not-recognizer/unique)
+                                'lem-table$a::remover/copyable-when-not-recognizer/copyable
+                                'lem-table$a::remover/unique-when-not-recognizer/unique)
                            ,@fi-bindings))))
 
                   (defthm ,remover-of-creator
@@ -2600,146 +2600,146 @@
                     (("Goal"
                       :by (:functional-instance
                            ,(if copyable
-                                'lem-hash-table$a::remover/copyable-of-creator/copyable
-                                'lem-hash-table$a::remover/unique-of-creator/unique)
+                                'lem-table$a::remover/copyable-of-creator/copyable
+                                'lem-table$a::remover/unique-of-creator/unique)
                            ,@fi-bindings))))
 
                   (defthmd ,remover-of-updater
-                    (equal (,remover ,%key (,updater ,key ,val ,hash-table))
+                    (equal (,remover ,%key (,updater ,key ,val ,table))
                            (if (,key-equiv ,%key ,key)
-                               (,remover ,%key ,hash-table)
-                               (,updater ,key ,val (,remover ,%key ,hash-table))))
+                               (,remover ,%key ,table)
+                               (,updater ,key ,val (,remover ,%key ,table))))
                     :hints
                     (("Goal"
                       :by (:functional-instance
                            ,(if copyable
-                                'lem-hash-table$a::remover/copyable-of-updater/copyable
-                                'lem-hash-table$a::remover/unique-of-updater/unique)
+                                'lem-table$a::remover/copyable-of-updater/copyable
+                                'lem-table$a::remover/unique-of-updater/unique)
                            ,@fi-bindings))))
 
                   (defthm ,remover-of-updater-same
                     (implies (,key-equiv ,%key ,key)
-                             (equal (,remover ,%key (,updater ,key ,val ,hash-table))
-                                    (,remover ,%key ,hash-table)))
+                             (equal (,remover ,%key (,updater ,key ,val ,table))
+                                    (,remover ,%key ,table)))
                     :hints
                     (("Goal"
                       :by (:functional-instance
                            ,(if copyable
-                                'lem-hash-table$a::remover/copyable-of-updater/copyable-same
-                                'lem-hash-table$a::remover/unique-of-updater/unique-same)
+                                'lem-table$a::remover/copyable-of-updater/copyable-same
+                                'lem-table$a::remover/unique-of-updater/unique-same)
                            ,@fi-bindings))))
 
                   (defthm ,remover-of-updater-diff
                     (implies (not (,key-equiv ,%key ,key))
-                             (equal (,remover ,%key (,updater ,key ,val ,hash-table))
-                                    (,updater ,key ,val (,remover ,%key ,hash-table))))
+                             (equal (,remover ,%key (,updater ,key ,val ,table))
+                                    (,updater ,key ,val (,remover ,%key ,table))))
                     :hints
                     (("Goal"
                       :by (:functional-instance
                            ,(if copyable
-                                'lem-hash-table$a::remover/copyable-of-updater/copyable-diff
-                                'lem-hash-table$a::remover/unique-of-updater/unique-diff)
+                                'lem-table$a::remover/copyable-of-updater/copyable-diff
+                                'lem-table$a::remover/unique-of-updater/unique-diff)
                            ,@fi-bindings))))
 
                   (defthmd ,remover-when-not-boundp
-                    (implies (not (,boundp ,key ,hash-table))
-                             (equal (,remover ,key ,hash-table)
-                                    (,fixer ,hash-table)))
+                    (implies (not (,boundp ,key ,table))
+                             (equal (,remover ,key ,table)
+                                    (,fixer ,table)))
                     :hints
                     (("Goal"
                       :by (:functional-instance
                            ,(if copyable
-                                'lem-hash-table$a::remover/copyable-when-not-boundp/copyable
-                                'lem-hash-table$a::remover/unique-when-not-boundp/unique)
+                                'lem-table$a::remover/copyable-when-not-boundp/copyable
+                                'lem-table$a::remover/unique-when-not-boundp/unique)
                            ,@fi-bindings))))
 
                   (defthmd ,remover-of-remover
-                    (equal (,remover ,%key (,remover ,key ,hash-table))
+                    (equal (,remover ,%key (,remover ,key ,table))
                            (if (,key-equiv ,%key ,key)
-                               (,remover ,%key ,hash-table)
-                               (,remover ,key (,remover ,%key ,hash-table))))
+                               (,remover ,%key ,table)
+                               (,remover ,key (,remover ,%key ,table))))
                     :rule-classes
                     ((:rewrite :loop-stopper ((,%key ,key))))
                     :hints
                     (("Goal"
                       :by (:functional-instance
                            ,(if copyable
-                                'lem-hash-table$a::remover/copyable-of-remover/copyable
-                                'lem-hash-table$a::remover/unique-of-remover/unique)
+                                'lem-table$a::remover/copyable-of-remover/copyable
+                                'lem-table$a::remover/unique-of-remover/unique)
                            ,@fi-bindings))))
 
                   (defthm ,remover-of-remover-same
                     (implies (,key-equiv ,%key ,key)
-                             (equal (,remover ,%key (,remover ,key ,hash-table))
-                                    (,remover ,%key ,hash-table)))
+                             (equal (,remover ,%key (,remover ,key ,table))
+                                    (,remover ,%key ,table)))
                     :hints
                     (("Goal"
                       :by (:functional-instance
                            ,(if copyable
-                                'lem-hash-table$a::remover/copyable-of-remover/copyable-same
-                                'lem-hash-table$a::remover/unique-of-remover/unique-same)
+                                'lem-table$a::remover/copyable-of-remover/copyable-same
+                                'lem-table$a::remover/unique-of-remover/unique-same)
                            ,@fi-bindings))))
 
                   (defthm ,remover-of-remover-diff
                     (implies (not (,key-equiv ,%key ,key))
-                             (equal (,remover ,%key (,remover ,key ,hash-table))
-                                    (,remover ,key (,remover ,%key ,hash-table))))
+                             (equal (,remover ,%key (,remover ,key ,table))
+                                    (,remover ,key (,remover ,%key ,table))))
                     :rule-classes
                     ((:rewrite :loop-stopper ((,%key ,key))))
                     :hints
                     (("Goal"
                       :by (:functional-instance
                            ,(if copyable
-                                'lem-hash-table$a::remover/copyable-of-remover/copyable-diff
-                                'lem-hash-table$a::remover/unique-of-remover/unique-diff)
+                                'lem-table$a::remover/copyable-of-remover/copyable-diff
+                                'lem-table$a::remover/unique-of-remover/unique-diff)
                            ,@fi-bindings))))
 
                   (defthmd ,remover-when-count-is-zero
-                    (implies (equal (,count ,hash-table) 0)
-                             (equal (,remover ,key ,hash-table)
+                    (implies (equal (,count ,table) 0)
+                             (equal (,remover ,key ,table)
                                     ,(if copyable
-                                         `(,keys-set (,keys ,hash-table)
+                                         `(,keys-set (,keys ,table)
                                                      (,creator))
                                          `(,creator))))
                     :hints
                     (("Goal"
                       :by (:functional-instance
                            ,(if copyable
-                                'lem-hash-table$a::remover/copyable-when-count/copyable-is-zero
-                                'lem-hash-table$a::remover/unique-when-count/unique-is-zero)
+                                'lem-table$a::remover/copyable-when-count/copyable-is-zero
+                                'lem-table$a::remover/unique-when-count/unique-is-zero)
                            ,@fi-bindings))))
 
                   ;; `COUNT'
                   (defthm ,count-tp
-                    (natp (,count ,hash-table))
+                    (natp (,count ,table))
                     :rule-classes :type-prescription
                     :hints
                     (("Goal"
                       :by (:functional-instance
                            ,(if copyable
-                                'lem-hash-table$a::count/copyable-tp
-                                'lem-hash-table$a::count/unique-tp)
+                                'lem-table$a::count/copyable-tp
+                                'lem-table$a::count/unique-tp)
                            ,@fi-bindings))))
 
-                  (defcong ,equiv equal (,count ,hash-table) 1
+                  (defcong ,equiv equal (,count ,table) 1
                     :hints
                     (("Goal"
                       :by (:functional-instance
                            ,(if copyable
-                                'lem-hash-table$a::equiv/copyable-implies-equal-count/copyable-1
-                                'lem-hash-table$a::equiv/unique-implies-equal-count/unique-1)
+                                'lem-table$a::equiv/copyable-implies-equal-count/copyable-1
+                                'lem-table$a::equiv/unique-implies-equal-count/unique-1)
                            ,@fi-bindings))))
 
                   (defthmd ,count-when-not-recognizer
-                    (implies (not (,recognizer ,hash-table))
-                             (equal (,count ,hash-table)
+                    (implies (not (,recognizer ,table))
+                             (equal (,count ,table)
                                     0))
                     :hints
                     (("Goal"
                       :by (:functional-instance
                            ,(if copyable
-                                'lem-hash-table$a::count/copyable-when-not-recognizer/copyable
-                                'lem-hash-table$a::count/unique-when-not-recognizer/unique)
+                                'lem-table$a::count/copyable-when-not-recognizer/copyable
+                                'lem-table$a::count/unique-when-not-recognizer/unique)
                            ,@fi-bindings))))
 
                   (defthm ,count-of-creator
@@ -2749,213 +2749,213 @@
                     (("Goal"
                       :by (:functional-instance
                            ,(if copyable
-                                'lem-hash-table$a::count/copyable-of-creator/copyable
-                                'lem-hash-table$a::count/unique-of-creator/unique)
+                                'lem-table$a::count/copyable-of-creator/copyable
+                                'lem-table$a::count/unique-of-creator/unique)
                            ,@fi-bindings))))
 
                   (defthmd ,count-of-updater
-                    (equal (,count (,updater ,key ,val ,hash-table))
-                           (if (,boundp ,key ,hash-table)
-                               (,count ,hash-table)
-                               (1+ (,count ,hash-table))))
+                    (equal (,count (,updater ,key ,val ,table))
+                           (if (,boundp ,key ,table)
+                               (,count ,table)
+                               (1+ (,count ,table))))
                     :hints
                     (("Goal"
                       :by (:functional-instance
                            ,(if copyable
-                                'lem-hash-table$a::count/copyable-of-updater/copyable
-                                'lem-hash-table$a::count/unique-of-updater/unique)
+                                'lem-table$a::count/copyable-of-updater/copyable
+                                'lem-table$a::count/unique-of-updater/unique)
                            ,@fi-bindings))))
 
                   (defthm ,count-of-updater-when-boundp
-                    (implies (,boundp ,key ,hash-table)
-                             (equal (,count (,updater ,key ,val ,hash-table))
-                                    (,count ,hash-table)))
+                    (implies (,boundp ,key ,table)
+                             (equal (,count (,updater ,key ,val ,table))
+                                    (,count ,table)))
                     :hints
                     (("Goal"
                       :by (:functional-instance
                            ,(if copyable
-                                'lem-hash-table$a::count/copyable-of-updater/copyable-when-boundp/copyable
-                                'lem-hash-table$a::count/unique-of-updater/unique-when-boundp/unique)
+                                'lem-table$a::count/copyable-of-updater/copyable-when-boundp/copyable
+                                'lem-table$a::count/unique-of-updater/unique-when-boundp/unique)
                            ,@fi-bindings))))
 
                   (defthm ,count-of-updater-when-not-boundp
-                    (implies (not (,boundp ,key ,hash-table))
-                             (equal (,count (,updater ,key ,val ,hash-table))
-                                    (1+ (,count ,hash-table))))
+                    (implies (not (,boundp ,key ,table))
+                             (equal (,count (,updater ,key ,val ,table))
+                                    (1+ (,count ,table))))
                     :hints
                     (("Goal"
                       :by (:functional-instance
                            ,(if copyable
-                                'lem-hash-table$a::count/copyable-of-updater/copyable-when-not-boundp/copyable
-                                'lem-hash-table$a::count/unique-of-updater/unique-when-not-boundp/unique)
+                                'lem-table$a::count/copyable-of-updater/copyable-when-not-boundp/copyable
+                                'lem-table$a::count/unique-of-updater/unique-when-not-boundp/unique)
                            ,@fi-bindings))))
 
                   (defthm ,count-when-boundp
-                    (implies (,boundp ,key ,hash-table)
-                             (posp (,count ,hash-table)))
+                    (implies (,boundp ,key ,table)
+                             (posp (,count ,table)))
                     :rule-classes ()
                     :hints
                     (("Goal"
                       :by (:functional-instance
                            ,(if copyable
-                                'lem-hash-table$a::count/copyable-when-boundp/copyable
-                                'lem-hash-table$a::count/unique-when-boundp/unique)
+                                'lem-table$a::count/copyable-when-boundp/copyable
+                                'lem-table$a::count/unique-when-boundp/unique)
                            ,@fi-bindings))))
 
                   (defthmd ,count-of-remover
-                    (equal (,count (,remover ,key ,hash-table))
-                           (if (,boundp ,key ,hash-table)
-                               (1- (,count ,hash-table))
-                               (,count ,hash-table)))
+                    (equal (,count (,remover ,key ,table))
+                           (if (,boundp ,key ,table)
+                               (1- (,count ,table))
+                               (,count ,table)))
                     :hints
                     (("Goal"
                       :by (:functional-instance
                            ,(if copyable
-                                'lem-hash-table$a::count/copyable-of-remover/copyable
-                                'lem-hash-table$a::count/unique-of-remover/unique)
+                                'lem-table$a::count/copyable-of-remover/copyable
+                                'lem-table$a::count/unique-of-remover/unique)
                            ,@fi-bindings))))
 
                   (defthm ,count-of-remover-when-boundp
-                    (implies (,boundp ,key ,hash-table)
-                             (equal (,count (,remover ,key ,hash-table))
-                                    (1- (,count ,hash-table))))
+                    (implies (,boundp ,key ,table)
+                             (equal (,count (,remover ,key ,table))
+                                    (1- (,count ,table))))
                     :hints
                     (("Goal"
                       :by (:functional-instance
                            ,(if copyable
-                                'lem-hash-table$a::count/copyable-of-remover/copyable-when-boundp/copyable
-                                'lem-hash-table$a::count/unique-of-remover/unique-when-boundp/unique)
+                                'lem-table$a::count/copyable-of-remover/copyable-when-boundp/copyable
+                                'lem-table$a::count/unique-of-remover/unique-when-boundp/unique)
                            ,@fi-bindings))))
 
                   (defthm ,count-of-remover-when-not-boundp
-                    (implies (not (,boundp ,key ,hash-table))
-                             (equal (,count (,remover ,key ,hash-table))
-                                    (,count ,hash-table)))
+                    (implies (not (,boundp ,key ,table))
+                             (equal (,count (,remover ,key ,table))
+                                    (,count ,table)))
                     :hints
                     (("Goal"
                       :by (:functional-instance
                            ,(if copyable
-                                'lem-hash-table$a::count/copyable-of-remover/copyable-when-not-boundp/copyable
-                                'lem-hash-table$a::count/unique-of-remover/unique-when-not-boundp/unique)
+                                'lem-table$a::count/copyable-of-remover/copyable-when-not-boundp/copyable
+                                'lem-table$a::count/unique-of-remover/unique-when-not-boundp/unique)
                            ,@fi-bindings))))
 
                   ,@(and copyable
                          `((defthm ,count-of-keys-set
-                             (equal (,count (,keys-set ,set ,hash-table))
-                                    (,count ,hash-table))
+                             (equal (,count (,keys-set ,set ,table))
+                                    (,count ,table))
                              :rule-classes
                              ((:rewrite :corollary
-                                        (equal (,count (,keys-set ,set ,hash-table))
-                                               (,count (double-rewrite ,hash-table)))))
+                                        (equal (,count (,keys-set ,set ,table))
+                                               (,count (double-rewrite ,table)))))
                              :hints
                              (("Goal"
                                :by (:functional-instance
-                                    lem-hash-table$a::count/copyable-of-keys-set
+                                    lem-table$a::count/copyable-of-keys-set
                                     ,@fi-bindings))))))
 
                   (defthm ,creator-when-count-is-zero
                     (implies ,(if copyable
-                                  `(and (set::emptyp (,keys ,hash-table))
-                                        (equal (,count ,hash-table) 0))
-                                  `(equal (,count ,hash-table) 0))
-                             (,equiv ,hash-table (,creator)))
+                                  `(and (set::emptyp (,keys ,table))
+                                        (equal (,count ,table) 0))
+                                  `(equal (,count ,table) 0))
+                             (,equiv ,table (,creator)))
                     :rule-classes
                     ((:forward-chaining :trigger-terms
-                                        ((,count ,hash-table)
+                                        ((,count ,table)
                                          ,@(and copyable
-                                                `((set::emptyp (,keys ,hash-table)))))
+                                                `((set::emptyp (,keys ,table)))))
                                         :corollary
                                         (implies t
                                                  (implies ,(if copyable
-                                                               `(and (set::emptyp (,keys ,hash-table))
-                                                                     (equal (,count ,hash-table) 0))
-                                                               `(equal (,count ,hash-table) 0))
-                                                          (,equiv ,hash-table (,creator))))))
+                                                               `(and (set::emptyp (,keys ,table))
+                                                                     (equal (,count ,table) 0))
+                                                               `(equal (,count ,table) 0))
+                                                          (,equiv ,table (,creator))))))
                     :hints
                     (("Goal"
                       :by (:functional-instance
                            ,(if copyable
-                                'lem-hash-table$a::creator/copyable-when-count/copyable-is-zero
-                                'lem-hash-table$a::creator/unique-when-count/unique-is-zero)
+                                'lem-table$a::creator/copyable-when-count/copyable-is-zero
+                                'lem-table$a::creator/unique-when-count/unique-is-zero)
                            ,@fi-bindings))))
 
                   ;; `CLEAR'
                   (defthm ,clear-tp
                     ,(if copyable
-                         `(and (consp (,clear ,hash-table))
-                               (true-listp (,clear ,hash-table)))
-                         `(true-listp (,clear ,hash-table)))
+                         `(and (consp (,clear ,table))
+                               (true-listp (,clear ,table)))
+                         `(true-listp (,clear ,table)))
                     :rule-classes :type-prescription
                     :hints
                     (("Goal"
                       :by (:functional-instance
                            ,(if copyable
-                                'lem-hash-table$a::clear/copyable-tp
-                                'lem-hash-table$a::clear/unique-tp)
+                                'lem-table$a::clear/copyable-tp
+                                'lem-table$a::clear/unique-tp)
                            ,@fi-bindings))))
 
                   (defthm ,clear-rw
-                    (equal (,clear ,hash-table)
+                    (equal (,clear ,table)
                            (,creator))
                     :hints
                     (("Goal"
                       :by (:functional-instance
                            ,(if copyable
-                                'lem-hash-table$a::clear/copyable-rw
-                                'lem-hash-table$a::clear/unique-rw)
+                                'lem-table$a::clear/copyable-rw
+                                'lem-table$a::clear/unique-rw)
                            ,@fi-bindings))))
 
                   ;; `INIT'
                   (defthm ,init-tp
                     ,(if copyable
-                         `(and (consp (,init ht-size rehash-size rehash-threshold ,hash-table))
-                               (true-listp (,init ht-size rehash-size rehash-threshold ,hash-table)))
-                         `(true-listp (,init ht-size rehash-size rehash-threshold ,hash-table)))
+                         `(and (consp (,init ht-size rehash-size rehash-threshold ,table))
+                               (true-listp (,init ht-size rehash-size rehash-threshold ,table)))
+                         `(true-listp (,init ht-size rehash-size rehash-threshold ,table)))
                     :rule-classes :type-prescription
                     :hints
                     (("Goal"
                       :by (:functional-instance
                            ,(if copyable
-                                'lem-hash-table$a::init/copyable-tp
-                                'lem-hash-table$a::init/unique-tp)
+                                'lem-table$a::init/copyable-tp
+                                'lem-table$a::init/unique-tp)
                            ,@fi-bindings))))
 
                   (defthm ,init-rw
-                    (equal (,init ht-size rehash-size rehash-threshold ,hash-table)
+                    (equal (,init ht-size rehash-size rehash-threshold ,table)
                            (,creator))
                     :hints
                     (("Goal"
                       :by (:functional-instance
                            ,(if copyable
-                                'lem-hash-table$a::init/copyable-rw
-                                'lem-hash-table$a::init/unique-rw)
+                                'lem-table$a::init/copyable-rw
+                                'lem-table$a::init/unique-rw)
                            ,@fi-bindings))))
 
                   ;; `KEYS'
                   ,@(and copyable
                          `((defthm ,keys-tp
-                             (true-listp (,keys ,hash-table))
+                             (true-listp (,keys ,table))
                              :rule-classes :type-prescription
                              :hints
                              (("Goal"
                                :by (:functional-instance
-                                    lem-hash-table$a::keys-tp
+                                    lem-table$a::keys-tp
                                     ,@fi-bindings))))
 
-                           (defcong ,equiv equal (,keys ,hash-table) 1
+                           (defcong ,equiv equal (,keys ,table) 1
                              :hints
                              (("Goal"
                                :by (:functional-instance
-                                    lem-hash-table$a::equiv/copyable-implies-equal-keys-1
+                                    lem-table$a::equiv/copyable-implies-equal-keys-1
                                     ,@fi-bindings))))
 
                            (defthmd ,keys-when-not-recognizer
-                             (implies (not (,recognizer ,hash-table))
-                                      (not (,keys ,hash-table)))
+                             (implies (not (,recognizer ,table))
+                                      (not (,keys ,table)))
                              :hints
                              (("Goal"
                                :by (:functional-instance
-                                    lem-hash-table$a::keys-when-not-recognizer/copyable
+                                    lem-table$a::keys-when-not-recognizer/copyable
                                     ,@fi-bindings))))
 
                            (defthm ,keys-of-creator
@@ -2963,85 +2963,85 @@
                              :hints
                              (("Goal"
                                :by (:functional-instance
-                                    lem-hash-table$a::keys-of-creator/copyable
+                                    lem-table$a::keys-of-creator/copyable
                                     ,@fi-bindings))))
 
                            (defthm ,keys-of-updater
-                             (equal (,keys (,updater ,key ,val ,hash-table))
-                                    (,keys ,hash-table))
+                             (equal (,keys (,updater ,key ,val ,table))
+                                    (,keys ,table))
                              :hints
                              (("Goal"
                                :by (:functional-instance
-                                    lem-hash-table$a::keys-of-updater/copyable
+                                    lem-table$a::keys-of-updater/copyable
                                     ,@fi-bindings))))
 
                            (defthm ,keys-of-remover
-                             (equal (,keys (,remover ,key ,hash-table))
-                                    (,keys ,hash-table))
+                             (equal (,keys (,remover ,key ,table))
+                                    (,keys ,table))
                              :hints
                              (("Goal"
                                :by (:functional-instance
-                                    lem-hash-table$a::keys-of-remover/copyable
+                                    lem-table$a::keys-of-remover/copyable
                                     ,@fi-bindings))))
 
                            (defthm ,keys-of-keys-set
-                             (equal (,keys (,keys-set ,set ,hash-table))
+                             (equal (,keys (,keys-set ,set ,table))
                                     (,keys-fix ,set))
                              :rule-classes
                              ((:rewrite :corollary
-                                        (equal (,keys (,keys-set ,set ,hash-table))
+                                        (equal (,keys (,keys-set ,set ,table))
                                                (,keys-fix (double-rewrite ,set)))))
                              :hints
                              (("Goal"
                                :by (:functional-instance
-                                    lem-hash-table$a::keys-of-keys-set
+                                    lem-table$a::keys-of-keys-set
                                     ,@fi-bindings))))))
 
                   ;; `KEYS-SET'
                   ,@(and copyable
                          `((defthm ,keys-set-tp
-                             (and (consp (,keys-set ,set ,hash-table))
-                                  (true-listp (,keys-set ,set ,hash-table)))
+                             (and (consp (,keys-set ,set ,table))
+                                  (true-listp (,keys-set ,set ,table)))
                              :rule-classes :type-prescription
                              :hints
                              (("Goal"
                                :by (:functional-instance
-                                    lem-hash-table$a::keys-set-tp
+                                    lem-table$a::keys-set-tp
                                     ,@fi-bindings))))
 
                            ,@(and (not (eq keys-equiv 'equal))
-                                  `((defcong ,keys-equiv equal (,keys-set ,set ,hash-table) 1
+                                  `((defcong ,keys-equiv equal (,keys-set ,set ,table) 1
                                       :hints
                                       (("Goal"
                                         :by (:functional-instance
-                                             lem-hash-table$a::keys-equiv-implies-equal-keys-set-1
+                                             lem-table$a::keys-equiv-implies-equal-keys-set-1
                                              ,@fi-bindings))))))
 
-                           (defcong ,equiv equal (,keys-set ,set ,hash-table) 2
+                           (defcong ,equiv equal (,keys-set ,set ,table) 2
                              :hints
                              (("Goal"
                                :by (:functional-instance
-                                    lem-hash-table$a::equiv/copyable-implies-equal-keys-set-2
+                                    lem-table$a::equiv/copyable-implies-equal-keys-set-2
                                     ,@fi-bindings))))
 
                            (defthmd ,keys-set-when-not-keysp
                              (implies (not (,keysp ,set))
-                                      (equal (,keys-set ,set ,hash-table)
-                                             (,keys-set '() ,hash-table)))
+                                      (equal (,keys-set ,set ,table)
+                                             (,keys-set '() ,table)))
                              :hints
                              (("Goal"
                                :by (:functional-instance
-                                    lem-hash-table$a::keys-set-when-not-keysp
+                                    lem-table$a::keys-set-when-not-keysp
                                     ,@fi-bindings))))
 
                            (defthmd ,keys-set-when-not-recognizer
-                             (implies (not (,recognizer ,hash-table))
-                                      (equal (,keys-set ,set ,hash-table)
+                             (implies (not (,recognizer ,table))
+                                      (equal (,keys-set ,set ,table)
                                              (,keys-set ,set (,creator))))
                              :hints
                              (("Goal"
                                :by (:functional-instance
-                                    lem-hash-table$a::keys-set-when-not-recognizer/copyable
+                                    lem-table$a::keys-set-when-not-recognizer/copyable
                                     ,@fi-bindings))))
 
                            (defthm ,keys-set-of-creator
@@ -3051,127 +3051,127 @@
                              :hints
                              (("Goal"
                                :by (:functional-instance
-                                    lem-hash-table$a::keys-set-of-creator/copyable
+                                    lem-table$a::keys-set-of-creator/copyable
                                     ,@fi-bindings))))
 
                            (defthm ,keys-set-of-updater
-                             (equal (,keys-set ,set (,updater ,key ,val ,hash-table))
-                                    (,updater ,key ,val (,keys-set ,set ,hash-table)))
+                             (equal (,keys-set ,set (,updater ,key ,val ,table))
+                                    (,updater ,key ,val (,keys-set ,set ,table)))
                              :hints
                              (("Goal"
                                :by (:functional-instance
-                                    lem-hash-table$a::keys-set-of-updater/copyable
+                                    lem-table$a::keys-set-of-updater/copyable
                                     ,@fi-bindings))))
 
                            (defthm ,keys-set-of-remover
-                             (equal (,keys-set ,set (,remover ,key ,hash-table))
-                                    (,remover ,key (,keys-set ,set ,hash-table)))
+                             (equal (,keys-set ,set (,remover ,key ,table))
+                                    (,remover ,key (,keys-set ,set ,table)))
                              :hints
                              (("Goal"
                                :by (:functional-instance
-                                    lem-hash-table$a::keys-set-of-remover/copyable
+                                    lem-table$a::keys-set-of-remover/copyable
                                     ,@fi-bindings))))
 
                            (defthmd ,keys-set-of-keys-free
-                             (implies (,keys-equiv ,set (,keys ,hash-table))
-                                      (equal (,keys-set ,set ,hash-table)
-                                             (,fixer ,hash-table)))
+                             (implies (,keys-equiv ,set (,keys ,table))
+                                      (equal (,keys-set ,set ,table)
+                                             (,fixer ,table)))
                              :hints
                              (("Goal"
                                :by (:functional-instance
-                                    lem-hash-table$a::keys-set-of-keys-free
+                                    lem-table$a::keys-set-of-keys-free
                                     ,@fi-bindings))))
 
                            (defthm ,keys-set-of-keys
-                             (implies (,equiv ,%hash-table ,hash-table)
-                                      (equal (,keys-set (,keys ,%hash-table) ,hash-table)
-                                             (,fixer ,hash-table)))
+                             (implies (,equiv ,%table ,table)
+                                      (equal (,keys-set (,keys ,%table) ,table)
+                                             (,fixer ,table)))
                              :hints
                              (("Goal"
                                :by (:functional-instance
-                                    lem-hash-table$a::keys-set-of-keys
+                                    lem-table$a::keys-set-of-keys
                                     ,@fi-bindings))))
 
                            (defthm ,keys-set-of-keys-set
-                             (equal (,keys-set ,%set (,keys-set ,set ,hash-table))
-                                    (,keys-set ,%set ,hash-table))
+                             (equal (,keys-set ,%set (,keys-set ,set ,table))
+                                    (,keys-set ,%set ,table))
                              :hints
                              (("Goal"
                                :by (:functional-instance
-                                    lem-hash-table$a::keys-set-of-keys-set
+                                    lem-table$a::keys-set-of-keys-set
                                     ,@fi-bindings))))))
 
-                  ;; `HASH-TABLE-EQUAL'
-                  (defun-sk ,keys-equal (,%hash-table ,hash-table)
-                    (declare (xargs :guard (and (,recognizer ,%hash-table)
-                                                (,recognizer ,hash-table))
+                  ;; `TABLE-EQUAL'
+                  (defun-sk ,keys-equal (,%table ,table)
+                    (declare (xargs :guard (and (,recognizer ,%table)
+                                                (,recognizer ,table))
                                     :verify-guards nil))
                     (forall ,key
-                      (equal (,boundp ,key ,%hash-table)
-                             (,boundp ,key ,hash-table)))
+                      (equal (,boundp ,key ,%table)
+                             (,boundp ,key ,table)))
                     :rewrite :direct)
 
-                  (defun-sk ,vals-equal (,%hash-table ,hash-table)
-                    (declare (xargs :guard (and (,recognizer ,%hash-table)
-                                                (,recognizer ,hash-table))
+                  (defun-sk ,vals-equal (,%table ,table)
+                    (declare (xargs :guard (and (,recognizer ,%table)
+                                                (,recognizer ,table))
                                     :verify-guards nil))
                     (forall ,key
-                      (equal (,accessor ,key ,%hash-table)
-                             (,accessor ,key ,hash-table)))
+                      (equal (,accessor ,key ,%table)
+                             (,accessor ,key ,table)))
                     :rewrite :direct)
 
-                  (defun-nx ,hash-table-equal (,%hash-table ,hash-table)
+                  (defun-nx ,table-equal (,%table ,table)
                     (declare (xargs :guard t
                                     :verify-guards nil))
-                    (and (,recognizer ,%hash-table)
-                         (,recognizer ,hash-table)
+                    (and (,recognizer ,%table)
+                         (,recognizer ,table)
                          ,@(and copyable
-                                `((equal (,keys ,%hash-table)
-                                         (,keys ,hash-table))))
-                         (= (,count ,%hash-table)
-                            (,count ,hash-table))
-                         (,keys-equal ,%hash-table ,hash-table)
-                         (,vals-equal ,%hash-table ,hash-table)))
+                                `((equal (,keys ,%table)
+                                         (,keys ,table))))
+                         (= (,count ,%table)
+                            (,count ,table))
+                         (,keys-equal ,%table ,table)
+                         (,vals-equal ,%table ,table)))
 
-                  (table equality ',hash-table ',hash-table-equal)
+                  (table equality ',table ',table-equal)
 
                   (local
-                    (defthm ,hash-table-equal-constraints
-                      (and (equal (,keys-equal ,%hash-table ,hash-table)
-                                  ((lambda (,key ,hash-table ,%hash-table)
-                                     (equal (,boundp ,key ,%hash-table)
-                                            (,boundp ,key ,hash-table)))
-                                   (,keys-equal-witness ,%hash-table ,hash-table)
-                                   ,hash-table ,%hash-table))
-                           (implies (,keys-equal ,%hash-table ,hash-table)
-                                    (equal (,boundp ,key ,%hash-table)
-                                           (,boundp ,key ,hash-table)))
-                           (equal (,vals-equal ,%hash-table ,hash-table)
-                                  ((lambda (,key ,hash-table ,%hash-table)
-                                     (equal (,accessor ,key ,%hash-table)
-                                            (,accessor ,key ,hash-table)))
-                                   (,vals-equal-witness ,%hash-table ,hash-table)
-                                   ,hash-table ,%hash-table))
-                           (implies (,vals-equal ,%hash-table ,hash-table)
-                                    (equal (,accessor ,key ,%hash-table)
-                                           (,accessor ,key ,hash-table)))
-                           (equal (,hash-table-equal ,%hash-table ,hash-table)
-                                  (if (,recognizer ,%hash-table)
-                                      (if (,recognizer ,hash-table)
+                    (defthm ,table-equal-constraints
+                      (and (equal (,keys-equal ,%table ,table)
+                                  ((lambda (,key ,table ,%table)
+                                     (equal (,boundp ,key ,%table)
+                                            (,boundp ,key ,table)))
+                                   (,keys-equal-witness ,%table ,table)
+                                   ,table ,%table))
+                           (implies (,keys-equal ,%table ,table)
+                                    (equal (,boundp ,key ,%table)
+                                           (,boundp ,key ,table)))
+                           (equal (,vals-equal ,%table ,table)
+                                  ((lambda (,key ,table ,%table)
+                                     (equal (,accessor ,key ,%table)
+                                            (,accessor ,key ,table)))
+                                   (,vals-equal-witness ,%table ,table)
+                                   ,table ,%table))
+                           (implies (,vals-equal ,%table ,table)
+                                    (equal (,accessor ,key ,%table)
+                                           (,accessor ,key ,table)))
+                           (equal (,table-equal ,%table ,table)
+                                  (if (,recognizer ,%table)
+                                      (if (,recognizer ,table)
                                           ,(if copyable
-                                               `(if (equal (,keys ,%hash-table)
-                                                           (,keys ,hash-table))
-                                                    (if (equal (,count ,%hash-table)
-                                                               (,count ,hash-table))
-                                                        (if (,keys-equal ,%hash-table ,hash-table)
-                                                            (,vals-equal ,%hash-table ,hash-table)
+                                               `(if (equal (,keys ,%table)
+                                                           (,keys ,table))
+                                                    (if (equal (,count ,%table)
+                                                               (,count ,table))
+                                                        (if (,keys-equal ,%table ,table)
+                                                            (,vals-equal ,%table ,table)
                                                             'nil)
                                                         'nil)
                                                     'nil)
-                                               `(if (equal (,count ,%hash-table)
-                                                           (,count ,hash-table))
-                                                    (if (,keys-equal ,%hash-table ,hash-table)
-                                                        (,vals-equal ,%hash-table ,hash-table)
+                                               `(if (equal (,count ,%table)
+                                                           (,count ,table))
+                                                    (if (,keys-equal ,%table ,table)
+                                                        (,vals-equal ,%table ,table)
                                                         'nil)
                                                     'nil))
                                           'nil)
@@ -3183,12 +3183,12 @@
                                             ,vals-equal)
                         :use (:instance (:functional-instance
                                          ,(if copyable
-                                              'lem-hash-table$a::equal-constraints/copyable
-                                              'lem-hash-table$a::equal-constraints/unique)
+                                              'lem-table$a::equal-constraints/copyable
+                                              'lem-table$a::equal-constraints/unique)
                                          ,@fi-bindings-with-skolem)
-                                        (lem-hash-table$a::key ,key)
-                                        (lem-hash-table$a::%hash-table ,%hash-table)
-                                        (lem-hash-table$a::hash-table ,hash-table)))
+                                        (lem-table$a::key ,key)
+                                        (lem-table$a::%table ,%table)
+                                        (lem-table$a::table ,table)))
                        ("Subgoal 3"
                         :in-theory (enable ,vals-equal))
                        ("Subgoal 1"
@@ -3198,28 +3198,28 @@
                     (in-theory
                       (disable ,keys-equal
                                ,vals-equal
-                               ,hash-table-equal)))
+                               ,table-equal)))
 
-                  (defthm ,hash-table-equal-fc
-                    (implies (,hash-table-equal ,%hash-table ,hash-table)
-                             (equal ,%hash-table ,hash-table))
+                  (defthm ,table-equal-fc
+                    (implies (,table-equal ,%table ,table)
+                             (equal ,%table ,table))
                     :rule-classes
                     ((:forward-chaining :trigger-terms
-                                        ((,hash-table-equal ,%hash-table ,hash-table))
+                                        ((,table-equal ,%table ,table))
                                         :corollary
                                         (implies t
-                                                 (implies (,hash-table-equal ,%hash-table ,hash-table)
-                                                          (equal ,%hash-table ,hash-table)))))
+                                                 (implies (,table-equal ,%table ,table)
+                                                          (equal ,%table ,table)))))
                     :hints
                     (("Goal"
                       :by (:functional-instance
                            ,(if copyable
-                                'lem-hash-table$a::equal/copyable-fc
-                                'lem-hash-table$a::equal/unique-fc)
+                                'lem-table$a::equal/copyable-fc
+                                'lem-table$a::equal/unique-fc)
                            ,@fi-bindings-with-skolem))))))
 
-              (stobj$a-property (make hash-table$a-property
-                                      :name hash-table
+              (stobj$a-property (make table$a-property
+                                      :name table
                                       :recognizer recognizer
                                       :creator creator
                                       :fixer fixer
@@ -3258,4 +3258,4 @@
 
             ,@epilogue
 
-            (table stobj$a ',hash-table ',stobj$a-property))))))
+            (table stobj$a ',table ',stobj$a-property))))))

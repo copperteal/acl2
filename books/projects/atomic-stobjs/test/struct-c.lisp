@@ -30,7 +30,7 @@
 (in-package "ACL2")
 (set-verify-guards-eagerness 2)
 
-(include-book "../constructors/frame-c")
+(include-book "../constructors/struct-c")
 
 
 ;;;; Stobj Values
@@ -113,22 +113,22 @@
                          st/2)))))
 
 
-(atomic-stobjs::define-frame$c fr$c/st
+(atomic-stobjs::defstruct$c fr$c/st
   (f0 :element-type st/0)
   (f1 :element-type st/1)
   (f2 :element-type st/2))
 
 
-(atomic-stobjs::define-frame$c fr$c/empty)
+(atomic-stobjs::defstruct$c fr$c/empty)
 
-(atomic-stobjs::define-frame$c fr$c
+(atomic-stobjs::defstruct$c fr$c
   (f0 :element-type unsigned-byte
       :initial-element 0)
   (f1 :element-type symbol)
   (f2 :element-type string
       :initial-element ""))
 
-(atomic-stobjs::define-frame$c fr$c/big
+(atomic-stobjs::defstruct$c fr$c/big
   (f0) (f1) (f2) (f3)
   (f4) (f5) (f6) (f7)
   (f8) (f9) (f10) (f11)

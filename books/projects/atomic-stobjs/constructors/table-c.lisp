@@ -31,7 +31,7 @@
 (set-verify-guards-eagerness 2)
 
 #|
-(include-book "../lemmas/hash-table-c")
+(include-book "../lemmas/table-c")
 |#
 
 (include-book "std/util/bstar" :dir :system)
@@ -40,18 +40,18 @@
 (include-book "../utilities/top")
 
 
-;;;; `DEFINE-HASH-TABLE$C/PARSE-FORM'
-(defun define-hash-table$c/parse-form (form state)
-; See comment at top of `DEFINE-HASH-TABLE$C/PARSE-FORM'
+;;;; `DEFTABLE$C/PARSE-FORM'
+(defun deftable$c/parse-form (form state)
+; See comment at top of `DEFTABLE$C/PARSE-FORM'
   (declare (xargs :mode :program
                   :stobjs state
                   :guard (true-listp form)))
   (b* (((list* & name test kvl) form)
        ((unless (legal-variablep name))
-        (mv-er 2 hard 'define-hash-table$c
+        (mv-er 2 hard 'deftable$c
                "Invalid stobj name: ~x0." name))
        ((unless (keyword-value-listp kvl))
-        (mv-er 2 hard 'define-hash-table$c
+        (mv-er 2 hard 'deftable$c
                "Invalid form: ~x0." form))
 
        (pkg-witness (let ((suppliedp (assoc-keyword :pkg-witness kvl)))
@@ -60,153 +60,153 @@
                                            (current-package state)))))
 
        ((unless (member test '(eq eql equal hons-equal) :test 'eq))
-        (mv-er 2 hard 'define-hash-table$c
-               "Invalid stobj hash-table test: ~x0." test))
+        (mv-er 2 hard 'deftable$c
+               "Invalid stobj table test: ~x0." test))
 
        (contents (let ((contents (assoc-keyword :contents kvl)))
                    (if contents
                        (cadr contents)
                        (symbolicate$ pkg-witness name "-CONTENTS"))))
        ((unless (legal-variablep contents))
-        (mv-er 2 hard 'define-hash-table$c
+        (mv-er 2 hard 'deftable$c
                "~x0 is not a legal variable name." contents))
        (contents-recognizer (let ((contents-recognizer (assoc-keyword :contents-recognizer kvl)))
                               (if contents-recognizer
                                   (cadr contents-recognizer)
                                   (symbolicate$ pkg-witness contents (make-predicate-suffix contents)))))
        ((unless (legal-variablep contents-recognizer))
-        (mv-er 2 hard 'define-hash-table$c
+        (mv-er 2 hard 'deftable$c
                "~x0 is not a legal variable name." contents-recognizer))
        (recognizer (let ((recognizer (assoc-keyword :recognizer kvl)))
                      (if recognizer
                          (cadr recognizer)
                          (symbolicate$ pkg-witness name (make-predicate-suffix name)))))
        ((unless (legal-variablep recognizer))
-        (mv-er 2 hard 'define-hash-table$c
+        (mv-er 2 hard 'deftable$c
                "~x0 is not a legal variable name." recognizer))
        (creator (let ((creator (assoc-keyword :creator kvl)))
                   (if creator
                       (cadr creator)
                       (symbolicate$ pkg-witness "CREATE-" name))))
        ((unless (legal-variablep creator))
-        (mv-er 2 hard 'define-hash-table$c
+        (mv-er 2 hard 'deftable$c
                "~x0 is not a legal variable name." creator))
        (fixer (let ((fixer (assoc-keyword :fixer kvl)))
                 (if fixer
                     (cadr fixer)
                     (symbolicate$ pkg-witness name "-FIX"))))
        ((unless (legal-variablep fixer))
-        (mv-er 2 hard 'define-hash-table$c
+        (mv-er 2 hard 'deftable$c
                "~x0 is not a legal variable name." fixer))
        (accessor (let ((accessor (assoc-keyword :accessor kvl)))
                    (if accessor
                        (cadr accessor)
                        (symbolicate$ pkg-witness name "-GET"))))
        ((unless (legal-variablep accessor))
-        (mv-er 2 hard 'define-hash-table$c
+        (mv-er 2 hard 'deftable$c
                "~x0 is not a legal variable name." accessor))
        (updater (let ((updater (assoc-keyword :updater kvl)))
                   (if updater
                       (cadr updater)
                       (symbolicate$ pkg-witness name "-PUT"))))
        ((unless (legal-variablep updater))
-        (mv-er 2 hard 'define-hash-table$c
+        (mv-er 2 hard 'deftable$c
                "~x0 is not a legal variable name." updater))
        (boundp (let ((boundp (assoc-keyword :boundp kvl)))
                  (if boundp
                      (cadr boundp)
                      (symbolicate$ pkg-witness name "-BNDP"))))
        ((unless (legal-variablep boundp))
-        (mv-er 2 hard 'define-hash-table$c
+        (mv-er 2 hard 'deftable$c
                "~x0 is not a legal variable name." boundp))
        (getp (let ((getp (assoc-keyword :getp kvl)))
                (if getp
                    (cadr getp)
                    (symbolicate$ pkg-witness name "-GETP"))))
        ((unless (legal-variablep getp))
-        (mv-er 2 hard 'define-hash-table$c
+        (mv-er 2 hard 'deftable$c
                "~x0 is not a legal variable name." getp))
        (remover (let ((remover (assoc-keyword :remover kvl)))
                   (if remover
                       (cadr remover)
                       (symbolicate$ pkg-witness name "-REM"))))
        ((unless (legal-variablep remover))
-        (mv-er 2 hard 'define-hash-table$c
+        (mv-er 2 hard 'deftable$c
                "~x0 is not a legal variable name." remover))
        (count (let ((count (assoc-keyword :count kvl)))
                 (if count
                     (cadr count)
                     (symbolicate$ pkg-witness name "-CNT"))))
        ((unless (legal-variablep count))
-        (mv-er 2 hard 'define-hash-table$c
+        (mv-er 2 hard 'deftable$c
                "~x0 is not a legal variable name." count))
        (clear (let ((clear (assoc-keyword :clear kvl)))
                 (if clear
                     (cadr clear)
                     (symbolicate$ pkg-witness name "-CLR"))))
        ((unless (legal-variablep clear))
-        (mv-er 2 hard 'define-hash-table$c
+        (mv-er 2 hard 'deftable$c
                "~x0 is not a legal variable name." clear))
        (init (let ((init (assoc-keyword :init kvl)))
                (if init
                    (cadr init)
                    (symbolicate$ pkg-witness name "-INIT"))))
        ((unless (legal-variablep init))
-        (mv-er 2 hard 'define-hash-table$c
+        (mv-er 2 hard 'deftable$c
                "~x0 is not a legal variable name." init))
        (keys (let ((keys (assoc-keyword :keys kvl)))
                (if keys
                    (cadr keys)
                    (symbolicate$ pkg-witness name "-KEYS"))))
        ((unless (legal-variablep keys))
-        (mv-er 2 hard 'define-hash-table$c
+        (mv-er 2 hard 'deftable$c
                "~x0 is not a legal variable name." keys))
        (keys-set (let ((keys-set (assoc-keyword :keys-set kvl)))
                    (if keys-set
                        (cadr keys-set)
                        (symbolicate$ pkg-witness keys "-SET"))))
        ((unless (legal-variablep keys-set))
-        (mv-er 2 hard 'define-hash-table$c
+        (mv-er 2 hard 'deftable$c
                "~x0 is not a legal variable name." keys-set))
 
        (debug (let ((debug (assoc-keyword :debug kvl)))
                 (and debug
                      (cadr debug))))
        ((unless (booleanp debug))
-        (mv-er 2 hard 'define-hash-table$c
+        (mv-er 2 hard 'deftable$c
                "If provided, ~x0 must be boolean." :debug))
        (copyable (let ((copyable (assoc-keyword :copyable kvl)))
                    (if copyable
                        (cadr copyable)
                        t)))
        ((unless (booleanp copyable))
-        (mv-er 2 hard 'define-hash-table$c
+        (mv-er 2 hard 'deftable$c
                "If provided, ~x0 must be boolean." :copyable))
        (size (let ((size (assoc-keyword :size kvl)))
                (and size
                     (cadr size))))
        ((unless (or (null size)
                     (natp size)))
-        (mv-er 2 hard 'define-hash-table$c
+        (mv-er 2 hard 'deftable$c
                "If provided, ~x0 must be NIL or satisfy NATP." :size))
        (inline (let ((inline (assoc-keyword :inline kvl)))
                  (if inline
                      (cadr inline)
                      t)))
        ((unless (booleanp inline))
-        (mv-er 2 hard 'define-hash-table$c
+        (mv-er 2 hard 'deftable$c
                "If provided, ~x0 must be boolean." :inline))
        (memoizable (let ((memoizable (assoc-keyword :memoizable kvl)))
                      (and memoizable
                           (cadr memoizable))))
        ((unless (booleanp memoizable))
-        (mv-er 2 hard 'define-hash-table$c
+        (mv-er 2 hard 'deftable$c
                "If provided, ~x0 must be boolean." :memoizable))
        (executable (let ((executable (assoc-keyword :executable kvl)))
                      (and executable
                           (cadr executable))))
        ((unless (booleanp executable))
-        (mv-er 2 hard 'define-hash-table$c
+        (mv-er 2 hard 'deftable$c
                "If provided, ~x0 must be boolean." :executable))
 
        (element-type (let ((element-type (assoc-keyword :element-type kvl)))
@@ -217,7 +217,7 @@
                                     (getpropc element-type 'acl2::stobj)))
        ((unless (or (acl2-type-spec-p element-type)
                     element-stobj-property))
-        (mv-er 2 hard 'define-hash-table$c
+        (mv-er 2 hard 'deftable$c
                "~x0 must be a stobj name or type-spec: ~x1."
                :element-type element-type))
        (default-value (let ((default-value (assoc-keyword :default-value kvl)))
@@ -235,7 +235,7 @@
                                     (typep$ (cadr qval) element-type)))))
                     (and element-stobj-property
                          (null default-value))))
-        (mv-er 2 hard 'define-hash-table$c
+        (mv-er 2 hard 'deftable$c
                "Bad ~x0: ~x1.  If ~x0 is provided, ~x2 must be a type-spec and ~
                ~x0 must satisfy it.  Here, ~x2 is ~x3."
                :default-value default-value
@@ -254,7 +254,7 @@
                (mv (symbolicate$ pkg-witness "*" name "-DEFAULT-VALUE*")
                    (kwote default-value)))
               (t
-               (mv-er 2 hard 'define-hash-table$c
+               (mv-er 2 hard 'deftable$c
                       "GUARD VIOLATION: ~x0" :default-value)))
             (mv nil nil)))
        (element-absstobj-info (and element-stobj-property
@@ -276,7 +276,7 @@
               (cons :debug debug)
               (cons :begin-label (symbolicate$ pkg-witness name "-BEGIN"))
               (cons :end-label (symbolicate$ pkg-witness name "-END")))
-        (make hash-table$c-property
+        (make table$c-property
               :name name
               :recognizer recognizer
               :creator creator
@@ -309,95 +309,95 @@
               :pkg-witness pkg-witness))))
 
 
-;;;; `DEFINE-HASH-TABLE$C/MAKE-DEFSTOBJ-DOUBLETS'
-(defun define-hash-table$c/make-defstobj-doublets (property)
+;;;; `DEFTABLE$C/MAKE-DEFSTOBJ-DOUBLETS'
+(defun deftable$c/make-defstobj-doublets (property)
   (declare (xargs :mode :program
-                  :guard (hash-table$c-property-p property)))
-  (b* ((pkg-witness (access hash-table$c-property property :pkg-witness))
-       (hash-table (access hash-table$c-property property :name))
+                  :guard (table$c-property-p property)))
+  (b* ((pkg-witness (access table$c-property property :pkg-witness))
+       (table (access table$c-property property :name))
        (doublets ())
-       (contents (access hash-table$c-property property :contents))
-       (contents-recognizer (access hash-table$c-property property :contents-recognizer))
+       (contents (access table$c-property property :contents))
+       (contents-recognizer (access table$c-property property :contents-recognizer))
        (contents-recognizer-stobj-default (symbolicate$ pkg-witness contents "P"))
        (doublets (if (eq contents-recognizer-stobj-default contents-recognizer)
                      doublets
                      (cons (list contents-recognizer-stobj-default
                                  contents-recognizer)
                            doublets)))
-       (recognizer (access hash-table$c-property property :recognizer))
-       (recognizer-stobj-default (symbolicate$ pkg-witness hash-table "P"))
+       (recognizer (access table$c-property property :recognizer))
+       (recognizer-stobj-default (symbolicate$ pkg-witness table "P"))
        (doublets (if (eq recognizer-stobj-default recognizer)
                      doublets
                      (cons (list recognizer-stobj-default
                                  recognizer)
                            doublets)))
-       (creator (access hash-table$c-property property :creator))
-       (creator-stobj-default (symbolicate$ pkg-witness "CREATE-" hash-table))
+       (creator (access table$c-property property :creator))
+       (creator-stobj-default (symbolicate$ pkg-witness "CREATE-" table))
        (doublets (if (eq creator-stobj-default creator)
                      doublets
                      (cons (list creator-stobj-default
                                  creator)
                            doublets)))
-       (accessor (access hash-table$c-property property :accessor))
+       (accessor (access table$c-property property :accessor))
        (accessor-stobj-default (symbolicate$ pkg-witness contents "-GET"))
        (doublets (if (eq accessor-stobj-default accessor)
                      doublets
                      (cons (list accessor-stobj-default
                                  accessor)
                            doublets)))
-       (updater (access hash-table$c-property property :updater))
+       (updater (access table$c-property property :updater))
        (updater-stobj-default (symbolicate$ pkg-witness contents "-PUT"))
        (doublets (if (eq updater-stobj-default updater)
                      doublets
                      (cons (list updater-stobj-default
                                  updater)
                            doublets)))
-       (boundp (access hash-table$c-property property :boundp))
+       (boundp (access table$c-property property :boundp))
        (boundp-stobj-default (symbolicate$ pkg-witness contents "-BOUNDP"))
        (doublets (if (eq boundp-stobj-default boundp)
                      doublets
                      (cons (list boundp-stobj-default
                                  boundp)
                            doublets)))
-       (getp (access hash-table$c-property property :getp))
+       (getp (access table$c-property property :getp))
        (getp-stobj-default (symbolicate$ pkg-witness contents "-GET?"))
        (doublets (if (eq getp-stobj-default getp)
                      doublets
                      (cons (list getp-stobj-default
                                  getp)
                            doublets)))
-       (remover (access hash-table$c-property property :remover))
+       (remover (access table$c-property property :remover))
        (remover-stobj-default (symbolicate$ pkg-witness contents "-REM"))
        (doublets (if (eq remover-stobj-default remover)
                      doublets
                      (cons (list remover-stobj-default
                                  remover)
                            doublets)))
-       (count (access hash-table$c-property property :count))
+       (count (access table$c-property property :count))
        (count-stobj-default (symbolicate$ pkg-witness contents "-COUNT"))
        (doublets (if (eq count-stobj-default count)
                      doublets
                      (cons (list count-stobj-default
                                  count)
                            doublets)))
-       (%clear (access hash-table$c-property property :%clear))
+       (%clear (access table$c-property property :%clear))
        (clear-stobj-default (symbolicate$ pkg-witness contents "-CLEAR"))
        (doublets (if (eq clear-stobj-default %clear)
                      doublets
                      (cons (list clear-stobj-default
                                  %clear)
                            doublets)))
-       (%init (access hash-table$c-property property :%init))
+       (%init (access table$c-property property :%init))
        (init-stobj-default (symbolicate$ pkg-witness contents "-INIT"))
        (doublets (if (eq init-stobj-default %init)
                      doublets
                      (cons (list init-stobj-default
                                  %init)
                            doublets)))
-       ((unless (access hash-table$c-property property :copyable))
+       ((unless (access table$c-property property :copyable))
         doublets)
-       (keys (access hash-table$c-property property :keys))
-       (keys-set (access hash-table$c-property property :keys-set))
+       (keys (access table$c-property property :keys))
+       (keys-set (access table$c-property property :keys-set))
        (keys-set-stobj-default (symbolicate$ pkg-witness "UPDATE-" keys))
        (doublets (if (eq keys-set-stobj-default keys-set)
                      doublets
@@ -407,25 +407,25 @@
     doublets))
 
 
-;;;; `DEFINE-HASH-TABLE$C/MAKE-DEFSTOBJ-FORM'
-(defun define-hash-table$c/make-defstobj-form (tmp property)
+;;;; `DEFTABLE$C/MAKE-DEFSTOBJ-FORM'
+(defun deftable$c/make-defstobj-form (tmp property)
   (declare (xargs :mode :program
                   :guard (and (alistp tmp)
-                              (hash-table$c-property-p property))))
-  (let ((contents (access hash-table$c-property property :contents))
-        (keys (access hash-table$c-property property :keys))
-        (element-type (access hash-table$c-property property :element-type))
-        (test (access hash-table$c-property property :test))
+                              (table$c-property-p property))))
+  (let ((contents (access table$c-property property :contents))
+        (keys (access table$c-property property :keys))
+        (element-type (access table$c-property property :element-type))
+        (test (access table$c-property property :test))
         (size (cdr (assoc :size tmp)))
         (element-stobj-property (cdr (assoc :element-stobj-property tmp)))
         (default-value-val (cdr (assoc :default-value-val tmp)))
-        (copyable (access hash-table$c-property property :copyable))
-        (doublets (define-hash-table$c/make-defstobj-doublets property))
+        (copyable (access table$c-property property :copyable))
+        (doublets (deftable$c/make-defstobj-doublets property))
         (inline (cdr (assoc :inline tmp)))
-        (memoizable (access hash-table$c-property property :memoizable))
+        (memoizable (access table$c-property property :memoizable))
         (executable (cdr (assoc :executable tmp))))
-    `(defstobj ,(access hash-table$c-property property :name)
-       (,contents :type (acl2::hash-table ,test ,size ,element-type)
+    `(defstobj ,(access table$c-property property :name)
+       (,contents :type (acl2::table ,test ,size ,element-type)
                   ,@(and (not element-stobj-property)
                          `(:initially ,(cadr default-value-val))))
        ,@(and copyable
@@ -436,124 +436,124 @@
        :non-executable ,(not executable))))
 
 
-;;;; `DEFINE-HASH-TABLE$C/APPLY-FIXER-HACK'
-(defun define-hash-table$c/apply-fixer-hack (property form)
+;;;; `DEFTABLE$C/APPLY-FIXER-HACK'
+(defun deftable$c/apply-fixer-hack (property form)
   (declare (xargs :mode :program))
-  (b* ((pkg-witness (access hash-table$c-property property :pkg-witness))
-       (hash-table (access hash-table$c-property property :name))
-       (copyable (access hash-table$c-property property :copyable))
-       (kvl (list* :congruent-to hash-table
+  (b* ((pkg-witness (access table$c-property property :pkg-witness))
+       (table (access table$c-property property :name))
+       (copyable (access table$c-property property :copyable))
+       (kvl (list* :congruent-to table
                    :non-executable t
                    (remove-keyword :renaming
                                    (remove-keyword :non-executable
                                                    (if copyable
                                                        (cddddr form)
                                                        (cdddr form))))))
-       (name (symbolicate$ pkg-witness hash-table "/FIXER-HACK"))
-       (contents (access hash-table$c-property property :contents))
+       (name (symbolicate$ pkg-witness table "/FIXER-HACK"))
+       (contents (access table$c-property property :contents))
        (field-spec (cons (symbolicate$ pkg-witness contents "/FIXER-HACK")
                          (cdaddr form)))
        ((unless copyable)
         (list* 'defstobj name field-spec kvl))
-       (keys (access hash-table$c-property property :keys))
+       (keys (access table$c-property property :keys))
        (keys-spec (cons (symbolicate$ pkg-witness keys "/FIXER-HACK")
                         (cdr (cadddr form)))))
     (list* 'defstobj name field-spec keys-spec kvl)))
 
 
-;;;; `DEFINE-HASH-TABLE$C/MAKE-FI-BINDINGS'
-(defun define-hash-table$c/make-fi-bindings (tmp property)
+;;;; `DEFTABLE$C/MAKE-FI-BINDINGS'
+(defun deftable$c/make-fi-bindings (tmp property)
   (declare (xargs :mode :program
                   :guard (and (alistp tmp)
-                              (hash-table$c-property-p property))))
+                              (table$c-property-p property))))
   (let ((element-recognizer (cdr (assoc :element-recognizer tmp)))
         (element-creator (cdr (assoc :element-creator tmp)))
-        (copyable (access hash-table$c-property property :copyable))
-        (test (access hash-table$c-property property :test))
-        (element-type (access hash-table$c-property property :element-type))
-        (default-value-name (access hash-table$c-property property :default-value))
-        (contents-recognizer (access hash-table$c-property property :contents-recognizer))
-        (recognizer (access hash-table$c-property property :recognizer))
-        (creator (access hash-table$c-property property :creator))
-        (fixer (access hash-table$c-property property :fixer))
-        (accessor (access hash-table$c-property property :accessor))
-        (updater (access hash-table$c-property property :updater))
-        (boundp (access hash-table$c-property property :boundp))
-        (getp (access hash-table$c-property property :getp))
-        (remover (access hash-table$c-property property :remover))
-        (count (access hash-table$c-property property :count))
-        (%clear (access hash-table$c-property property :%clear))
-        (clear (access hash-table$c-property property :clear))
-        (%init (access hash-table$c-property property :%init))
-        (init (access hash-table$c-property property :init))
-        (keys (access hash-table$c-property property :keys))
-        (keys-set (access hash-table$c-property property :keys-set)))
-    `((lem-hash-table$c::key-guard ,(case test
-                                      (eq
-                                       'symbolp)
-                                      (eql
-                                       'eqlablep)
-                                      (t
-                                       `(lambda (key)
-                                          t))))
-      (lem-hash-table$c::element-recognizer ,(or element-recognizer
-                                                 `(lambda (value)
-                                                    ,(typep$expansion 'value element-type))))
-      (lem-hash-table$c::default-value ,(or element-creator
-                                            `(lambda ()
-                                               ,default-value-name)))
-      (lem-hash-table$c::contents-recognizer ,contents-recognizer)
+        (copyable (access table$c-property property :copyable))
+        (test (access table$c-property property :test))
+        (element-type (access table$c-property property :element-type))
+        (default-value-name (access table$c-property property :default-value))
+        (contents-recognizer (access table$c-property property :contents-recognizer))
+        (recognizer (access table$c-property property :recognizer))
+        (creator (access table$c-property property :creator))
+        (fixer (access table$c-property property :fixer))
+        (accessor (access table$c-property property :accessor))
+        (updater (access table$c-property property :updater))
+        (boundp (access table$c-property property :boundp))
+        (getp (access table$c-property property :getp))
+        (remover (access table$c-property property :remover))
+        (count (access table$c-property property :count))
+        (%clear (access table$c-property property :%clear))
+        (clear (access table$c-property property :clear))
+        (%init (access table$c-property property :%init))
+        (init (access table$c-property property :init))
+        (keys (access table$c-property property :keys))
+        (keys-set (access table$c-property property :keys-set)))
+    `((lem-table$c::key-guard ,(case test
+                                 (eq
+                                  'symbolp)
+                                 (eql
+                                  'eqlablep)
+                                 (t
+                                  `(lambda (key)
+                                     t))))
+      (lem-table$c::element-recognizer ,(or element-recognizer
+                                            `(lambda (value)
+                                               ,(typep$expansion 'value element-type))))
+      (lem-table$c::default-value ,(or element-creator
+                                       `(lambda ()
+                                          ,default-value-name)))
+      (lem-table$c::contents-recognizer ,contents-recognizer)
       ,(if copyable
-           `(lem-hash-table$c::recognizer/copyable ,recognizer)
-           `(lem-hash-table$c::recognizer/unique ,recognizer))
+           `(lem-table$c::recognizer/copyable ,recognizer)
+           `(lem-table$c::recognizer/unique ,recognizer))
       ,(if copyable
-           `(lem-hash-table$c::creator/copyable ,creator)
-           `(lem-hash-table$c::creator/unique ,creator))
+           `(lem-table$c::creator/copyable ,creator)
+           `(lem-table$c::creator/unique ,creator))
       ,(if copyable
-           `(lem-hash-table$c::fixer/copyable ,fixer)
-           `(lem-hash-table$c::fixer/unique ,fixer))
-      (lem-hash-table$c::accessor ,accessor)
-      (lem-hash-table$c::updater ,updater)
-      (lem-hash-table$c::boundp ,boundp)
-      (lem-hash-table$c::getp ,getp)
-      (lem-hash-table$c::remover ,remover)
-      (lem-hash-table$c::count ,count)
-      (lem-hash-table$c::%clear ,%clear)
-      (lem-hash-table$c::clear ,clear)
-      (lem-hash-table$c::%init ,%init)
-      (lem-hash-table$c::init ,init)
+           `(lem-table$c::fixer/copyable ,fixer)
+           `(lem-table$c::fixer/unique ,fixer))
+      (lem-table$c::accessor ,accessor)
+      (lem-table$c::updater ,updater)
+      (lem-table$c::boundp ,boundp)
+      (lem-table$c::getp ,getp)
+      (lem-table$c::remover ,remover)
+      (lem-table$c::count ,count)
+      (lem-table$c::%clear ,%clear)
+      (lem-table$c::clear ,clear)
+      (lem-table$c::%init ,%init)
+      (lem-table$c::init ,init)
       ,@(and copyable
-             `((lem-hash-table$c::keys ,keys)
-               (lem-hash-table$c::keys-set ,keys-set))))))
+             `((lem-table$c::keys ,keys)
+               (lem-table$c::keys-set ,keys-set))))))
 
 
-;;;; `DEFINE-HASH-TABLE$C/MAKE-THEOREMS'
-(defun define-hash-table$c/make-theorems (tmp property)
+;;;; `DEFTABLE$C/MAKE-THEOREMS'
+(defun deftable$c/make-theorems (tmp property)
   (declare (xargs :mode :program
                   :guard (and (alistp tmp)
-                              (hash-table$c-property-p property))))
-  (b* ((hash-table (access hash-table$c-property property :name))
-       (recognizer (access hash-table$c-property property :recognizer))
-       (creator (access hash-table$c-property property :creator))
-       (fixer (access hash-table$c-property property :fixer))
-       (accessor (access hash-table$c-property property :accessor))
-       (updater (access hash-table$c-property property :updater))
-       (boundp (access hash-table$c-property property :boundp))
-       (getp (access hash-table$c-property property :getp))
-       (remover (access hash-table$c-property property :remover))
-       (count (access hash-table$c-property property :count))
-       (%clear (access hash-table$c-property property :%clear))
-       (clear (access hash-table$c-property property :clear))
-       (%init (access hash-table$c-property property :%init))
-       (init (access hash-table$c-property property :init))
-       (keys (access hash-table$c-property property :keys))
-       (keys-set (access hash-table$c-property property :keys-set))
-       (element-type (access hash-table$c-property property :element-type))
-       (default-value-name (access hash-table$c-property property :default-value))
-       (copyable (access hash-table$c-property property :copyable))
-       (fi-bindings (access hash-table$c-property property :fi-bindings))
-       (fi-constraints (access hash-table$c-property property :fi-constraints))
-       (pkg-witness (access hash-table$c-property property :pkg-witness))
+                              (table$c-property-p property))))
+  (b* ((table (access table$c-property property :name))
+       (recognizer (access table$c-property property :recognizer))
+       (creator (access table$c-property property :creator))
+       (fixer (access table$c-property property :fixer))
+       (accessor (access table$c-property property :accessor))
+       (updater (access table$c-property property :updater))
+       (boundp (access table$c-property property :boundp))
+       (getp (access table$c-property property :getp))
+       (remover (access table$c-property property :remover))
+       (count (access table$c-property property :count))
+       (%clear (access table$c-property property :%clear))
+       (clear (access table$c-property property :clear))
+       (%init (access table$c-property property :%init))
+       (init (access table$c-property property :init))
+       (keys (access table$c-property property :keys))
+       (keys-set (access table$c-property property :keys-set))
+       (element-type (access table$c-property property :element-type))
+       (default-value-name (access table$c-property property :default-value))
+       (copyable (access table$c-property property :copyable))
+       (fi-bindings (access table$c-property property :fi-bindings))
+       (fi-constraints (access table$c-property property :fi-constraints))
+       (pkg-witness (access table$c-property property :pkg-witness))
 
        (element-recognizer (cdr (assoc :element-recognizer tmp)))
        (element-creator (cdr (assoc :element-creator tmp)))
@@ -612,9 +612,9 @@
        (init-rw (symbolicate$ pkg-witness init "-RW")))
     `(
       (defthm ,fixer-def
-        (equal (,fixer ,hash-table)
-               (if (,recognizer ,hash-table)
-                   ,hash-table
+        (equal (,fixer ,table)
+               (if (,recognizer ,table)
+                   ,table
                    (,creator)))
         :rule-classes :definition)
 
@@ -625,8 +625,8 @@
            ,@(loop$ :for name :in ,fi-constraints
                    :as body :in (sublis ',(doublets-to-alist fi-bindings)
                                         ,(if copyable
-                                             'lem-hash-table$c::*constraints/copyable*
-                                             'lem-hash-table$c::*constraints/unique*))
+                                             'lem-table$c::*constraints/copyable*
+                                             'lem-table$c::*constraints/unique*))
                    :collect `(defthm ,name
                                ,body
                                :rule-classes ()))))
@@ -643,60 +643,60 @@
       (defthm-fi ,recognizer-of-creator
         (,recognizer (,creator))
         :theorem ,(if copyable
-                      'lem-hash-table$c::recognizer/copyable-of-creator/copyable
-                      'lem-hash-table$c::recognizer/unique-of-creator/unique)
+                      'lem-table$c::recognizer/copyable-of-creator/copyable
+                      'lem-table$c::recognizer/unique-of-creator/unique)
         :bindings ,fi-bindings)
 
       (defthm-fi ,recognizer-of-fixer
-        (,recognizer (,fixer ,hash-table))
+        (,recognizer (,fixer ,table))
         :theorem ,(if copyable
-                      'lem-hash-table$c::recognizer/copyable-of-fixer/copyable
-                      'lem-hash-table$c::recognizer/unique-of-fixer/unique)
+                      'lem-table$c::recognizer/copyable-of-fixer/copyable
+                      'lem-table$c::recognizer/unique-of-fixer/unique)
         :bindings ,fi-bindings)
 
       (defthm-fi ,recognizer-of-updater
         (implies ,(if (eq element-type t)
-                      `(,recognizer ,hash-table)
-                      `(and (,recognizer ,hash-table)
+                      `(,recognizer ,table)
+                      `(and (,recognizer ,table)
                             ,(if element-recognizer
                                  `(,element-recognizer value)
                                  (typep$expansion 'value element-type))))
-                 (,recognizer (,updater key value ,hash-table)))
+                 (,recognizer (,updater key value ,table)))
         :theorem ,(if copyable
-                      'lem-hash-table$c::recognizer/copyable-of-updater
-                      'lem-hash-table$c::recognizer/unique-of-updater)
+                      'lem-table$c::recognizer/copyable-of-updater
+                      'lem-table$c::recognizer/unique-of-updater)
         :bindings ,fi-bindings)
 
       (defthm-fi ,recognizer-of-remover
-        (implies (,recognizer ,hash-table)
-                 (,recognizer (,remover key ,hash-table)))
+        (implies (,recognizer ,table)
+                 (,recognizer (,remover key ,table)))
         :theorem ,(if copyable
-                      'lem-hash-table$c::recognizer/copyable-of-remover
-                      'lem-hash-table$c::recognizer/unique-of-remover)
+                      'lem-table$c::recognizer/copyable-of-remover
+                      'lem-table$c::recognizer/unique-of-remover)
         :bindings ,fi-bindings)
 
       (defthm-fi ,recognizer-of-%clear
-        (implies (,recognizer ,hash-table)
-                 (,recognizer (,%clear ,hash-table)))
+        (implies (,recognizer ,table)
+                 (,recognizer (,%clear ,table)))
         :theorem ,(if copyable
-                      'lem-hash-table$c::recognizer/copyable-of-%clear
-                      'lem-hash-table$c::recognizer/unique-of-%clear)
+                      'lem-table$c::recognizer/copyable-of-%clear
+                      'lem-table$c::recognizer/unique-of-%clear)
         :bindings ,fi-bindings)
 
       (defthm-fi ,recognizer-of-%init
-        (implies (,recognizer ,hash-table)
+        (implies (,recognizer ,table)
                  (,recognizer (,%init ht-size rehash-size
-                                      rehash-threshold ,hash-table)))
+                                      rehash-threshold ,table)))
         :theorem ,(if copyable
-                      'lem-hash-table$c::recognizer/copyable-of-%init
-                      'lem-hash-table$c::recognizer/unique-of-%init)
+                      'lem-table$c::recognizer/copyable-of-%init
+                      'lem-table$c::recognizer/unique-of-%init)
         :bindings ,fi-bindings)
 
       ,@(and copyable
              `((defthm-fi ,recognizer-of-keys-set
-                 (implies (,recognizer ,hash-table)
-                          (,recognizer (,keys-set set ,hash-table)))
-                 :theorem lem-hash-table$c::recognizer/copyable-of-keys-set
+                 (implies (,recognizer ,table)
+                          (,recognizer (,keys-set set ,table)))
+                 :theorem lem-table$c::recognizer/copyable-of-keys-set
                  :bindings ,fi-bindings)))
 
       (defthm-fi ,accessor-of-creator
@@ -705,182 +705,182 @@
                     `(,element-creator)
                     default-value-name))
         :theorem ,(if copyable
-                      'lem-hash-table$c::accessor-of-creator/copyable
-                      'lem-hash-table$c::accessor-of-creator/unique)
+                      'lem-table$c::accessor-of-creator/copyable
+                      'lem-table$c::accessor-of-creator/unique)
         :bindings ,fi-bindings)
 
       (defthm-fi ,accessor-of-updater-same
         (implies (equal %key key)
-                 (equal (,accessor %key (,updater key value ,hash-table))
+                 (equal (,accessor %key (,updater key value ,table))
                         value))
-        :theorem lem-hash-table$c::accessor-of-updater-same
+        :theorem lem-table$c::accessor-of-updater-same
         :bindings ,fi-bindings)
 
       (defthm-fi ,accessor-of-updater-diff
         (implies (not (equal %key key))
-                 (equal (,accessor %key (,updater key value ,hash-table))
-                        (,accessor %key ,hash-table)))
-        :theorem lem-hash-table$c::accessor-of-updater-diff
+                 (equal (,accessor %key (,updater key value ,table))
+                        (,accessor %key ,table)))
+        :theorem lem-table$c::accessor-of-updater-diff
         :bindings ,fi-bindings)
 
       (defthm-fi ,accessor-of-remover-same
         (implies (equal %key key)
-                 (equal (,accessor %key (,remover key ,hash-table))
+                 (equal (,accessor %key (,remover key ,table))
                         ,(if element-creator
                              `(,element-creator)
                              default-value-name)))
-        :theorem lem-hash-table$c::accessor-of-remover-same
+        :theorem lem-table$c::accessor-of-remover-same
         :bindings ,fi-bindings)
 
       (defthm-fi ,accessor-of-remover-diff
         (implies (not (equal %key key))
-                 (equal (,accessor %key (,remover key ,hash-table))
-                        (,accessor %key ,hash-table)))
-        :theorem lem-hash-table$c::accessor-of-remover-diff
+                 (equal (,accessor %key (,remover key ,table))
+                        (,accessor %key ,table)))
+        :theorem lem-table$c::accessor-of-remover-diff
         :bindings ,fi-bindings)
 
       ,@(and copyable
              `((defthm-fi ,accessor-of-keys-set
-                 (equal (,accessor key (,keys-set set ,hash-table))
-                        (,accessor key ,hash-table))
-                 :theorem lem-hash-table$c::accessor-of-keys-set
+                 (equal (,accessor key (,keys-set set ,table))
+                        (,accessor key ,table))
+                 :theorem lem-table$c::accessor-of-keys-set
                  :bindings ,fi-bindings)))
 
       (defthm-fi ,boundp-of-creator
         (not (,boundp key (,creator)))
         :theorem ,(if copyable
-                      'lem-hash-table$c::boundp-of-creator/copyable
-                      'lem-hash-table$c::boundp-of-creator/unique)
+                      'lem-table$c::boundp-of-creator/copyable
+                      'lem-table$c::boundp-of-creator/unique)
         :bindings ,fi-bindings)
 
       (defthm-fi ,boundp-of-updater-same
         (implies (equal %key key)
-                 (equal (,boundp %key (,updater key value ,hash-table))
+                 (equal (,boundp %key (,updater key value ,table))
                         t))
-        :theorem lem-hash-table$c::boundp-of-updater-same
+        :theorem lem-table$c::boundp-of-updater-same
         :bindings ,fi-bindings)
 
       (defthm-fi ,boundp-of-updater-diff
         (implies (not (equal %key key))
-                 (equal (,boundp %key (,updater key value ,hash-table))
-                        (,boundp %key ,hash-table)))
-        :theorem lem-hash-table$c::boundp-of-updater-diff
+                 (equal (,boundp %key (,updater key value ,table))
+                        (,boundp %key ,table)))
+        :theorem lem-table$c::boundp-of-updater-diff
         :bindings ,fi-bindings)
 
       (defthm-fi ,boundp-of-remover-same
         (implies (equal %key key)
-                 (not (,boundp %key (,remover key ,hash-table))))
-        :theorem lem-hash-table$c::boundp-of-remover-same
+                 (not (,boundp %key (,remover key ,table))))
+        :theorem lem-table$c::boundp-of-remover-same
         :bindings ,fi-bindings)
 
       (defthm-fi ,boundp-of-remover-diff
         (implies (not (equal %key key))
-                 (equal (,boundp %key (,remover key ,hash-table))
-                        (,boundp %key ,hash-table)))
-        :theorem lem-hash-table$c::boundp-of-remover-diff
+                 (equal (,boundp %key (,remover key ,table))
+                        (,boundp %key ,table)))
+        :theorem lem-table$c::boundp-of-remover-diff
         :bindings ,fi-bindings)
 
       ,@(and copyable
              `((defthm-fi ,boundp-of-keys-set
-                 (equal (,boundp key (,keys-set set ,hash-table))
-                        (,boundp key ,hash-table))
-                 :theorem lem-hash-table$c::boundp-of-keys-set
+                 (equal (,boundp key (,keys-set set ,table))
+                        (,boundp key ,table))
+                 :theorem lem-table$c::boundp-of-keys-set
                  :bindings ,fi-bindings)))
 
       (defthm-fi ,getp-rw
         (mv-let (v0 v1)
-                (,getp key ,hash-table)
-          (and (equal v0 (,accessor key ,hash-table))
-               (equal v1 (,boundp key ,hash-table))))
-        :theorem lem-hash-table$c::getp-rw
+                (,getp key ,table)
+          (and (equal v0 (,accessor key ,table))
+               (equal v1 (,boundp key ,table))))
+        :theorem lem-table$c::getp-rw
         :bindings ,fi-bindings)
 
       (defthm-fi ,count-of-creator
         (equal (,count (,creator)) 0)
         :theorem ,(if copyable
-                      'lem-hash-table$c::count-of-creator/copyable
-                      'lem-hash-table$c::count-of-creator/unique)
+                      'lem-table$c::count-of-creator/copyable
+                      'lem-table$c::count-of-creator/unique)
         :bindings ,fi-bindings)
 
       (defthm-fi ,count-of-updater-when-boundp
-        (implies (,boundp key ,hash-table)
-                 (equal (,count (,updater key value ,hash-table))
-                        (,count ,hash-table)))
-        :theorem lem-hash-table$c::count-of-updater-when-boundp
+        (implies (,boundp key ,table)
+                 (equal (,count (,updater key value ,table))
+                        (,count ,table)))
+        :theorem lem-table$c::count-of-updater-when-boundp
         :bindings ,fi-bindings)
 
       (defthm-fi ,count-of-updater-when-not-boundp
-        (implies (not (,boundp key ,hash-table))
-                 (equal (,count (,updater key value ,hash-table))
-                        (1+ (,count ,hash-table))))
-        :theorem lem-hash-table$c::count-of-updater-when-not-boundp
+        (implies (not (,boundp key ,table))
+                 (equal (,count (,updater key value ,table))
+                        (1+ (,count ,table))))
+        :theorem lem-table$c::count-of-updater-when-not-boundp
         :bindings ,fi-bindings)
 
       (defthm-fi ,count-of-remover-when-boundp
-        (implies (,boundp key ,hash-table)
-                 (equal (,count (,remover key ,hash-table))
-                        (1- (,count ,hash-table))))
-        :theorem lem-hash-table$c::count-of-remover-when-boundp
+        (implies (,boundp key ,table)
+                 (equal (,count (,remover key ,table))
+                        (1- (,count ,table))))
+        :theorem lem-table$c::count-of-remover-when-boundp
         :bindings ,fi-bindings)
 
       (defthm-fi ,count-of-remover-when-not-boundp
-        (implies (not (,boundp key ,hash-table))
-                 (equal (,count (,remover key ,hash-table))
-                        (,count ,hash-table)))
-        :theorem lem-hash-table$c::count-of-remover-when-not-boundp
+        (implies (not (,boundp key ,table))
+                 (equal (,count (,remover key ,table))
+                        (,count ,table)))
+        :theorem lem-table$c::count-of-remover-when-not-boundp
         :bindings ,fi-bindings)
 
       ,@(and copyable
              `((defthm-fi ,count-of-keys-set
-                 (equal (,count (,keys-set set ,hash-table))
-                        (,count ,hash-table))
-                 :theorem lem-hash-table$c::count-of-keys-set
+                 (equal (,count (,keys-set set ,table))
+                        (,count ,table))
+                 :theorem lem-table$c::count-of-keys-set
                  :bindings ,fi-bindings)))
 
       (defthm-fi ,%clear-rw
-        (implies (,recognizer ,hash-table)
-                 (equal (,%clear ,hash-table)
+        (implies (,recognizer ,table)
+                 (equal (,%clear ,table)
                         ,(if copyable
-                             `(,keys-set (,keys ,hash-table) (,creator))
+                             `(,keys-set (,keys ,table) (,creator))
                              `(,creator))))
         :theorem ,(if copyable
-                      'lem-hash-table$c::%clear/copyable-rw
-                      'lem-hash-table$c::%clear/unique-rw)
+                      'lem-table$c::%clear/copyable-rw
+                      'lem-table$c::%clear/unique-rw)
         :bindings ,fi-bindings)
 
       (defthm-fi ,%init-rw
-        (implies (,recognizer ,hash-table)
-                 (equal (,%init ht-size rehash-size rehash-threshold ,hash-table)
+        (implies (,recognizer ,table)
+                 (equal (,%init ht-size rehash-size rehash-threshold ,table)
                         ,(if copyable
-                             `(,keys-set (,keys ,hash-table) (,creator))
+                             `(,keys-set (,keys ,table) (,creator))
                              `(,creator))))
         :theorem ,(if copyable
-                      'lem-hash-table$c::%init/copyable-rw
-                      'lem-hash-table$c::%init/unique-rw)
+                      'lem-table$c::%init/copyable-rw
+                      'lem-table$c::%init/unique-rw)
         :bindings ,fi-bindings)
 
       ,@(and copyable
              `((defthm-fi ,keys-of-creator
                  (not (,keys (,creator)))
-                 :theorem lem-hash-table$c::keys-of-creator/copyable
+                 :theorem lem-table$c::keys-of-creator/copyable
                  :bindings ,fi-bindings)
 
                (defthm-fi ,keys-of-updater
-                 (equal (,keys (,updater key value ,hash-table))
-                        (,keys ,hash-table))
-                 :theorem lem-hash-table$c::keys-of-updater
+                 (equal (,keys (,updater key value ,table))
+                        (,keys ,table))
+                 :theorem lem-table$c::keys-of-updater
                  :bindings ,fi-bindings)
 
                (defthm-fi ,keys-of-remover
-                 (equal (,keys (,remover key ,hash-table))
-                        (,keys ,hash-table))
-                 :theorem lem-hash-table$c::keys-of-remover
+                 (equal (,keys (,remover key ,table))
+                        (,keys ,table))
+                 :theorem lem-table$c::keys-of-remover
                  :bindings ,fi-bindings)
 
                (defthm-fi ,keys-of-keys-set
-                 (equal (,keys (,keys-set set ,hash-table))
+                 (equal (,keys (,keys-set set ,table))
                         set)
-                 :theorem lem-hash-table$c::keys-of-keys-set
+                 :theorem lem-table$c::keys-of-keys-set
                  :bindings ,fi-bindings)))
 
       ,@(and copyable
@@ -889,10 +889,10 @@
                    (enable (:d ,clear))))
 
                (defthm-fi ,clear-rw
-                 (implies (,recognizer ,hash-table)
-                          (equal (,clear ,hash-table)
+                 (implies (,recognizer ,table)
+                          (equal (,clear ,table)
                                  (,creator)))
-                 :theorem lem-hash-table$c::clear-rw
+                 :theorem lem-table$c::clear-rw
                  :bindings ,fi-bindings)))
 
       ,@(and copyable
@@ -901,51 +901,51 @@
                    (enable (:d ,init))))
 
                (defthm-fi ,init-rw
-                 (implies (,recognizer ,hash-table)
-                          (equal (,init ht-size rehash-size rehash-threshold ,hash-table)
+                 (implies (,recognizer ,table)
+                          (equal (,init ht-size rehash-size rehash-threshold ,table)
                                  (,creator)))
-                 :theorem lem-hash-table$c::init-rw
+                 :theorem lem-table$c::init-rw
                  :bindings ,fi-bindings))))))
 
 
-;;;; `DEFINE-HASH-TABLE$C-FN'
-(defun define-hash-table$c-fn (form debug)
+;;;; `DEFTABLE$C-FN'
+(defun deftable$c-fn (form debug)
   (declare (xargs :mode :program
                   :guard (true-listp form)))
   `(with-output
      ,@(and (not debug)
             *constructor-output*)
      (make-event
-       (b* (((mv tmp property) (define-hash-table$c/parse-form ',form state))
-            (fi-bindings (define-hash-table$c/make-fi-bindings tmp property))
-            (property (change hash-table$c-property property
+       (b* (((mv tmp property) (deftable$c/parse-form ',form state))
+            (fi-bindings (deftable$c/make-fi-bindings tmp property))
+            (property (change table$c-property property
                               :fi-bindings fi-bindings))
-            (hash-table (access hash-table$c-property property :name))
+            (table (access table$c-property property :name))
 
-            (recognizer (access hash-table$c-property property :recognizer))
-            (fixer (access hash-table$c-property property :fixer))
+            (recognizer (access table$c-property property :recognizer))
+            (fixer (access table$c-property property :fixer))
             (element-stobj-property (cdr (assoc :element-stobj-property tmp)))
-            (pkg-witness (access hash-table$c-property property :pkg-witness))
+            (pkg-witness (access table$c-property property :pkg-witness))
 
-            (begin-label (symbolicate$ pkg-witness hash-table "-BEGIN"))
-            (end-label (symbolicate$ pkg-witness hash-table "-END"))
-            (theory (symbolicate$ pkg-witness hash-table "-THEORY"))
-            (copyable (access hash-table$c-property property :copyable))
+            (begin-label (symbolicate$ pkg-witness table "-BEGIN"))
+            (end-label (symbolicate$ pkg-witness table "-END"))
+            (theory (symbolicate$ pkg-witness table "-THEORY"))
+            (copyable (access table$c-property property :copyable))
 
-            (%clear (access hash-table$c-property property :%clear))
-            (clear (access hash-table$c-property property :clear))
-            (%init (access hash-table$c-property property :%init))
-            (init (access hash-table$c-property property :init))
-            (keys-set (access hash-table$c-property property :keys-set))
+            (%clear (access table$c-property property :%clear))
+            (clear (access table$c-property property :clear))
+            (%init (access table$c-property property :%init))
+            (init (access table$c-property property :init))
+            (keys-set (access table$c-property property :keys-set))
 
-            (defstobj-form (define-hash-table$c/make-defstobj-form tmp property))
-            (fixer-hack-form (define-hash-table$c/apply-fixer-hack property defstobj-form))
+            (defstobj-form (deftable$c/make-defstobj-form tmp property))
+            (fixer-hack-form (deftable$c/apply-fixer-hack property defstobj-form))
             (fixer-hack (second fixer-hack-form)))
 
          `(progn
             (deflabel ,begin-label)
 
-            ,@(let ((default-value-name (access hash-table$c-property
+            ,@(let ((default-value-name (access table$c-property
                                                 property
                                                 :default-value))
                     (default-value (cdr (assoc :default-value-val tmp))))
@@ -970,7 +970,7 @@
                 (deflabel end-of-prologue))
 
               (local
-                (include-book "projects/atomic-stobjs/lemmas/hash-table-c" :dir :system))
+                (include-book "projects/atomic-stobjs/lemmas/table-c" :dir :system))
 
               (local
                 (table acl2::theory-invariant-table nil nil :clear))
@@ -999,33 +999,33 @@
               (make-event
 
 ; The `FI-CONSTRAINTS' constant must be defined inside the local context where
-; `LEM-HASH-TABLE$C::*CONSTRAINTS/COPYABLE*' or
-; `LEM-HASH-TABLE$C::*CONSTRAINTS/UNIQUE*' is a defined constant.
+; `LEM-TABLE$C::*CONSTRAINTS/COPYABLE*' or
+; `LEM-TABLE$C::*CONSTRAINTS/UNIQUE*' is a defined constant.
 
-                (list 'defconst ',(access hash-table$c-property
+                (list 'defconst ',(access table$c-property
                                           property
                                           :fi-constraints)
                       (list 'quote
                             (loop$ :for n
                                   :from 0
                                   :to (1- (len ,(if copyable
-                                                    'lem-hash-table$c::*constraints/copyable*
-                                                    'lem-hash-table$c::*constraints/unique*)))
-                                  :collect (symbolicate$ ',pkg-witness ',hash-table "-FIC-" n)))))
+                                                    'lem-table$c::*constraints/copyable*
+                                                    'lem-table$c::*constraints/unique*)))
+                                  :collect (symbolicate$ ',pkg-witness ',table "-FIC-" n)))))
 
-              (defun-inline ,fixer (,hash-table)
-                (declare (xargs :stobjs ,hash-table))
-                (mbe :logic (if (,recognizer ,hash-table)
-                                ,hash-table
+              (defun-inline ,fixer (,table)
+                (declare (xargs :stobjs ,table))
+                (mbe :logic (if (,recognizer ,table)
+                                ,table
                                 (with-local-stobj ,fixer-hack
-                                  (mv-let (,hash-table ,fixer-hack)
-                                          (swap-stobjs ,hash-table ,fixer-hack)
-                                    ,hash-table)))
-                     :exec ,hash-table))
+                                  (mv-let (,table ,fixer-hack)
+                                          (swap-stobjs ,table ,fixer-hack)
+                                    ,table)))
+                     :exec ,table))
 
               ,@(and copyable
-                     `((defun ,init (ht-size rehash-size rehash-threshold ,hash-table)
-                         (declare (xargs :stobjs ,hash-table
+                     `((defun ,init (ht-size rehash-size rehash-threshold ,table)
+                         (declare (xargs :stobjs ,table
                                          :guard (and (or (natp ht-size)
                                                          (not ht-size))
                                                      (or (and (rationalp rehash-size)
@@ -1035,18 +1035,18 @@
                                                               (<= 0 rehash-threshold)
                                                               (<= rehash-threshold 1))
                                                          (not rehash-threshold)))))
-                         (let* ((,hash-table (,fixer ,hash-table))
-                                (,hash-table (,keys-set '() ,hash-table)))
+                         (let* ((,table (,fixer ,table))
+                                (,table (,keys-set '() ,table)))
                            (,%init ht-size rehash-size rehash-threshold
-                                   ,hash-table)))
+                                   ,table)))
 
-                       (defun ,clear (,hash-table)
-                         (declare (xargs :stobjs ,hash-table))
-                         (let* ((,hash-table (,fixer ,hash-table))
-                                (,hash-table (,keys-set '() ,hash-table)))
-                           (,%clear ,hash-table)))))
+                       (defun ,clear (,table)
+                         (declare (xargs :stobjs ,table))
+                         (let* ((,table (,fixer ,table))
+                                (,table (,keys-set '() ,table)))
+                           (,%clear ,table)))))
 
-              ,@(define-hash-table$c/make-theorems tmp property))
+              ,@(deftable$c/make-theorems tmp property))
 
             (deflabel ,end-label)
 
@@ -1062,13 +1062,13 @@
               (union-theories (current-theory ',begin-label)
                               (theory ',theory)))
 
-            (table stobj$c ',hash-table ',property))))))
+            (table stobj$c ',table ',property))))))
 
 
-;;;; `DEFINE-HASH-TABLE$C'
-(defmacro define-hash-table$c
+;;;; `DEFTABLE$C'
+(defmacro deftable$c
     (&whole form
-       hash-table test
+       table test
      &key
        (size 'nil)
        (element-type 't)
@@ -1098,7 +1098,7 @@
        (pkg-witness 'nil)
        (debug 'nil))
   (declare (xargs :guard t)
-           (ignore hash-table test
+           (ignore table test
                    size element-type
                    default-value copyable
 
@@ -1121,4 +1121,4 @@
                    keys-set
 
                    pkg-witness))
-  (define-hash-table$c-fn form debug))
+  (deftable$c-fn form debug))

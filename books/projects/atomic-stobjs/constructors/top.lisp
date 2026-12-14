@@ -31,9 +31,5 @@
 (set-verify-guards-eagerness 2)
 
 (include-book "vector")
-(include-book "hash-table")
-(include-book "frame")
-(include-book "congruent")
-(include-book "copy")
-(include-book "export")
-(include-book "bstar")
+(include-book "table")
+(include-book "struct")

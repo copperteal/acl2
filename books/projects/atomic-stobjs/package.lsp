@@ -151,15 +151,7 @@
      export
      import)))
 
-(defpkg "LEM/VECTOR$ABS"
-  (set-difference-eq
-   (union-eq *common-lisp-symbols-from-main-lisp-package*
-             *acl2-exports*
-             '(collect-constraint-info
-               nat-equiv))
-   '()))
-
-(defpkg "LEM/HASH-TABLE$C"
+(defpkg "LEM/TABLE$C"
   (set-difference-eq
    (union-eq *common-lisp-symbols-from-main-lisp-package*
              *acl2-exports*
@@ -173,7 +165,7 @@
    '(boundp
      count)))
 
-(defpkg "LEM/HASH-TABLE$A"
+(defpkg "LEM/TABLE$A"
   (set-difference-eq
    (union-eq *common-lisp-symbols-from-main-lisp-package*
              *acl2-exports*
@@ -183,14 +175,14 @@
      export
      import)))
 
-(defpkg "LEM/FRAME$C"
+(defpkg "LEM/STRUCT$C"
   (set-difference-eq
    (union-eq *common-lisp-symbols-from-main-lisp-package*
              *acl2-exports*
              '(collect-constraint-info))
    '()))
 
-(defpkg "LEM/FRAME$A"
+(defpkg "LEM/STRUCT$A"
   (set-difference-eq
    (union-eq *common-lisp-symbols-from-main-lisp-package*
              *acl2-exports*
@@ -200,10 +192,3 @@
                rest-n))
    '(export
      import)))
-
-(defpkg "LEM/FRAME$ABS"
-  (set-difference-eq
-   (union-eq *common-lisp-symbols-from-main-lisp-package*
-             *acl2-exports*
-             '(collect-constraint-info))
-   '()))

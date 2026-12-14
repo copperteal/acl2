@@ -167,82 +167,82 @@ such a theorem ought to be needed only rarely.
 The export for a vector is a linked list whose ~CAR~ is the vector's stobj name
 and whose ~CDR~ is a linked list of the exports of its contents.
 
-** Hash Table Theory
-A hash table is completely characterized by its set of keys and their associated
-values.  This is captured by the theorem [[file:lemmas/hash-table/a.lisp::(defthmd hash-table-extensionality][HASH-TABLE-EXTENSIONALITY]]
-(~HASH-TABLE-KEY~ is a skolem witness):
+** (Hash) Table Theory
+A (hash) table is completely characterized by its set of keys and their
+associated values.  This is captured by the theorem [[file:lemmas/table/a.lisp::(defthmd table-extensionality][TABLE-EXTENSIONALITY]]
+(~TABLE-KEY~ is a skolem witness):
 #+BEGIN_SRC lisp
-  (implies (and (recognizer hash-table1)
-                (recognizer hash-table2))
-           (equal (equal hash-table1 hash-table2)
-                  (and (keys-equiv (keys hash-table1) (keys hash-table2))
-                       (let ((key (hash-table-key hash-table1 hash-table2)))
-                         (val-equiv (accessor key hash-table1)
-                                    (accessor key hash-table2))))))
+  (implies (and (recognizer table1)
+                (recognizer table2))
+           (equal (equal table1 table2)
+                  (and (keys-equiv (keys table1) (keys table2))
+                       (let ((key (table-key table1 table2)))
+                         (val-equiv (accessor key table1)
+                                    (accessor key table2))))))
 #+END_SRC
 
-Each hash-table has a recognizer, fixer, and equivalence for its keys, a default
+Each table has a recognizer, fixer, and equivalence for its keys, a default
 value, a recognizer, fixer, and equivalence for its values, and a recognizer,
 fixer, and equivalence for its key set.  The key and value fixers are not
 required to be base point fixers.  The value fixer is not required to map bad
-values to the hash table's default value.  The key set recognizer is required to
+values to the table's default value.  The key set recognizer is required to
 recognize precisely osets of valid keys.  The key set fixer is required to be
 the base point fixer with the empty set as base point.
 
 By default, several interface functions are rewritten away:
 #+BEGIN_SRC lisp
   (defthm boundp-rw
-    (equal (boundp key hash-table)
-           (set::in (key-fixer key) (keys hash-table))))
+    (equal (boundp key table)
+           (set::in (key-fixer key) (keys table))))
 
   (defthm getp-rw
-    (equal (getp key hash-table)
-           (mv (accessor key hash-table)
-               (boundp key hash-table))))
+    (equal (getp key table)
+           (mv (accessor key table)
+               (boundp key table))))
 
   (defthm count-rw-keys
-    (equal (count hash-table)
-           (set::cardinality (keys hash-table))))
+    (equal (count table)
+           (set::cardinality (keys table))))
 
   (defthm clear-rw
-    (equal (clear hash-table)
+    (equal (clear table)
            (creator)))
 
   (defthm init-rw
-    (equal (init ht-size rehash-size rehash-threshold hash-table)
+    (equal (init ht-size resize rethreshold table)
            (creator)))
 #+END_SRC
 The following alternative theorems are initially disabled but provided:
 #+BEGIN_SRC lisp
   (defthmd in-of-keys
     (implies (key-recognizer key)
-             (equal (set::in key (keys hash-table))
-                    (boundp key hash-table))))
+             (equal (set::in key (keys table))
+                    (boundp key table))))
 
   (defthmd cardinality-of-keys
-    (equal (set::cardinality (keys hash-table))
-           (count hash-table)))
+    (equal (set::cardinality (keys table))
+           (count table)))
 #+END_SRC
 
-The following two theorems logically characterize hash-table accesses and
-removals for unbound keys:
+The following two theorems logically characterize table accesses and removals
+for unbound keys:
 #+BEGIN_SRC lisp
   (defthm accessor-unbound
-    (implies (not (boundp key hash-table))
-             (equal (accessor key hash-table)
+    (implies (not (boundp key table))
+             (equal (accessor key table)
                     (default-val))))
 
   (defthm remover-unbound
-    (implies (not (boundp key hash-table))
-             (equal (remover key hash-table)
-                    (fixer hash-table))))
+    (implies (not (boundp key table))
+             (equal (remover key table)
+                    (fixer table))))
 #+END_SRC
 
-We have unsurprising theorems for most pairwise compositions of hash-table interface
+We have unsurprising theorems for most pairwise compositions of table interface
 functions.
 
-The export for a hash-table is a cons whose ~CAR~ is the hash-table's stobj name
-and whose ~CDR~ is a omap from its keys to the exports of its values.
+The export for a table is a cons whose ~CAR~ is the table's stobj name and whose
+~CDR~ is a omap from its keys to the exports of its values.
 
 ** Symbolic Ordinals
 The book ~"symbolic-ordinals"~ provides an interface for reasoning about ordinals
@@ -258,38 +258,37 @@ The book ~"lemmas/vector/nat-types"~ characterizes the relations between ~NATP~,
 ~NFIX~, ~NAT-EQUIV~, and ~ZP~.
 
 ** Oset Lemmas
-The book ~"lemmas/hash-table/oset-defuns"~ ensures ~SET::SETP~, ~SET::SFIX~,
-~SET::SEQUIV~, and ~SET::EMPTYP~ are available and ~SET::SEQUIV~ is known to be an
-equivalence.
+The book ~"lemmas/table/oset-defuns"~ ensures ~SET::SETP~, ~SET::SFIX~, ~SET::SEQUIV~,
+and ~SET::EMPTYP~ are available and ~SET::SEQUIV~ is known to be an equivalence.
 
-The book ~"lemmas/hash-table/oset-types"~ characterizes the relations between
+The book ~"lemmas/table/oset-types"~ characterizes the relations between
 ~SET::SETP~, ~SET::SFIX~, ~SET::SEQUIV~, and ~SET::EMPTYP~.
 
 ** SET-EQUIV Lemmas
-The book ~"lemmas/hash-table/set-equiv-lemmas"~ introduces the predicate
-[[file:lemmas/hash-table/set-equiv-lemmas.lisp::defun lexorderedp (x][LEXORDEREDP]], which recognizes (not necessarily ~NIL~-terminated) ~LEXORDER~-ordered
-lists.  It provides the theorem that any pair of ~SET-EQUIV~, duplicate-free,
-lexordered, proper lists are equal.
+The book ~"lemmas/table/set-equiv-lemmas"~ introduces the predicate [[file:lemmas/table/set-equiv-lemmas.lisp::defun lexorderedp (x][LEXORDEREDP]],
+which recognizes (not necessarily ~NIL~-terminated) ~LEXORDER~-ordered lists.  It
+provides the theorem that any pair of ~SET-EQUIV~, duplicate-free, lexordered,
+proper lists are equal.
 
 ** Mergesort Lemmas
-The book ~"lemmas/hash-table/mergesort-lemmas"~ provides the following theorem:
+The book ~"lemmas/table/mergesort-lemmas"~ provides the following theorem:
 #+BEGIN_SRC lisp
   (defthm remove-adjacent-duplicates-of-merge-sort-lexorder
     (equal (remove-adjacent-duplicates (merge-sort-lexorder x))
            (set::mergesort x)))
 #+END_SRC
-In particular, the ~KEYS~ function of a concrete hash-table stobj is logically
+In particular, the ~KEYS~ function of a concrete table stobj is logically
 equivalent to:
 #+BEGIN_SRC lisp
-  (set::mergesort (alist-keys (nth 0 hash-table)))
+  (set::mergesort (alist-keys (nth 0 table)))
 #+END_SRC
 
 ** Insertion Closure
-The book ~"lemmas/hash-table/insertion-closure"~ provides a functional
-instantiation lemma that allows you to prove a theorem containing an oset term
-by "inducting" on arbitrary insertions of "good" elements.  This cannot be an
-ACL2 induction rule because there is no valid terminating recursion nor
-algorithm for selecting arbitrary good elements.
+The book ~"lemmas/table/insertion-closure"~ provides a functional instantiation
+lemma that allows you to prove a theorem containing an oset term by "inducting"
+on arbitrary insertions of "good" elements.  This cannot be an ACL2 induction
+rule because there is no valid terminating recursion nor algorithm for selecting
+arbitrary good elements.
 
 * Theorem Conventions
 
@@ -517,20 +516,20 @@ We choose to make ~F~ a base point fixer and take the creator of ~ST~ as our bas
 point.  A related subtlety is that the fixers of ~F~'s fields need not be base
 point fixers nor are they required to have those fields initial values as their
 base points even when they are base point fixers.  Two examples: one may desire
-a hash table with ~TRUE-LISTP~ values and initial value ~'(marker)~, or one may
-desire a vector with ~INTEGERP~ values and initial value ~'1~.  It is our opinion
-that the choice of the base point fixer for ~ST~ yields a nice theory.
+a table with ~TRUE-LISTP~ values and initial value ~'(marker)~, or one may desire a
+vector with ~INTEGERP~ values and initial value ~'1~.  It is our opinion that the
+choice of the base point fixer for ~ST~ yields a nice theory.
 
-Here is some consideration of the alternative: Suppose ~ST~ is a frame.  Consider
+Here is some consideration of the alternative: Suppose ~ST~ is a struct.  Consider
 the fixer ~F~ that logically fixes each field according to its type.  Is this
 well-defined?  If the argument is a list that is too long, should the tail be
 truncated?  If the argument is a list that is too short, what values should be
 injected for the missing tail?  Do we use the stobj initial values or values
 obtained by applying field fixers?  How ought we logically handle ~(f "Hello,
-World")~?  Similar considerations apply if ~ST~ is a vector or a hash table
-instead.  Can we handle all of those situations consistently?  While it is
-plausible the answer to that question is "yes", it remains to be demonstrated
-that the resulting theory is more desirable than using base point fixers.
+World")~?  Similar considerations apply if ~ST~ is a vector or a table instead.
+Can we handle all of those situations consistently?  While it is plausible the
+answer to that question is "yes", it remains to be demonstrated that the
+resulting theory is more desirable than using base point fixers.
 
 The purpose of this library is to provide a convenient logical interface to
 stobjs that treats them as distinct data types rather than as linked lists.
@@ -550,10 +549,10 @@ However, we cannot define an executable ~E~ using that characterization because
 fixer, ~E~ is fully determined in the logic and we must construct it in execution.
 
 A vector is completely characterized by its length and all of its elements.  A
-hash table is completely characterized by its keys and all of its values.  A
-frame is completely characterized by all of its fields.  We build executable
-functions off of these characterizations and prove that the resulting functions
-each satisfy ~E-DEF~ for their associated stobjs.
+table is completely characterized by its keys and all of its values.  A struct
+is completely characterized by all of its fields.  We build executable functions
+off of these characterizations and prove that the resulting functions each
+satisfy ~E-DEF~ for their associated stobjs.
 
 In conclusion, each stobj has an executable equivalence relation that is
 logically trivial.  Note that the equivalence being executable has practical

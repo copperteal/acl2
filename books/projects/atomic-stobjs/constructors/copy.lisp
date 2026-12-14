@@ -33,7 +33,7 @@
 #|
 (include-book "std/lists/top" :dir :system)
 (include-book "../lemmas/vector-a")
-(include-book "../lemmas/hash-table-a")
+(include-book "../lemmas/table-a")
 |#
 
 (include-book "../utilities/top")
@@ -1017,110 +1017,110 @@
                          (theory ',copy-theory))))))
 
 
-;;;; `MAKE-HASH-TABLE-COPY-EVENTS'
-(defun make-hash-table-copy-events (hash-table pkg-witness debug state)
+;;;; `MAKE-TABLE-COPY-EVENTS'
+(defun make-table-copy-events (table pkg-witness debug state)
   (declare (xargs :mode :program
                   :stobjs state
-                  :guard (and (symbolp hash-table)
+                  :guard (and (symbolp table)
                               ;; (pkg-witness-p pkg-witness)
                               (booleanp debug))
                   :verify-guards nil)
            (ignorable debug))
-  (let* ((%hash-table (symbolicate$ pkg-witness "%" hash-table))
-         (contents (symbolicate$ hash-table hash-table "-CONTENTS"))
-         (copy (symbolicate$ pkg-witness hash-table "-COPY"))
+  (let* ((%table (symbolicate$ pkg-witness "%" table))
+         (contents (symbolicate$ table table "-CONTENTS"))
+         (copy (symbolicate$ pkg-witness table "-COPY"))
          (copy-rec (symbolicate$ pkg-witness copy "-REC"))
          (set (symbolicate$ pkg-witness "SET"))
          (%set (symbolicate$ pkg-witness "%SET"))
 
-         (coupledp (symbolicate$ pkg-witness hash-table "-COUPLEDP"))
+         (coupledp (symbolicate$ pkg-witness table "-COUPLEDP"))
          (coupledp-rec (symbolicate$ pkg-witness coupledp "-REC"))
 
-         ;; `HASH-TABLE$A'
+         ;; `TABLE$A'
          (world (w state))
-         (stobj$a-property (stobj$a-property hash-table world))
-         (hash-table$a (access hash-table$a-property stobj$a-property :name))
-         (hash-table$a-theory (symbolicate$ hash-table$a hash-table$a "-THEORY"))
-         (hash-table$a-aggressive (symbolicate$ hash-table$a hash-table$a "-AGGRESSIVE"))
-         (recognizer$a (access hash-table$a-property stobj$a-property :recognizer))
-         (creator$a (access hash-table$a-property stobj$a-property :creator))
-         (fixer$a (access hash-table$a-property stobj$a-property :fixer))
-         (equiv$a (access hash-table$a-property stobj$a-property :equiv))
-         (accessor$a (access hash-table$a-property stobj$a-property :accessor))
-         (updater$a (access hash-table$a-property stobj$a-property :updater))
-         (boundp$a (access hash-table$a-property stobj$a-property :boundp))
-         (getp$a (access hash-table$a-property stobj$a-property :getp))
-         (remover$a (access hash-table$a-property stobj$a-property :remover))
-         (count$a (access hash-table$a-property stobj$a-property :count))
-         (clear$a (access hash-table$a-property stobj$a-property :clear))
-         (init$a (access hash-table$a-property stobj$a-property :init))
-         (keys$a (first (access hash-table$a-property stobj$a-property :keys)))
-         (keys$a-set (second (access hash-table$a-property stobj$a-property :keys)))
-         (keys$ap (third (access hash-table$a-property stobj$a-property :keys)))
-         (keys$a-fix (fourth (access hash-table$a-property stobj$a-property :keys)))
-         (keys$a-equiv (fifth (access hash-table$a-property stobj$a-property :keys)))
+         (stobj$a-property (stobj$a-property table world))
+         (table$a (access table$a-property stobj$a-property :name))
+         (table$a-theory (symbolicate$ table$a table$a "-THEORY"))
+         (table$a-aggressive (symbolicate$ table$a table$a "-AGGRESSIVE"))
+         (recognizer$a (access table$a-property stobj$a-property :recognizer))
+         (creator$a (access table$a-property stobj$a-property :creator))
+         (fixer$a (access table$a-property stobj$a-property :fixer))
+         (equiv$a (access table$a-property stobj$a-property :equiv))
+         (accessor$a (access table$a-property stobj$a-property :accessor))
+         (updater$a (access table$a-property stobj$a-property :updater))
+         (boundp$a (access table$a-property stobj$a-property :boundp))
+         (getp$a (access table$a-property stobj$a-property :getp))
+         (remover$a (access table$a-property stobj$a-property :remover))
+         (count$a (access table$a-property stobj$a-property :count))
+         (clear$a (access table$a-property stobj$a-property :clear))
+         (init$a (access table$a-property stobj$a-property :init))
+         (keys$a (first (access table$a-property stobj$a-property :keys)))
+         (keys$a-set (second (access table$a-property stobj$a-property :keys)))
+         (keys$ap (third (access table$a-property stobj$a-property :keys)))
+         (keys$a-fix (fourth (access table$a-property stobj$a-property :keys)))
+         (keys$a-equiv (fifth (access table$a-property stobj$a-property :keys)))
 
-         (contents$a (symbolicate$ hash-table$a hash-table$a "-CONTENTS"))
-         (contents-recognizer$a (symbolicate$ hash-table$a contents$a "-P"))
-         (contents-creator$a (symbolicate$ hash-table$a "CREATE-" contents$a))
-         (contents-fixer$a (symbolicate$ hash-table$a contents$a "-FIX"))
-         (contents-accessor$a (symbolicate$ hash-table$a contents$a "-GET"))
-         (contents-updater$a (symbolicate$ hash-table$a contents$a "-PUT"))
-         (contents-boundp$a (symbolicate$ hash-table$a contents$a "-BNDP"))
-         (contents-getp$a (symbolicate$ hash-table$a contents$a "-GETP"))
-         (contents-remover$a (symbolicate$ hash-table$a contents$a "-REM"))
-         (contents-count$a (symbolicate$ hash-table$a contents$a "-CNT"))
-         (contents-clear$a (symbolicate$ hash-table$a contents$a "-CLR"))
-         (contents-init$a (symbolicate$ hash-table$a contents$a "-INIT"))
+         (contents$a (symbolicate$ table$a table$a "-CONTENTS"))
+         (contents-recognizer$a (symbolicate$ table$a contents$a "-P"))
+         (contents-creator$a (symbolicate$ table$a "CREATE-" contents$a))
+         (contents-fixer$a (symbolicate$ table$a contents$a "-FIX"))
+         (contents-accessor$a (symbolicate$ table$a contents$a "-GET"))
+         (contents-updater$a (symbolicate$ table$a contents$a "-PUT"))
+         (contents-boundp$a (symbolicate$ table$a contents$a "-BNDP"))
+         (contents-getp$a (symbolicate$ table$a contents$a "-GETP"))
+         (contents-remover$a (symbolicate$ table$a contents$a "-REM"))
+         (contents-count$a (symbolicate$ table$a contents$a "-CNT"))
+         (contents-clear$a (symbolicate$ table$a contents$a "-CLR"))
+         (contents-init$a (symbolicate$ table$a contents$a "-INIT"))
 
-         (key (access hash-table$a-property stobj$a-property :key))
+         (key (access table$a-property stobj$a-property :key))
          (%key (symbolicate$ key "%" key))
-         (key-recognizer (access hash-table$a-property stobj$a-property :key-recognizer))
-         (default-key-name (access hash-table$a-property stobj$a-property :default-key))
-         (key-fixer (access hash-table$a-property stobj$a-property :key-fixer))
-         (key-equiv (access hash-table$a-property stobj$a-property :key-equiv))
+         (key-recognizer (access table$a-property stobj$a-property :key-recognizer))
+         (default-key-name (access table$a-property stobj$a-property :default-key))
+         (key-fixer (access table$a-property stobj$a-property :key-fixer))
+         (key-equiv (access table$a-property stobj$a-property :key-equiv))
 
-         (val (access hash-table$a-property stobj$a-property :val))
+         (val (access table$a-property stobj$a-property :val))
          (%val (symbolicate$ val "%" val))
          (val-stobj-property (getpropc val 'acl2::stobj))
          (val-stobj$a-property (stobj$a-property val world))
-         (val-recognizer (access hash-table$a-property stobj$a-property :val-recognizer))
-         (default-val-name (access hash-table$a-property stobj$a-property :default-val))
+         (val-recognizer (access table$a-property stobj$a-property :val-recognizer))
+         (default-val-name (access table$a-property stobj$a-property :default-val))
          (val-creator (access stobj$a-property val-stobj$a-property :creator))
          (default-val (if val-stobj-property
                           `(,val-creator)
                           default-val-name))
-         (val-fixer (access hash-table$a-property stobj$a-property :val-fixer))
-         (val-equiv (access hash-table$a-property stobj$a-property :val-equiv))
+         (val-fixer (access table$a-property stobj$a-property :val-fixer))
+         (val-equiv (access table$a-property stobj$a-property :val-equiv))
 
-         ;; `HASH-TABLE'
-         (the-hash-table (symbolicate$ hash-table "THE-" hash-table))
-         (absstobj-info (getpropc hash-table 'acl2::absstobj-info))
-         (accessor (car (assoc-equal-cadr (access hash-table$a-property
+         ;; `TABLE'
+         (the-table (symbolicate$ table "THE-" table))
+         (absstobj-info (getpropc table 'acl2::absstobj-info))
+         (accessor (car (assoc-equal-cadr (access table$a-property
                                                   stobj$a-property
                                                   :accessor)
                                           (cdr absstobj-info))))
-         (updater (car (assoc-equal-cadr (access hash-table$a-property
+         (updater (car (assoc-equal-cadr (access table$a-property
                                                  stobj$a-property
                                                  :updater)
                                          (cdr absstobj-info))))
-         (boundp (car (assoc-equal-cadr (access hash-table$a-property
+         (boundp (car (assoc-equal-cadr (access table$a-property
                                                 stobj$a-property
                                                 :boundp)
                                         (cdr absstobj-info))))
-         (count (car (assoc-equal-cadr (access hash-table$a-property
+         (count (car (assoc-equal-cadr (access table$a-property
                                                stobj$a-property
                                                :count)
                                        (cdr absstobj-info))))
-         (init (car (assoc-equal-cadr (access hash-table$a-property
+         (init (car (assoc-equal-cadr (access table$a-property
                                               stobj$a-property
                                               :init)
                                       (cdr absstobj-info))))
-         (keys (car (assoc-equal-cadr (first (access hash-table$a-property
+         (keys (car (assoc-equal-cadr (first (access table$a-property
                                                      stobj$a-property
                                                      :keys))
                                       (cdr absstobj-info))))
-         (keys-set (car (assoc-equal-cadr (second (access hash-table$a-property
+         (keys-set (car (assoc-equal-cadr (second (access table$a-property
                                                           stobj$a-property
                                                           :keys))
                                           (cdr absstobj-info))))
@@ -1144,8 +1144,8 @@
          (val-fixer-constraints (symbolicate$ "ATOMIC-STOBJS" val-fixer "-CONSTRAINT-2"))
          (val-equiv-constraints (symbolicate$ "ATOMIC-STOBJS" val-equiv "-CONSTRAINT-2"))
 
-         (hash-table$a-constraints/unique (symbolicate$ "ATOMIC-STOBJS" hash-table$a "-CONSTRAINTS/UNIQUE"))
-         (hash-table$a-constraints/copyable (symbolicate$ "ATOMIC-STOBJS" hash-table$a "-CONSTRAINTS/COPYABLE"))
+         (table$a-constraints/unique (symbolicate$ "ATOMIC-STOBJS" table$a "-CONSTRAINTS/UNIQUE"))
+         (table$a-constraints/copyable (symbolicate$ "ATOMIC-STOBJS" table$a "-CONSTRAINTS/COPYABLE"))
 
          (coupledp-constraints (symbolicate$ "ATOMIC-STOBJS" coupledp "-CONSTRAINTS"))
 
@@ -1179,7 +1179,7 @@
 
          (copy-rec-of-updater$a-2 (symbolicate$ "ATOMIC-STOBJS" copy-rec "-OF-" updater$a "-2"))
          (copy-rec-of-updater$a-3 (symbolicate$ "ATOMIC-STOBJS" copy-rec "-OF-" updater$a "-3"))
-         (hash-table-copy-constraints (symbolicate$ "ATOMIC-STOBJS" copy "-CONSTRAINTS"))
+         (table-copy-constraints (symbolicate$ "ATOMIC-STOBJS" copy "-CONSTRAINTS"))
 
          (recognizer$a-of-copy (symbolicate$ pkg-witness recognizer$a "-OF-" copy))
          (copy-ignores-1 (symbolicate$ pkg-witness copy "-IGNORES-1"))
@@ -1193,81 +1193,81 @@
          (copy-rw (symbolicate$ pkg-witness copy "-RW"))
 
          (fi-bindings
-          (list `(lem-hash-table$a::key-recognizer ,(or key-recognizer
-                                                        '(lambda (key)
-                                                          t)))
-                `(lem-hash-table$a::default-key (lambda ()
-                                                  ,default-key-name))
-                `(lem-hash-table$a::key-fixer ,(or key-fixer
+          (list `(lem-table$a::key-recognizer ,(or key-recognizer
                                                    '(lambda (key)
-                                                     key)))
-                `(lem-hash-table$a::key-equiv ,(or key-equiv
-                                                   'equal))
+                                                     t)))
+                `(lem-table$a::default-key (lambda ()
+                                             ,default-key-name))
+                `(lem-table$a::key-fixer ,(or key-fixer
+                                              '(lambda (key)
+                                                key)))
+                `(lem-table$a::key-equiv ,(or key-equiv
+                                              'equal))
 
-                `(lem-hash-table$a::val-recognizer ,(or val-recognizer
-                                                        '(lambda (val)
-                                                          t)))
-                `(lem-hash-table$a::default-val ,(or val-creator
-                                                     `(lambda ()
-                                                        ,default-val-name)))
-                `(lem-hash-table$a::val-fixer ,(or val-fixer
+                `(lem-table$a::val-recognizer ,(or val-recognizer
                                                    '(lambda (val)
-                                                     val)))
-                `(lem-hash-table$a::val-equiv ,(or val-equiv
-                                                   'equal))
+                                                     t)))
+                `(lem-table$a::default-val ,(or val-creator
+                                                `(lambda ()
+                                                   ,default-val-name)))
+                `(lem-table$a::val-fixer ,(or val-fixer
+                                              '(lambda (val)
+                                                val)))
+                `(lem-table$a::val-equiv ,(or val-equiv
+                                              'equal))
 
-                `(lem-hash-table$a::keysp ,keys$ap)
-                `(lem-hash-table$a::keys-fix ,keys$a-fix)
-                `(lem-hash-table$a::keys-equiv ,keys$a-equiv)
-                `(lem-hash-table$a::recognizer/unique ,contents-recognizer$a)
-                `(lem-hash-table$a::creator/unique ,contents-creator$a)
-                `(lem-hash-table$a::fixer/unique ,contents-fixer$a)
-                `(lem-hash-table$a::equiv/unique (lambda (%c c)
-                                                   (equal (,contents-fixer$a %c)
-                                                          (,contents-fixer$a c))))
-                `(lem-hash-table$a::accessor/unique ,contents-accessor$a)
-                `(lem-hash-table$a::updater/unique ,contents-updater$a)
-                `(lem-hash-table$a::boundp/unique ,contents-boundp$a)
-                `(lem-hash-table$a::getp/unique ,contents-getp$a)
-                `(lem-hash-table$a::remover/unique ,contents-remover$a)
-                `(lem-hash-table$a::count/unique ,contents-count$a)
-                `(lem-hash-table$a::clear/unique ,contents-clear$a)
-                `(lem-hash-table$a::init/unique ,contents-init$a)
+                `(lem-table$a::keysp ,keys$ap)
+                `(lem-table$a::keys-fix ,keys$a-fix)
+                `(lem-table$a::keys-equiv ,keys$a-equiv)
+                `(lem-table$a::recognizer/unique ,contents-recognizer$a)
+                `(lem-table$a::creator/unique ,contents-creator$a)
+                `(lem-table$a::fixer/unique ,contents-fixer$a)
+                `(lem-table$a::equiv/unique (lambda (%c c)
+                                              (equal (,contents-fixer$a %c)
+                                                     (,contents-fixer$a c))))
+                `(lem-table$a::accessor/unique ,contents-accessor$a)
+                `(lem-table$a::updater/unique ,contents-updater$a)
+                `(lem-table$a::boundp/unique ,contents-boundp$a)
+                `(lem-table$a::getp/unique ,contents-getp$a)
+                `(lem-table$a::remover/unique ,contents-remover$a)
+                `(lem-table$a::count/unique ,contents-count$a)
+                `(lem-table$a::clear/unique ,contents-clear$a)
+                `(lem-table$a::init/unique ,contents-init$a)
 
-                `(lem-hash-table$a::recognizer/copyable ,recognizer$a)
-                `(lem-hash-table$a::creator/copyable ,creator$a)
-                `(lem-hash-table$a::fixer/copyable ,fixer$a)
-                `(lem-hash-table$a::equiv/copyable ,equiv$a)
-                `(lem-hash-table$a::accessor/copyable ,accessor$a)
-                `(lem-hash-table$a::updater/copyable ,updater$a)
-                `(lem-hash-table$a::boundp/copyable ,boundp$a)
-                `(lem-hash-table$a::getp/copyable ,getp$a)
-                `(lem-hash-table$a::remover/copyable ,remover$a)
-                `(lem-hash-table$a::count/copyable ,count$a)
-                `(lem-hash-table$a::clear/copyable ,clear$a)
-                `(lem-hash-table$a::init/copyable ,init$a)
-                `(lem-hash-table$a::keys ,keys$a)
-                `(lem-hash-table$a::keys-set ,keys$a-set)))
+                `(lem-table$a::recognizer/copyable ,recognizer$a)
+                `(lem-table$a::creator/copyable ,creator$a)
+                `(lem-table$a::fixer/copyable ,fixer$a)
+                `(lem-table$a::equiv/copyable ,equiv$a)
+                `(lem-table$a::accessor/copyable ,accessor$a)
+                `(lem-table$a::updater/copyable ,updater$a)
+                `(lem-table$a::boundp/copyable ,boundp$a)
+                `(lem-table$a::getp/copyable ,getp$a)
+                `(lem-table$a::remover/copyable ,remover$a)
+                `(lem-table$a::count/copyable ,count$a)
+                `(lem-table$a::clear/copyable ,clear$a)
+                `(lem-table$a::init/copyable ,init$a)
+                `(lem-table$a::keys ,keys$a)
+                `(lem-table$a::keys-set ,keys$a-set)))
 
          (fi-bindings-with-coupledp
-          (list* `(lem-hash-table$a::val-coupledp ,(or val-coupledp
-                                                       '(lambda (val)
-                                                         t)))
-                 `(lem-hash-table$a::coupledp-rec ,coupledp-rec)
-                 `(lem-hash-table$a::coupledp ,coupledp)
+          (list* `(lem-table$a::val-coupledp ,(or val-coupledp
+                                                  '(lambda (val)
+                                                    t)))
+                 `(lem-table$a::coupledp-rec ,coupledp-rec)
+                 `(lem-table$a::coupledp ,coupledp)
                  fi-bindings))
 
          (fi-bindings-with-copy
-          (list* `(lem-hash-table$a::val-copy ,(cond
-                                                 (val-copy)
-                                                 (val-fixer
-                                                  `(lambda (%val val)
-                                                     (,val-fixer val)))
-                                                 (t
-                                                  `(lambda (%val val)
-                                                     val))))
-                 `(lem-hash-table$a::copy-rec ,copy-rec)
-                 `(lem-hash-table$a::copy ,copy)
+          (list* `(lem-table$a::val-copy ,(cond
+                                            (val-copy)
+                                            (val-fixer
+                                             `(lambda (%val val)
+                                                (,val-fixer val)))
+                                            (t
+                                             `(lambda (%val val)
+                                                val))))
+                 `(lem-table$a::copy-rec ,copy-rec)
+                 `(lem-table$a::copy ,copy)
                  fi-bindings-with-coupledp)))
 
     `(progn
@@ -1339,7 +1339,7 @@
            (deflabel prologue-end))
 
          (local
-           (include-book "projects/atomic-stobjs/lemmas/hash-table-a" :dir :system))
+           (include-book "projects/atomic-stobjs/lemmas/table-a" :dir :system))
 
          (local
            (table acl2::theory-invariant-table nil nil :clear))
@@ -1382,14 +1382,14 @@
 
          (local
            (in-theory
-             (enable ,@(strip-cars (cdr (getpropc hash-table 'acl2::absstobj-info))))))
+             (enable ,@(strip-cars (cdr (getpropc table 'acl2::absstobj-info))))))
 
          (local
            (in-theory
-             (enable ,@(strip-cars (cdr (getpropc %hash-table 'acl2::absstobj-info))))))
+             (enable ,@(strip-cars (cdr (getpropc %table 'acl2::absstobj-info))))))
 
          (local
-           (defthm ,hash-table$a-constraints/unique
+           (defthm ,table$a-constraints/unique
              (and (equal (,contents-recognizer$a ,contents)
                          (if (consp ,contents)
                              (if (consp (car ,contents))
@@ -1550,14 +1550,14 @@
                                   (:d ,contents-clear$a)
                                   (:d ,contents-init$a))
                :use (:instance (:functional-instance
-                                lem-hash-table$a::hash-table-constraints/unique
+                                lem-table$a::table-constraints/unique
                                 ,@fi-bindings)
-                               (lem-hash-table$a::hash-table ,contents)
-                               (lem-hash-table$a::key ,key)
-                               (lem-hash-table$a::val ,val))))))
+                               (lem-table$a::table ,contents)
+                               (lem-table$a::key ,key)
+                               (lem-table$a::val ,val))))))
 
          (local
-           (defthm ,hash-table$a-constraints/copyable
+           (defthm ,table$a-constraints/copyable
              (and (equal (,keys$ap ,set)
                          (if (consp ,set)
                              ,(if key-recognizer
@@ -1582,77 +1582,77 @@
                          (if (,keys$ap ,set) ,set 'nil))
                   (equal (,keys$a-equiv ,%set ,set)
                          (equal (,keys$a-fix ,%set) (,keys$a-fix ,set)))
-                  (equal (,recognizer$a ,hash-table)
-                         (if (consp ,hash-table)
-                             (if (,keys$ap (car ,hash-table))
-                                 (,contents-recognizer$a (cdr ,hash-table))
+                  (equal (,recognizer$a ,table)
+                         (if (consp ,table)
+                             (if (,keys$ap (car ,table))
+                                 (,contents-recognizer$a (cdr ,table))
                                  'nil)
                              'nil))
                   (equal (,creator$a)
                          (cons 'nil (,contents-creator$a)))
-                  (equal (,fixer$a ,hash-table)
-                         (if (,recognizer$a ,hash-table)
-                             ,hash-table
+                  (equal (,fixer$a ,table)
+                         (if (,recognizer$a ,table)
+                             ,table
                              (,creator$a)))
-                  (equal (,equiv$a ,%hash-table ,hash-table)
-                         (equal (,fixer$a ,%hash-table)
-                                (,fixer$a ,hash-table)))
-                  (equal (,accessor$a ,key ,hash-table)
-                         ((lambda (,key ,hash-table)
-                            (,contents-accessor$a ,key (cdr ,hash-table)))
+                  (equal (,equiv$a ,%table ,table)
+                         (equal (,fixer$a ,%table)
+                                (,fixer$a ,table)))
+                  (equal (,accessor$a ,key ,table)
+                         ((lambda (,key ,table)
+                            (,contents-accessor$a ,key (cdr ,table)))
                           ,(if key-fixer
                                `(,key-fixer ,key)
                                key)
-                          (,fixer$a ,hash-table)))
-                  (equal (,updater$a ,key ,val ,hash-table)
-                         ((lambda (,key ,val ,hash-table)
-                            (cons (car ,hash-table)
-                                  (,contents-updater$a ,key ,val (cdr ,hash-table))))
+                          (,fixer$a ,table)))
+                  (equal (,updater$a ,key ,val ,table)
+                         ((lambda (,key ,val ,table)
+                            (cons (car ,table)
+                                  (,contents-updater$a ,key ,val (cdr ,table))))
                           ,(if key-fixer
                                `(,key-fixer ,key)
                                key)
                           ,(if val-fixer
                                `(,val-fixer ,val)
                                val)
-                          (,fixer$a ,hash-table)))
-                  (equal (,boundp$a ,key ,hash-table)
-                         ((lambda (,key ,hash-table)
-                            (,contents-boundp$a ,key (cdr ,hash-table)))
+                          (,fixer$a ,table)))
+                  (equal (,boundp$a ,key ,table)
+                         ((lambda (,key ,table)
+                            (,contents-boundp$a ,key (cdr ,table)))
                           ,(if key-fixer
                                `(,key-fixer ,key)
                                key)
-                          (,fixer$a ,hash-table)))
-                  (equal (,getp$a ,key ,hash-table)
-                         ((lambda (,key ,hash-table)
-                            (,contents-getp$a ,key (cdr ,hash-table)))
+                          (,fixer$a ,table)))
+                  (equal (,getp$a ,key ,table)
+                         ((lambda (,key ,table)
+                            (,contents-getp$a ,key (cdr ,table)))
                           ,(if key-fixer
                                `(,key-fixer ,key)
                                key)
-                          (,fixer$a ,hash-table)))
-                  (equal (,remover$a ,key ,hash-table)
-                         ((lambda (,key ,hash-table)
-                            (cons (car ,hash-table)
-                                  (,contents-remover$a ,key (cdr ,hash-table))))
+                          (,fixer$a ,table)))
+                  (equal (,remover$a ,key ,table)
+                         ((lambda (,key ,table)
+                            (cons (car ,table)
+                                  (,contents-remover$a ,key (cdr ,table))))
                           ,(if key-fixer
                                `(,key-fixer ,key)
                                key)
-                          (,fixer$a ,hash-table)))
-                  (equal (,count$a ,hash-table)
-                         ((lambda (,hash-table)
-                            (,contents-count$a (cdr ,hash-table)))
-                          (,fixer$a ,hash-table)))
-                  (equal (,clear$a ,hash-table)
+                          (,fixer$a ,table)))
+                  (equal (,count$a ,table)
+                         ((lambda (,table)
+                            (,contents-count$a (cdr ,table)))
+                          (,fixer$a ,table)))
+                  (equal (,clear$a ,table)
                          (,creator$a))
-                  (equal (,init$a ht-size rehash-size rehash-threshold ,hash-table)
+                  (equal (,init$a ht-size rehash-size rehash-threshold ,table)
                          (,creator$a))
-                  (equal (,keys$a ,hash-table)
-                         ((lambda (,hash-table) (car ,hash-table))
-                          (,fixer$a ,hash-table)))
-                  (equal (,keys$a-set ,set ,hash-table)
-                         ((lambda (,set ,hash-table)
-                            (cons ,set (cdr ,hash-table)))
+                  (equal (,keys$a ,table)
+                         ((lambda (,table) (car ,table))
+                          (,fixer$a ,table)))
+                  (equal (,keys$a-set ,set ,table)
+                         ((lambda (,set ,table)
+                            (cons ,set (cdr ,table)))
                           (,keys$a-fix ,set)
-                          (,fixer$a ,hash-table))))
+                          (,fixer$a ,table))))
              :rule-classes ()
              :hints
              (("Goal"
@@ -1680,19 +1680,19 @@
                                   acl2::fast-<<-is-<<
                                   set::emptyp)
                :use (:instance (:functional-instance
-                                lem-hash-table$a::hash-table-constraints/copyable
+                                lem-table$a::table-constraints/copyable
                                 ,@fi-bindings)
-                               (lem-hash-table$a::%hash-table ,%hash-table)
-                               (lem-hash-table$a::hash-table ,hash-table)
-                               (lem-hash-table$a::key ,key)
-                               (lem-hash-table$a::val ,val)
-                               (lem-hash-table$a::set ,set)
-                               (lem-hash-table$a::%set ,%set))))))
+                               (lem-table$a::%table ,%table)
+                               (lem-table$a::table ,table)
+                               (lem-table$a::key ,key)
+                               (lem-table$a::val ,val)
+                               (lem-table$a::set ,set)
+                               (lem-table$a::%set ,%set))))))
 
-         (defun ,coupledp-rec (,set ,hash-table)
-           (declare (xargs :stobjs ,hash-table
+         (defun ,coupledp-rec (,set ,table)
+           (declare (xargs :stobjs ,table
                            :guard (and (,keys$ap ,set)
-                                       (set::subset ,set (,keys ,hash-table)))
+                                       (set::subset ,set (,keys ,table)))
                            :guard-hints
                            (("Goal"
                              :in-theory (enable set::subset
@@ -1709,55 +1709,55 @@
                     :exec (endp ,set))
                t
                (let ((,key (set::head ,set)))
-                 (and (,boundp ,key ,hash-table)
+                 (and (,boundp ,key ,table)
                       ,@(and val-coupledp
-                             `((stobj-let ((,val (,accessor ,key ,hash-table) ,updater))
+                             `((stobj-let ((,val (,accessor ,key ,table) ,updater))
                                           (,val-coupledp)
                                           (,val-coupledp ,val)
                                  ,val-coupledp)))
-                      (,coupledp-rec (set::tail ,set) ,hash-table)))))
+                      (,coupledp-rec (set::tail ,set) ,table)))))
 
-         (defun ,coupledp (,hash-table)
-           (declare (xargs :stobjs ,hash-table))
-           (and (equal (set::cardinality (,keys ,hash-table))
-                       (,count ,hash-table))
-                (,coupledp-rec (,keys ,hash-table) ,hash-table)))
+         (defun ,coupledp (,table)
+           (declare (xargs :stobjs ,table))
+           (and (equal (set::cardinality (,keys ,table))
+                       (,count ,table))
+                (,coupledp-rec (,keys ,table) ,table)))
 
-         (table coupledp ',hash-table ',coupledp)
+         (table coupledp ',table ',coupledp)
 
          (local
            (defthm ,coupledp-constraints
-             (and (equal (,coupledp-rec ,set ,hash-table)
+             (and (equal (,coupledp-rec ,set ,table)
                          (if (set::emptyp ,set)
                              (set::emptyp ,set)
                              (if (not (,keys$ap ,set))
                                  (not (,keys$ap ,set))
-                                 ((lambda (,key ,set ,hash-table)
-                                    (if (,boundp$a ,key ,hash-table)
+                                 ((lambda (,key ,set ,table)
+                                    (if (,boundp$a ,key ,table)
                                         (if ,(if val-coupledp
-                                                 `(,val-coupledp (,accessor$a ,key ,hash-table))
+                                                 `(,val-coupledp (,accessor$a ,key ,table))
                                                  t)
                                             (,coupledp-rec (set::tail ,set)
-                                                           ,hash-table)
+                                                           ,table)
                                             nil)
                                         nil))
                                   (set::head ,set)
-                                  ,set ,hash-table))))
-                  (equal (,coupledp ,hash-table)
-                         (if (equal (set::cardinality (,keys$a ,hash-table))
-                                    (,count$a ,hash-table))
-                             (,coupledp-rec (,keys$a ,hash-table)
-                                            ,hash-table)
+                                  ,set ,table))))
+                  (equal (,coupledp ,table)
+                         (if (equal (set::cardinality (,keys$a ,table))
+                                    (,count$a ,table))
+                             (,coupledp-rec (,keys$a ,table)
+                                            ,table)
                              nil)))
              :rule-classes ()
              :hints
              (("Goal"
                :do-not-induct t
                :use (:instance (:functional-instance
-                                lem-hash-table$a::coupledp-constraints
+                                lem-table$a::coupledp-constraints
                                 ,@fi-bindings-with-coupledp)
-                               (lem-hash-table$a::hash-table ,hash-table)
-                               (lem-hash-table$a::set ,set))))))
+                               (lem-table$a::table ,table)
+                               (lem-table$a::set ,set))))))
 
          (local
            (in-theory
@@ -1766,32 +1766,32 @@
 
          ;; `COUPLEDP-REC'
          (defthm ,coupledp-rec-tp
-           (booleanp (,coupledp-rec ,set ,hash-table))
+           (booleanp (,coupledp-rec ,set ,table))
            :rule-classes :type-prescription
            :hints
            (("Goal"
              :by (:functional-instance
-                  lem-hash-table$a::coupledp-rec-tp
+                  lem-table$a::coupledp-rec-tp
                   ,@fi-bindings-with-coupledp))))
 
          (defthm ,coupledp-rec-when-not-keys$ap-1
            (implies (not (,keys$ap ,set))
-                    (,coupledp-rec ,set ,hash-table))
+                    (,coupledp-rec ,set ,table))
            :hints
            (("Goal"
              :by (:functional-instance
-                  lem-hash-table$a::coupledp-rec-when-not-keysp-1
+                  lem-table$a::coupledp-rec-when-not-keysp-1
                   ,@fi-bindings-with-coupledp))))
 
          (defthm ,coupledp-rec-when-not-recognizer$a-2
-           (implies (not (,recognizer$a ,hash-table))
-                    (equal (,coupledp-rec ,set ,hash-table)
+           (implies (not (,recognizer$a ,table))
+                    (equal (,coupledp-rec ,set ,table)
                            (or (set::emptyp ,set)
                                (not (,keys$ap ,set)))))
            :hints
            (("Goal"
              :by (:functional-instance
-                  lem-hash-table$a::coupledp-rec-when-not-recognizer/copyable-2
+                  lem-table$a::coupledp-rec-when-not-recognizer/copyable-2
                   ,@fi-bindings-with-coupledp))))
 
          (defthm ,coupledp-rec-of-creator$a
@@ -1801,62 +1801,62 @@
            :hints
            (("Goal"
              :by (:functional-instance
-                  lem-hash-table$a::coupledp-rec-of-creator/copyable
+                  lem-table$a::coupledp-rec-of-creator/copyable
                   ,@fi-bindings-with-coupledp))))
 
-         (defcong ,keys$a-equiv equal (,coupledp-rec ,set ,hash-table) 1
+         (defcong ,keys$a-equiv equal (,coupledp-rec ,set ,table) 1
            :hints
            (("Goal"
              :by (:functional-instance
-                  lem-hash-table$a::keys-equiv-implies-equal-coupledp-rec-1
+                  lem-table$a::keys-equiv-implies-equal-coupledp-rec-1
                   ,@fi-bindings-with-coupledp))))
 
-         (defcong ,equiv$a equal (,coupledp-rec ,set ,hash-table) 2
+         (defcong ,equiv$a equal (,coupledp-rec ,set ,table) 2
            :hints
            (("Goal"
              :by (:functional-instance
-                  lem-hash-table$a::equiv/copyable-implies-equal-coupledp-rec-2
+                  lem-table$a::equiv/copyable-implies-equal-coupledp-rec-2
                   ,@fi-bindings-with-coupledp))))
 
          (defthm ,coupledp-rec-when-subset
            (implies (and (,keys$ap ,set)
                          (set::subset ,%set ,set)
-                         (,coupledp-rec ,set ,hash-table))
-                    (,coupledp-rec ,%set ,hash-table))
+                         (,coupledp-rec ,set ,table))
+                    (,coupledp-rec ,%set ,table))
            :rule-classes ()
            :hints
            (("Goal"
              :by (:functional-instance
-                  lem-hash-table$a::coupledp-rec-when-subset
+                  lem-table$a::coupledp-rec-when-subset
                   ,@fi-bindings-with-coupledp))))
 
          (defthm ,boundp$a-when-coupledp-rec
-           (implies (and (,coupledp-rec ,set ,hash-table)
+           (implies (and (,coupledp-rec ,set ,table)
                          (set::in ,(if key-fixer
                                        `(,key-fixer ,key)
                                        key)
                                   (,keys$a-fix ,set)))
-                    (,boundp$a ,key ,hash-table))
+                    (,boundp$a ,key ,table))
            :rule-classes ()
            :hints
            (("Goal"
              :by (:functional-instance
-                  lem-hash-table$a::boundp/copyable-when-coupledp-rec
+                  lem-table$a::boundp/copyable-when-coupledp-rec
                   ,@fi-bindings-with-coupledp))))
 
          ,@(and val-coupledp
                 `((defthm ,val-coupledp-of-accessor$a-when-coupledp-rec
-                    (implies (and (,coupledp-rec ,set ,hash-table)
+                    (implies (and (,coupledp-rec ,set ,table)
                                   (set::in ,(if key-fixer
                                                 `(,key-fixer ,key)
                                                 key)
                                            (,keys$a-fix ,set)))
-                             (,val-coupledp (,accessor$a ,key ,hash-table)))
+                             (,val-coupledp (,accessor$a ,key ,table)))
                     :rule-classes ()
                     :hints
                     (("Goal"
                       :by (:functional-instance
-                           lem-hash-table$a::val-coupledp-of-accessor/copyable-when-coupledp-rec
+                           lem-table$a::val-coupledp-of-accessor/copyable-when-coupledp-rec
                            ,@fi-bindings-with-coupledp))))))
 
          (defthm ,coupledp-rec-of-updater$a-when-not-in
@@ -1864,12 +1864,12 @@
                                        `(,key-fixer ,key)
                                        key)
                                   (,keys$a-fix ,set)))
-                    (equal (,coupledp-rec ,set (,updater$a ,key ,val ,hash-table))
-                           (,coupledp-rec ,set ,hash-table)))
+                    (equal (,coupledp-rec ,set (,updater$a ,key ,val ,table))
+                           (,coupledp-rec ,set ,table)))
            :hints
            (("Goal"
              :by (:functional-instance
-                  lem-hash-table$a::coupledp-rec-of-updater/copyable-when-not-in
+                  lem-table$a::coupledp-rec-of-updater/copyable-when-not-in
                   ,@fi-bindings-with-coupledp))))
 
          (defthm ,coupledp-rec-of-remover$a-when-not-in
@@ -1877,47 +1877,47 @@
                                        `(,key-fixer ,key)
                                        key)
                                   (,keys$a-fix ,set)))
-                    (equal (,coupledp-rec ,set (,remover$a ,key ,hash-table))
-                           (,coupledp-rec ,set ,hash-table)))
+                    (equal (,coupledp-rec ,set (,remover$a ,key ,table))
+                           (,coupledp-rec ,set ,table)))
            :hints
            (("Goal"
              :by (:functional-instance
-                  lem-hash-table$a::coupledp-rec-of-remover/copyable-when-not-in
+                  lem-table$a::coupledp-rec-of-remover/copyable-when-not-in
                   ,@fi-bindings-with-coupledp))))
 
          (defthm ,coupledp-rec-of-keys$a-set
-           (equal (,coupledp-rec ,%set (,keys$a-set ,set ,hash-table))
-                  (,coupledp-rec ,%set ,hash-table))
+           (equal (,coupledp-rec ,%set (,keys$a-set ,set ,table))
+                  (,coupledp-rec ,%set ,table))
            :hints
            (("Goal"
              :by (:functional-instance
-                  lem-hash-table$a::coupledp-rec-of-keys-set
+                  lem-table$a::coupledp-rec-of-keys-set
                   ,@fi-bindings-with-coupledp))))
 
          (defthm ,in-when-coupledp-rec
-           (implies (and (,coupledp-rec ,set ,hash-table)
+           (implies (and (,coupledp-rec ,set ,table)
                          (,keys$ap ,set)
                          (equal (set::cardinality ,set)
-                                (,count$a ,hash-table)))
+                                (,count$a ,table)))
                     (equal (set::in ,key ,set)
                            (and ,@(and key-recognizer
                                        `((,key-recognizer ,key)))
-                                (,boundp$a ,key ,hash-table))))
+                                (,boundp$a ,key ,table))))
            :rule-classes ()
            :hints
            (("Goal"
              :by (:functional-instance
-                  lem-hash-table$a::in-when-coupledp-rec
+                  lem-table$a::in-when-coupledp-rec
                   ,@fi-bindings-with-coupledp))))
 
          (defthm ,coupledp-rec-when-large
            (implies (> (set::cardinality (,keys$a-fix ,set))
-                       (,count$a ,hash-table))
-                    (not (,coupledp-rec ,set ,hash-table)))
+                       (,count$a ,table))
+                    (not (,coupledp-rec ,set ,table)))
            :hints
            (("Goal"
              :by (:functional-instance
-                  lem-hash-table$a::coupledp-rec-when-large
+                  lem-table$a::coupledp-rec-when-large
                   ,@fi-bindings-with-coupledp))))
 
          (defthm ,coupledp-rec-of-insert
@@ -1925,55 +1925,55 @@
                                 `((,key-recognizer ,key)))
                          (,keys$ap ,set)
                          (not (set::in ,key ,set)))
-                    (equal (,coupledp-rec (set::insert ,key ,set) ,hash-table)
-                           (and (,coupledp-rec ,set ,hash-table)
-                                (,boundp$a ,key ,hash-table)
+                    (equal (,coupledp-rec (set::insert ,key ,set) ,table)
+                           (and (,coupledp-rec ,set ,table)
+                                (,boundp$a ,key ,table)
                                 ,@(and val-coupledp
-                                       `((,val-coupledp (,accessor$a ,key ,hash-table)))))))
+                                       `((,val-coupledp (,accessor$a ,key ,table)))))))
            :rule-classes
            ((:rewrite :corollary
                       (implies (and ,@(and key-recognizer
                                            `((,key-recognizer ,key)))
                                     (,keys$ap ,set)
                                     (not (set::in ,key ,set)))
-                               (equal (,coupledp-rec (set::insert ,key ,set) ,hash-table)
-                                      (and (,coupledp-rec (double-rewrite ,set) ,hash-table)
-                                           (,boundp$a (double-rewrite ,key) ,hash-table)
+                               (equal (,coupledp-rec (set::insert ,key ,set) ,table)
+                                      (and (,coupledp-rec (double-rewrite ,set) ,table)
+                                           (,boundp$a (double-rewrite ,key) ,table)
                                            ,@(and val-coupledp
-                                                  `((,val-coupledp (,accessor$a (double-rewrite ,key) ,hash-table)))))))))
+                                                  `((,val-coupledp (,accessor$a (double-rewrite ,key) ,table)))))))))
            :hints
            (("Goal"
              :do-not-induct t
              :use (:instance (:functional-instance
-                              lem-hash-table$a::coupledp-rec-of-insert
+                              lem-table$a::coupledp-rec-of-insert
                               ,@fi-bindings-with-coupledp)
-                             (lem-hash-table$a::hash-table ,hash-table)
-                             (lem-hash-table$a::key ,key)
-                             (lem-hash-table$a::set ,set)))))
+                             (lem-table$a::table ,table)
+                             (lem-table$a::key ,key)
+                             (lem-table$a::set ,set)))))
 
          (defthm ,coupledp-rec-of-delete
            (implies (and ,@(and key-recognizer
                                 `((,key-recognizer ,key)))
                          (,keys$ap ,set)
                          (set::in ,key ,set))
-                    (equal (,coupledp-rec ,set ,hash-table)
-                           (and (,coupledp-rec (set::delete ,key ,set) ,hash-table)
-                                (,boundp$a ,key ,hash-table)
+                    (equal (,coupledp-rec ,set ,table)
+                           (and (,coupledp-rec (set::delete ,key ,set) ,table)
+                                (,boundp$a ,key ,table)
                                 ,@(and val-coupledp
-                                       `((,val-coupledp (,accessor$a ,key ,hash-table)))))))
+                                       `((,val-coupledp (,accessor$a ,key ,table)))))))
            :rule-classes ()
            :hints
            (("Goal"
              :do-not-induct t
              :use (:instance (:functional-instance
-                              lem-hash-table$a::coupledp-rec-of-delete
+                              lem-table$a::coupledp-rec-of-delete
                               ,@fi-bindings-with-coupledp)
-                             (lem-hash-table$a::hash-table ,hash-table)
-                             (lem-hash-table$a::key ,key)
-                             (lem-hash-table$a::set ,set)))))
+                             (lem-table$a::table ,table)
+                             (lem-table$a::key ,key)
+                             (lem-table$a::set ,set)))))
 
          (defthm ,coupledp-rec-of-updater$a
-           (equal (,coupledp-rec ,set (,updater$a ,key ,val ,hash-table))
+           (equal (,coupledp-rec ,set (,updater$a ,key ,val ,table))
                   (if (set::in ,(if key-fixer
                                     `(,key-fixer ,key)
                                     key)
@@ -1984,50 +1984,50 @@
                                                                   `(,key-fixer ,key)
                                                                   key)
                                                              (,keys$a-fix ,set))
-                                                ,hash-table))
+                                                ,table))
                            `(,coupledp-rec (set::delete ,(if key-fixer
                                                              `(,key-fixer ,key)
                                                              key)
                                                         (,keys$a-fix ,set))
-                                           ,hash-table))
-                      (,coupledp-rec ,set ,hash-table)))
+                                           ,table))
+                      (,coupledp-rec ,set ,table)))
            :hints
            (("Goal"
              :by (:functional-instance
-                  lem-hash-table$a::coupledp-rec-of-updater/copyable
+                  lem-table$a::coupledp-rec-of-updater/copyable
                   ,@fi-bindings-with-coupledp))))
 
          (defthm ,coupledp-rec-of-remover$a
-           (equal (,coupledp-rec ,set (,remover$a ,key ,hash-table))
+           (equal (,coupledp-rec ,set (,remover$a ,key ,table))
                   (if (set::in ,(if key-fixer
                                     `(,key-fixer ,key)
                                     key)
                                (,keys$a-fix ,set))
                       nil
-                      (,coupledp-rec ,set ,hash-table)))
+                      (,coupledp-rec ,set ,table)))
            :hints
            (("Goal"
              :by (:functional-instance
-                  lem-hash-table$a::coupledp-rec-of-remover/copyable
+                  lem-table$a::coupledp-rec-of-remover/copyable
                   ,@fi-bindings-with-coupledp))))
 
          ;; `COUPLEDP'
          (defthm ,coupledp-tp
-           (booleanp (,coupledp ,hash-table))
+           (booleanp (,coupledp ,table))
            :rule-classes :type-prescription
            :hints
            (("Goal"
              :by (:functional-instance
-                  lem-hash-table$a::coupledp-tp
+                  lem-table$a::coupledp-tp
                   ,@fi-bindings-with-coupledp))))
 
          (defthm ,coupledp-when-not-recognizer$a
-           (implies (not (,recognizer$a ,hash-table))
-                    (,coupledp ,hash-table))
+           (implies (not (,recognizer$a ,table))
+                    (,coupledp ,table))
            :hints
            (("Goal"
              :by (:functional-instance
-                  lem-hash-table$a::coupledp-when-not-recognizer/copyable
+                  lem-table$a::coupledp-when-not-recognizer/copyable
                   ,@fi-bindings-with-coupledp))))
 
          (defthm ,coupledp-of-creator$a
@@ -2035,128 +2035,128 @@
            :hints
            (("Goal"
              :by (:functional-instance
-                  lem-hash-table$a::coupledp-of-creator/copyable
+                  lem-table$a::coupledp-of-creator/copyable
                   ,@fi-bindings-with-coupledp))))
 
-         (defcong ,equiv$a equal (,coupledp ,hash-table) 1
+         (defcong ,equiv$a equal (,coupledp ,table) 1
            :hints
            (("Goal"
              :by (:functional-instance
-                  lem-hash-table$a::equiv/copyable-implies-equal-coupledp-1
+                  lem-table$a::equiv/copyable-implies-equal-coupledp-1
                   ,@fi-bindings-with-coupledp))))
 
          (defthm ,cardinality-of-keys$a-when-coupledp
-           (implies (,coupledp ,hash-table)
-                    (equal (set::cardinality (,keys$a ,hash-table))
-                           (,count$a ,hash-table)))
+           (implies (,coupledp ,table)
+                    (equal (set::cardinality (,keys$a ,table))
+                           (,count$a ,table)))
            :hints
            (("Goal"
              :by (:functional-instance
-                  lem-hash-table$a::cardinality-of-keys-when-coupledp
+                  lem-table$a::cardinality-of-keys-when-coupledp
                   ,@fi-bindings-with-coupledp))))
 
          (defthm ,emptyp-of-keys$a-when-coupledp
-           (implies (,coupledp ,hash-table)
-                    (equal (set::emptyp (,keys$a ,hash-table))
-                           (,equiv$a ,hash-table (,creator$a))))
+           (implies (,coupledp ,table)
+                    (equal (set::emptyp (,keys$a ,table))
+                           (,equiv$a ,table (,creator$a))))
            :hints
            (("Goal"
              :by (:functional-instance
-                  lem-hash-table$a::emptyp-of-keys-when-coupledp
+                  lem-table$a::emptyp-of-keys-when-coupledp
                   ,@fi-bindings-with-coupledp))))
 
          (defthm ,in-of-keys$a-when-coupledp
-           (implies (,coupledp ,hash-table)
-                    (equal (set::in ,key (,keys$a ,hash-table))
+           (implies (,coupledp ,table)
+                    (equal (set::in ,key (,keys$a ,table))
                            ,(if key-recognizer
                                 `(and (,key-recognizer ,key)
-                                      (,boundp$a ,key ,hash-table))
-                                `(,boundp$a ,key ,hash-table))))
+                                      (,boundp$a ,key ,table))
+                                `(,boundp$a ,key ,table))))
            :rule-classes
            ((:rewrite :corollary
-                      (implies (,coupledp ,hash-table)
-                               (equal (set::in ,key (,keys$a ,hash-table))
+                      (implies (,coupledp ,table)
+                               (equal (set::in ,key (,keys$a ,table))
                                       ,(if key-recognizer
                                            `(and (,key-recognizer ,key)
-                                                 (,boundp$a (double-rewrite ,key) ,hash-table))
-                                           `(,boundp$a (double-rewrite ,key) ,hash-table))))))
+                                                 (,boundp$a (double-rewrite ,key) ,table))
+                                           `(,boundp$a (double-rewrite ,key) ,table))))))
            :hints
            (("Goal"
              :by (:functional-instance
-                  lem-hash-table$a::in-of-keys-when-coupledp
+                  lem-table$a::in-of-keys-when-coupledp
                   ,@fi-bindings-with-coupledp))))
 
          ,@(and val-coupledp
                 `((defthm ,val-coupledp-of-accessor$a
-                    (implies (,coupledp ,hash-table)
-                             (,val-coupledp (,accessor$a ,key ,hash-table)))
+                    (implies (,coupledp ,table)
+                             (,val-coupledp (,accessor$a ,key ,table)))
                     :hints
                     (("Goal"
                       :by (:functional-instance
-                           lem-hash-table$a::val-coupledp-of-accessor/copyable
+                           lem-table$a::val-coupledp-of-accessor/copyable
                            ,@fi-bindings-with-coupledp))))))
 
          (defthm ,coupledp-of-updater$a
-           (equal (,coupledp (,updater$a ,key ,val ,hash-table))
+           (equal (,coupledp (,updater$a ,key ,val ,table))
                   (and (set::in ,(if key-fixer
                                      `(,key-fixer ,key)
                                      key)
-                                (,keys$a ,hash-table))
+                                (,keys$a ,table))
                        ,@(and val-coupledp
                               `((,val-coupledp ,val)))
                        (,coupledp (,remover$a ,key
                                               (,keys$a-set (set::delete ,(if key-fixer
                                                                              `(,key-fixer ,key)
                                                                              key)
-                                                                        (,keys$a ,hash-table))
-                                                           ,hash-table)))))
+                                                                        (,keys$a ,table))
+                                                           ,table)))))
            :hints
            (("Goal"
              :by (:functional-instance
-                  lem-hash-table$a::coupledp-of-updater/copyable
+                  lem-table$a::coupledp-of-updater/copyable
                   ,@fi-bindings-with-coupledp))))
 
          (defthm ,coupledp-of-remover$a
-           (implies (,coupledp ,hash-table)
-                    (equal (,coupledp (,remover$a ,key ,hash-table))
-                           (not (,boundp$a ,key ,hash-table))))
+           (implies (,coupledp ,table)
+                    (equal (,coupledp (,remover$a ,key ,table))
+                           (not (,boundp$a ,key ,table))))
            :hints
            (("Goal"
              :by (:functional-instance
-                  lem-hash-table$a::coupledp-of-remover/copyable
+                  lem-table$a::coupledp-of-remover/copyable
                   ,@fi-bindings-with-coupledp))))
 
          (defthm ,coupledp-of-remover$a-delete
-           (implies (and (,coupledp ,hash-table)
+           (implies (and (,coupledp ,table)
                          ,@(and key-recognizer
                                 `((,key-recognizer ,key)))
                          (,key-equiv ,%key ,key))
                     (,coupledp (,remover$a ,%key
-                                           (,keys$a-set (set::delete ,key (,keys$a ,hash-table))
-                                                        ,hash-table))))
+                                           (,keys$a-set (set::delete ,key (,keys$a ,table))
+                                                        ,table))))
            :rule-classes
            ((:rewrite :corollary
-                      (implies (and (,coupledp ,hash-table)
+                      (implies (and (,coupledp ,table)
                                     ,@(and key-recognizer
                                            `((,key-recognizer ,key)))
                                     (,key-equiv ,%key (double-rewrite ,key)))
                                (,coupledp (,remover$a ,%key
-                                                      (,keys$a-set (set::delete ,key (,keys$a ,hash-table))
-                                                                   ,hash-table))))))
+                                                      (,keys$a-set (set::delete ,key (,keys$a ,table))
+                                                                   ,table))))))
            :hints
            (("Goal"
              :by (:functional-instance
-                  lem-hash-table$a::coupledp-of-remover/copyable-delete
+                  lem-table$a::coupledp-of-remover/copyable-delete
                   ,@fi-bindings-with-coupledp))))
 
-         (defun ,copy-rec (set ,%hash-table ,hash-table)
-           (declare (xargs :stobjs (,%hash-table ,hash-table)
+         (defun ,copy-rec (set ,%table ,table)
+           (declare (xargs :stobjs (,%table ,table)
                            :guard (and (,keys$ap set)
-                                       (set::subset set (,keys ,hash-table)))
+                                       (set::subset set (,keys ,table)))
                            :guard-hints
                            (("Goal"
-                             :in-theory (enable ,hash-table$a-theory
-                                                ,hash-table$a-aggressive
+                             :in-theory (enable ,table$a-theory
+                                                ,table$a-aggressive
                                                 set::subset
                                                 set::emptyp
                                                 set::in)))
@@ -2167,123 +2167,123 @@
            (if (mbe :logic (or (set::emptyp set)
                                (not (,keys$ap set)))
                     :exec (endp set))
-               (,the-hash-table ,%hash-table)
+               (,the-table ,%table)
                ,(if val-copy
                     `(let ((,key (set::head set)))
-                       (stobj-let ((,val (,accessor ,key ,hash-table) ,updater))
-                                  (,%hash-table)
-                                  (stobj-let ((,%val (,%accessor ,key ,%hash-table) ,%updater))
+                       (stobj-let ((,val (,accessor ,key ,table) ,updater))
+                                  (,%table)
+                                  (stobj-let ((,%val (,%accessor ,key ,%table) ,%updater))
                                              (,%val)
                                              (,val-copy ,%val ,val)
-                                    ,%hash-table)
-                         (,copy-rec (set::tail set) ,%hash-table ,hash-table)))
+                                    ,%table)
+                         (,copy-rec (set::tail set) ,%table ,table)))
                     `(let* ((,key (set::head set))
-                            (,val (,accessor ,key ,hash-table))
-                            (,%hash-table (,updater ,key ,val ,%hash-table)))
-                       (,copy-rec (set::tail set) ,%hash-table ,hash-table)))))
+                            (,val (,accessor ,key ,table))
+                            (,%table (,updater ,key ,val ,%table)))
+                       (,copy-rec (set::tail set) ,%table ,table)))))
 
-         (defun ,copy (,%hash-table ,hash-table)
-           (declare (xargs :stobjs (,%hash-table ,hash-table)
+         (defun ,copy (,%table ,table)
+           (declare (xargs :stobjs (,%table ,table)
                            :guard-hints
                            (("Goal"
-                             :in-theory (enable ,hash-table$a-theory
-                                                ,hash-table$a-aggressive)))))
-           (let* ((,keys (,keys ,hash-table))
-                  (,count (,count ,hash-table))
-                  (,%hash-table (,init ,count nil nil ,%hash-table))
-                  (,%hash-table (,keys-set ,keys ,%hash-table)))
-             (,copy-rec ,keys ,%hash-table ,hash-table)))
+                             :in-theory (enable ,table$a-theory
+                                                ,table$a-aggressive)))))
+           (let* ((,keys (,keys ,table))
+                  (,count (,count ,table))
+                  (,%table (,init ,count nil nil ,%table))
+                  (,%table (,keys-set ,keys ,%table)))
+             (,copy-rec ,keys ,%table ,table)))
 
-         (table copy ',hash-table ',copy)
+         (table copy ',table ',copy)
 
          (local
            (defthmd ,copy-rec-of-updater$a-2
              (implies (,keys$ap set)
-                      (equal (,copy-rec set (,updater$a ,key ,val ,%hash-table) ,hash-table)
+                      (equal (,copy-rec set (,updater$a ,key ,val ,%table) ,table)
                              (if (set::in ,(if key-fixer `(,key-fixer ,key) key) set)
-                                 (,copy-rec set ,%hash-table ,hash-table)
-                                 (,updater$a ,key ,val (,copy-rec set ,%hash-table ,hash-table)))))
+                                 (,copy-rec set ,%table ,table)
+                                 (,updater$a ,key ,val (,copy-rec set ,%table ,table)))))
              :hints
              (("Goal"
-               :induct (,copy-rec set ,%hash-table ,hash-table)
+               :induct (,copy-rec set ,%table ,table)
                :in-theory (enable set::subset
                                   set::in
-                                  ,hash-table$a-theory
-                                  ,hash-table$a-aggressive)
+                                  ,table$a-theory
+                                  ,table$a-aggressive)
                :expand ((:free (,key ,val)
-                               (,copy-rec set (,updater$a ,key ,val ,%hash-table) ,hash-table)))))))
+                               (,copy-rec set (,updater$a ,key ,val ,%table) ,table)))))))
 
          (local
            (defthmd ,copy-rec-of-updater$a-3
              (implies (and (,keys$ap set)
                            (not (set::in ,(if key-fixer `(,key-fixer ,key) key) set)))
-                      (equal (,copy-rec set ,%hash-table (,updater$a ,key ,val ,hash-table))
-                             (,copy-rec set ,%hash-table ,hash-table)))
+                      (equal (,copy-rec set ,%table (,updater$a ,key ,val ,table))
+                             (,copy-rec set ,%table ,table)))
              :hints
              (("Goal"
-               :induct (,copy-rec set ,%hash-table ,hash-table)
+               :induct (,copy-rec set ,%table ,table)
                :in-theory (enable set::subset
                                   set::in
-                                  ,hash-table$a-theory
-                                  ,hash-table$a-aggressive
+                                  ,table$a-theory
+                                  ,table$a-aggressive
                                   ,copy-rec-of-updater$a-2)
                :expand ((:free (,key ,val)
-                               (,copy-rec set ,%hash-table (,updater$a ,key ,val ,hash-table))))))))
+                               (,copy-rec set ,%table (,updater$a ,key ,val ,table))))))))
 
          (local
-           (defthm ,hash-table-copy-constraints
-             (and (equal (,copy-rec ,set ,%hash-table ,hash-table)
+           (defthm ,table-copy-constraints
+             (and (equal (,copy-rec ,set ,%table ,table)
                          (if (if (set::emptyp ,set)
                                  (set::emptyp ,set)
                                  (not (,keys$ap ,set)))
-                             (,fixer$a ,%hash-table)
-                             ((lambda (,key ,%hash-table ,set ,hash-table)
-                                ((lambda (,val ,hash-table ,set ,%hash-table ,key)
-                                   ((lambda (,%val ,key ,%hash-table ,set ,hash-table ,val)
+                             (,fixer$a ,%table)
+                             ((lambda (,key ,%table ,set ,table)
+                                ((lambda (,val ,table ,set ,%table ,key)
+                                   ((lambda (,%val ,key ,%table ,set ,table ,val)
                                       (declare (ignorable ,%val))
-                                      ((lambda (,%val ,val ,hash-table ,set ,%hash-table ,key)
-                                         ((lambda (,%hash-table ,set ,hash-table ,val ,key)
-                                            ((lambda (,hash-table ,%hash-table ,set)
+                                      ((lambda (,%val ,val ,table ,set ,%table ,key)
+                                         ((lambda (,%table ,set ,table ,val ,key)
+                                            ((lambda (,table ,%table ,set)
                                                (,copy-rec (set::tail ,set)
-                                                          ,%hash-table ,hash-table))
-                                             (,updater$a ,key ,val ,hash-table)
-                                             ,%hash-table ,set))
-                                          (,updater$a ,key ,%val ,%hash-table)
-                                          ,set ,hash-table ,val ,key))
+                                                          ,%table ,table))
+                                             (,updater$a ,key ,val ,table)
+                                             ,%table ,set))
+                                          (,updater$a ,key ,%val ,%table)
+                                          ,set ,table ,val ,key))
                                        ,(if val-copy
                                             `(,val-copy ,%val ,val)
                                             val)
-                                       ,val ,hash-table ,set ,%hash-table ,key))
-                                    (,accessor$a ,key ,%hash-table)
-                                    ,key ,%hash-table ,set ,hash-table ,val))
-                                 (,accessor$a ,key ,hash-table)
-                                 ,hash-table ,set ,%hash-table ,key))
+                                       ,val ,table ,set ,%table ,key))
+                                    (,accessor$a ,key ,%table)
+                                    ,key ,%table ,set ,table ,val))
+                                 (,accessor$a ,key ,table)
+                                 ,table ,set ,%table ,key))
                               (set::head ,set)
-                              ,%hash-table ,set ,hash-table)))
-                  (equal (,copy ,%hash-table ,hash-table)
-                         ((lambda (,keys$a ,%hash-table ,hash-table)
+                              ,%table ,set ,table)))
+                  (equal (,copy ,%table ,table)
+                         ((lambda (,keys$a ,%table ,table)
                             (,copy-rec ,keys$a
-                                       (,keys$a-set ,keys$a (,init$a (,count$a ,hash-table)
-                                                                     nil nil ,%hash-table))
-                                       ,hash-table))
-                          (,keys$a ,hash-table)
-                          ,%hash-table ,hash-table)))
+                                       (,keys$a-set ,keys$a (,init$a (,count$a ,table)
+                                                                     nil nil ,%table))
+                                       ,table))
+                          (,keys$a ,table)
+                          ,%table ,table)))
              :rule-classes ()
              :hints
              (("Goal"
                :do-not-induct t
                :in-theory (enable ,copy-rec-of-updater$a-2
                                   ,copy-rec-of-updater$a-3
-                                  ,hash-table$a-theory)
+                                  ,table$a-theory)
                :use (:instance (:functional-instance
-                                lem-hash-table$a::copy-constraints
+                                lem-table$a::copy-constraints
                                 ,@fi-bindings-with-copy)
-                               (lem-hash-table$a::hash-table ,hash-table)
-                               (lem-hash-table$a::%hash-table ,%hash-table)
-                               (lem-hash-table$a::set ,set))
-               :expand ((,copy-rec lem-hash-table$a::set
-                                   lem-hash-table$a::%hash-table
-                                   lem-hash-table$a::hash-table))))))
+                               (lem-table$a::table ,table)
+                               (lem-table$a::%table ,%table)
+                               (lem-table$a::set ,set))
+               :expand ((,copy-rec lem-table$a::set
+                                   lem-table$a::%table
+                                   lem-table$a::table))))))
 
          (local
            (in-theory
@@ -2292,141 +2292,141 @@
 
          ;; `COPY'
          (defthm ,recognizer$a-of-copy
-           (,recognizer$a (,copy ,%hash-table ,hash-table))
+           (,recognizer$a (,copy ,%table ,table))
            :hints
            (("Goal"
              :by (:functional-instance
-                  lem-hash-table$a::recognizer/copyable-of-copy
+                  lem-table$a::recognizer/copyable-of-copy
                   ,@fi-bindings-with-copy))))
 
          (defthm ,copy-ignores-1
-           (equal (,copy ,%hash-table ,hash-table)
-                  (,copy (,creator$a) ,hash-table))
+           (equal (,copy ,%table ,table)
+                  (,copy (,creator$a) ,table))
            :rule-classes
            ((:rewrite :corollary
-                      (implies (syntaxp (not (and (consp ,%hash-table)
-                                                  (eq (car ,%hash-table) ',creator$a))))
-                               (equal (,copy ,%hash-table ,hash-table)
-                                      (,copy (,creator$a) ,hash-table)))))
+                      (implies (syntaxp (not (and (consp ,%table)
+                                                  (eq (car ,%table) ',creator$a))))
+                               (equal (,copy ,%table ,table)
+                                      (,copy (,creator$a) ,table)))))
            :hints
            (("Goal"
              :by (:functional-instance
-                  lem-hash-table$a::copy-ignores-1
+                  lem-table$a::copy-ignores-1
                   ,@fi-bindings-with-copy))))
 
-         (defcong ,equiv$a equal (,copy ,%hash-table ,hash-table) 2
+         (defcong ,equiv$a equal (,copy ,%table ,table) 2
            :hints
            (("Goal"
              :by (:functional-instance
-                  lem-hash-table$a::equiv/copyable-implies-equal-copy-2
+                  lem-table$a::equiv/copyable-implies-equal-copy-2
                   ,@fi-bindings-with-copy))))
 
          (defthm ,count$a-of-copy
-           (equal (,count$a (,copy ,%hash-table ,hash-table))
-                  (set::cardinality (,keys$a ,hash-table)))
+           (equal (,count$a (,copy ,%table ,table))
+                  (set::cardinality (,keys$a ,table)))
            :hints
            (("Goal"
              :by (:functional-instance
-                  lem-hash-table$a::count/copyable-of-copy
+                  lem-table$a::count/copyable-of-copy
                   ,@fi-bindings-with-copy))))
 
          (defthm ,accessor$a-of-copy
-           (equal (,accessor$a ,key (,copy ,%hash-table ,hash-table))
+           (equal (,accessor$a ,key (,copy ,%table ,table))
                   (if (set::in ,(if key-fixer
                                     `(,key-fixer ,key)
                                     key)
-                               (,keys$a ,hash-table))
+                               (,keys$a ,table))
                       ,(if val-copy
-                           `(,val-copy ,default-val (,accessor$a ,key ,hash-table))
-                           `(,accessor$a ,key ,hash-table))
+                           `(,val-copy ,default-val (,accessor$a ,key ,table))
+                           `(,accessor$a ,key ,table))
                       ,default-val))
            :hints
            (("Goal"
              :do-not-induct t
              :use (:instance (:functional-instance
-                              lem-hash-table$a::accessor/copyable-of-copy
+                              lem-table$a::accessor/copyable-of-copy
                               ,@fi-bindings-with-copy)
-                             (lem-hash-table$a::%hash-table ,%hash-table)
-                             (lem-hash-table$a::hash-table ,hash-table)
-                             (lem-hash-table$a::key ,key)))))
+                             (lem-table$a::%table ,%table)
+                             (lem-table$a::table ,table)
+                             (lem-table$a::key ,key)))))
 
          (defthm ,boundp$a-of-copy
-           (equal (,boundp$a ,key (,copy ,%hash-table ,hash-table))
+           (equal (,boundp$a ,key (,copy ,%table ,table))
                   (set::in ,(if key-fixer
                                 `(,key-fixer ,key)
                                 key)
-                           (,keys$a ,hash-table)))
+                           (,keys$a ,table)))
            :hints
            (("Goal"
              :by (:functional-instance
-                  lem-hash-table$a::boundp/copyable-of-copy
+                  lem-table$a::boundp/copyable-of-copy
                   ,@fi-bindings-with-copy))))
 
          (defthm ,keys$a-of-copy
-           (equal (,keys$a (,copy ,%hash-table ,hash-table))
-                  (,keys$a ,hash-table))
+           (equal (,keys$a (,copy ,%table ,table))
+                  (,keys$a ,table))
            :hints
            (("Goal"
              :by (:functional-instance
-                  lem-hash-table$a::keys-of-copy
+                  lem-table$a::keys-of-copy
                   ,@fi-bindings-with-copy))))
 
          (defthm ,coupledp-of-copy
-           (,coupledp (,copy ,%hash-table ,hash-table))
+           (,coupledp (,copy ,%table ,table))
            :hints
            (("Goal"
              :by (:functional-instance
-                  lem-hash-table$a::coupledp-of-copy
+                  lem-table$a::coupledp-of-copy
                   ,@fi-bindings-with-copy))))
 
          (defthm ,copy-of-updater$a
-           (equal (,copy ,%hash-table (,updater$a ,key ,val ,hash-table))
+           (equal (,copy ,%table (,updater$a ,key ,val ,table))
                   (if (set::in ,(if key-fixer
                                     `(,key-fixer ,key)
                                     key)
-                               (,keys$a ,hash-table))
+                               (,keys$a ,table))
                       (,updater$a ,key
                                   ,(if val-copy
                                        `(,val-copy ,default-val ,val)
                                        val)
-                                  (,copy ,%hash-table ,hash-table))
-                      (,copy ,%hash-table ,hash-table)))
+                                  (,copy ,%table ,table))
+                      (,copy ,%table ,table)))
            :hints
            (("Goal"
              :do-not-induct t
-             :in-theory (enable ,hash-table$a-aggressive)
+             :in-theory (enable ,table$a-aggressive)
              :use (:instance (:functional-instance
-                              lem-hash-table$a::copy-of-updater/copyable
+                              lem-table$a::copy-of-updater/copyable
                               ,@fi-bindings-with-copy)
-                             (lem-hash-table$a::%hash-table ,%hash-table)
-                             (lem-hash-table$a::hash-table ,hash-table)
-                             (lem-hash-table$a::key ,key)
-                             (lem-hash-table$a::val ,val)))))
+                             (lem-table$a::%table ,%table)
+                             (lem-table$a::table ,table)
+                             (lem-table$a::key ,key)
+                             (lem-table$a::val ,val)))))
 
          (defthm ,copy-of-remover$a
-           (equal (,copy ,%hash-table (,remover$a ,key ,hash-table))
+           (equal (,copy ,%table (,remover$a ,key ,table))
                   (if (set::in ,(if key-fixer
                                     `(,key-fixer ,key)
                                     key)
-                               (,keys$a ,hash-table))
+                               (,keys$a ,table))
                       (,updater$a ,key
                                   ,default-val
-                                  (,copy ,%hash-table ,hash-table))
-                      (,copy ,%hash-table ,hash-table)))
+                                  (,copy ,%table ,table))
+                      (,copy ,%table ,table)))
            :hints
            (("Goal"
              :by (:functional-instance
-                  lem-hash-table$a::copy-of-remover/copyable
+                  lem-table$a::copy-of-remover/copyable
                   ,@fi-bindings-with-copy))))
 
          (defthm ,copy-rw
-           (implies (,coupledp ,hash-table)
-                    (equal (,copy ,%hash-table ,hash-table)
-                           (,fixer$a ,hash-table)))
+           (implies (,coupledp ,table)
+                    (equal (,copy ,%table ,table)
+                           (,fixer$a ,table)))
            :hints
            (("Goal"
              :by (:functional-instance
-                  lem-hash-table$a::copy-rw
+                  lem-table$a::copy-rw
                   ,@fi-bindings-with-copy)))))
 
        (deflabel ,copy-end)
@@ -2444,37 +2444,37 @@
                          (theory ',copy-theory))))))
 
 
-;;;; `MAKE-FRAME-COPY-EVENTS'
-(defun make-frame-copy-events (frame pkg-witness debug state)
+;;;; `MAKE-STRUCT-COPY-EVENTS'
+(defun make-struct-copy-events (struct pkg-witness debug state)
   (declare (xargs :mode :program
                   :stobjs state
-                  :guard (and (symbolp frame)
+                  :guard (and (symbolp struct)
                               ;; (pkg-witness-p pkg-witness)
                               (booleanp debug))
                   :verify-guards nil)
            (ignorable debug))
-  (let* ((%frame (symbolicate$ pkg-witness "%" frame))
-         (copy (symbolicate$ pkg-witness frame "-COPY"))
+  (let* ((%struct (symbolicate$ pkg-witness "%" struct))
+         (copy (symbolicate$ pkg-witness struct "-COPY"))
 
-         (coupledp (symbolicate$ pkg-witness frame "-COUPLEDP"))
+         (coupledp (symbolicate$ pkg-witness struct "-COUPLEDP"))
 
-         ;; `FRAME$A'
+         ;; `STRUCT$A'
          (world (w state))
-         (stobj$a-property (stobj$a-property frame world))
-         (frame$a (access frame$a-property stobj$a-property :name))
-         (frame$a-equal (cdr (assoc frame$a (table-alist 'equality world))))
-         (%frame$a (car (getpropc frame$a-equal 'acl2::formals)))
-         (frame$a-theory (symbolicate$ frame$a frame$a "-THEORY"))
-         (frame$a-aggressive (symbolicate$ frame$a frame$a "-AGGRESSIVE"))
-         (recognizer$a (access frame$a-property stobj$a-property :recognizer))
-         (creator$a (access frame$a-property stobj$a-property :creator))
-         (fixer$a (access frame$a-property stobj$a-property :fixer))
-         (equiv$a (access frame$a-property stobj$a-property :equiv))
+         (stobj$a-property (stobj$a-property struct world))
+         (struct$a (access struct$a-property stobj$a-property :name))
+         (struct$a-equal (cdr (assoc struct$a (table-alist 'equality world))))
+         (%struct$a (car (getpropc struct$a-equal 'acl2::formals)))
+         (struct$a-theory (symbolicate$ struct$a struct$a "-THEORY"))
+         (struct$a-aggressive (symbolicate$ struct$a struct$a "-AGGRESSIVE"))
+         (recognizer$a (access struct$a-property stobj$a-property :recognizer))
+         (creator$a (access struct$a-property stobj$a-property :creator))
+         (fixer$a (access struct$a-property stobj$a-property :fixer))
+         (equiv$a (access struct$a-property stobj$a-property :equiv))
 
-         (fields (access frame$a-property stobj$a-property :fields))
+         (fields (access struct$a-property stobj$a-property :fields))
          (%fields (loop$ :for field :in fields
                         :collect (symbolicate$ pkg-witness "%" field)))
-         (stobjs (access frame$a-property stobj$a-property :stobjs))
+         (stobjs (access struct$a-property stobj$a-property :stobjs))
          (stobj-property-list (loop$ :for stobj :in stobjs
                                     :collect (and (symbolp stobj)
                                                   (getprop stobj
@@ -2492,8 +2492,8 @@
          (stobj$a-property-list (loop$ :for stobj :in stobjs
                                       :collect (and (symbolp stobj)
                                                     (stobj$a-property stobj world))))
-         (recognizers$a (access frame$a-property stobj$a-property :recognizers))
-         (initial-element-names (access frame$a-property stobj$a-property :initial-elements))
+         (recognizers$a (access struct$a-property stobj$a-property :recognizers))
+         (initial-element-names (access struct$a-property stobj$a-property :initial-elements))
          (creators$a (loop$ :for stobj$a-property :in stobj$a-property-list
                            :collect (and stobj$a-property
                                          (access stobj$a-property stobj$a-property :creator))))
@@ -2504,20 +2504,20 @@
                                  :collect (if stobj-property
                                               `(,creator$a)
                                               initial-element-name)))
-         (fixers$a (access frame$a-property stobj$a-property :fixers))
-         (equivs$a (access frame$a-property stobj$a-property :equivs))
-         (accessors$a (access frame$a-property stobj$a-property :accessors))
-         (view$a (access frame$a-property stobj$a-property :view))
+         (fixers$a (access struct$a-property stobj$a-property :fixers))
+         (equivs$a (access struct$a-property stobj$a-property :equivs))
+         (accessors$a (access struct$a-property stobj$a-property :accessors))
+         (view$a (access struct$a-property stobj$a-property :view))
 
-         ;; `FRAME'
-         (the-frame (symbolicate$ frame "THE-" frame))
-         (absstobj-info (getpropc frame 'acl2::absstobj-info))
-         (accessors (loop$ :for accessor$a :in (access frame$a-property
+         ;; `STRUCT'
+         (the-struct (symbolicate$ struct "THE-" struct))
+         (absstobj-info (getpropc struct 'acl2::absstobj-info))
+         (accessors (loop$ :for accessor$a :in (access struct$a-property
                                                        stobj$a-property
                                                        :accessors)
                           :collect (car (assoc-equal-cadr accessor$a
                                                           (cdr absstobj-info)))))
-         (updaters (loop$ :for updater$a :in (access frame$a-property
+         (updaters (loop$ :for updater$a :in (access struct$a-property
                                                      stobj$a-property
                                                      :updaters)
                          :collect (car (assoc-equal-cadr updater$a
@@ -2621,7 +2621,7 @@
            (in-theory
              (union-theories
               (union-theories (theory 'acl2::ground-zero)
-                              (theory ',frame$a-theory))
+                              (theory ',struct$a-theory))
               (set-difference-theories (current-theory 'prologue-end)
                                        (current-theory 'prologue-begin)))))
 
@@ -2645,11 +2645,11 @@
 
          (local
            (in-theory
-             (enable ,@(strip-cars (cdr (getpropc frame 'acl2::absstobj-info))))))
+             (enable ,@(strip-cars (cdr (getpropc struct 'acl2::absstobj-info))))))
 
          (local
            (in-theory
-             (enable ,@(strip-cars (cdr (getpropc %frame 'acl2::absstobj-info))))))
+             (enable ,@(strip-cars (cdr (getpropc %struct 'acl2::absstobj-info))))))
 
          ,@(loop$ :for stobj$a-property :in stobj$a-property-list
                  :when stobj$a-property
@@ -2660,14 +2660,14 @@
 
          ;; `COUPLEDP'
          ,@(and (remove nil stobj-coupledp-list)
-                `((defun ,coupledp (,frame)
-                    (declare (xargs :stobjs ,frame))
+                `((defun ,coupledp (,struct)
+                    (declare (xargs :stobjs ,struct))
                     ,(let ((body (loop$ :for stobj-coupledp :in stobj-coupledp-list
                                        :as stobj :in stobjs
                                        :as accessor :in accessors
                                        :as updater :in updaters
                                        :when stobj-coupledp
-                                       :collect `(stobj-let ((,stobj (,accessor ,frame) ,updater))
+                                       :collect `(stobj-let ((,stobj (,accessor ,struct) ,updater))
                                                             (,stobj-coupledp)
                                                             (,stobj-coupledp ,stobj)
                                                    ,stobj-coupledp))))
@@ -2675,23 +2675,23 @@
                            (cons 'and body)
                            (car body))))
 
-                  (table coupledp ',frame ',coupledp)
+                  (table coupledp ',struct ',coupledp)
 
                   (defthm ,coupledp-tp
-                    (booleanp (,coupledp ,frame))
+                    (booleanp (,coupledp ,struct))
                     :rule-classes :type-prescription)
 
                   (defthm ,coupledp-when-not-recognizer$a
-                    (implies (not (,recognizer$a ,frame))
-                             (,coupledp ,frame))
+                    (implies (not (,recognizer$a ,struct))
+                             (,coupledp ,struct))
                     :hints
                     (("Goal"
-                      :in-theory (enable ,frame$a-aggressive))))
+                      :in-theory (enable ,struct$a-aggressive))))
 
                   (defthm ,coupledp-of-creator$a
                     (,coupledp (,creator$a)))
 
-                  (defcong ,equiv$a equal (,coupledp ,frame) 1)
+                  (defcong ,equiv$a equal (,coupledp ,struct) 1)
 
                   (defthm ,coupledp-of-view$a
                     (equal (,coupledp (,view$a ,@fields))
@@ -2707,17 +2707,17 @@
                           :as stobj-coupledp :in stobj-coupledp-list
                           :when stobj-coupledp
                           :collect `(defthm ,(symbolicate$ pkg-witness stobj-coupledp "-OF-" accessor$a)
-                                      (implies (,coupledp ,frame)
-                                               (,stobj-coupledp (,accessor$a ,frame)))))
+                                      (implies (,coupledp ,struct)
+                                               (,stobj-coupledp (,accessor$a ,struct)))))
 
                   (local
                     (in-theory
                       (disable ,coupledp)))))
 
          ;; `COPY'
-         (defun ,copy (,%frame ,frame)
-           (declare (xargs :stobjs (,%frame ,frame)))
-           ,(loop$ :with body := `(,the-frame ,%frame)
+         (defun ,copy (,%struct ,struct)
+           (declare (xargs :stobjs (,%struct ,struct)))
+           ,(loop$ :with body := `(,the-struct ,%struct)
                   :with fields := (reverse fields)
                   :with stobjs := (reverse stobjs)
                   :with %stobjs := (reverse %stobjs)
@@ -2739,16 +2739,16 @@
                                         (updater (car updaters))
                                         (%updater (car %updaters))
                                         (stobj-copy (car stobj-copy-list)))
-                                    `(stobj-let ((,stobj (,accessor ,frame) ,updater))
-                                                (,%frame)
-                                                (stobj-let ((,%stobj (,%accessor ,%frame) ,%updater))
+                                    `(stobj-let ((,stobj (,accessor ,struct) ,updater))
+                                                (,%struct)
+                                                (stobj-let ((,%stobj (,%accessor ,%struct) ,%updater))
                                                            (,%stobj)
                                                            (,stobj-copy ,%stobj ,stobj)
-                                                  ,%frame)
+                                                  ,%struct)
                                        ,body))))
                       (t
-                       (setq body `(let* ((,(car fields) (,(car accessors) ,frame))
-                                          (,%frame (,(car updaters) ,(car fields) ,%frame)))
+                       (setq body `(let* ((,(car fields) (,(car accessors) ,struct))
+                                          (,%struct (,(car updaters) ,(car fields) ,%struct)))
                                      ,body))))
                     (setq fields (cdr fields))
                     (setq stobjs (cdr stobjs))
@@ -2759,38 +2759,38 @@
                     (setq %updaters (cdr %updaters))
                     (setq stobj-copy-list (cdr stobj-copy-list)))))
 
-         (table copy ',frame ',copy)
+         (table copy ',struct ',copy)
 
          (defthm ,recognizer$a-of-copy
-           (,recognizer$a (,copy ,%frame ,frame)))
+           (,recognizer$a (,copy ,%struct ,struct)))
 
          (defthm ,copy-ignores-1
-           (equal (,copy ,%frame ,frame)
-                  (,copy (,creator$a) ,frame))
+           (equal (,copy ,%struct ,struct)
+                  (,copy (,creator$a) ,struct))
            :rule-classes
            ((:rewrite :corollary
-                      (implies (syntaxp (not (and (consp ,%frame)
-                                                  (eq (car ,%frame) ',creator$a))))
-                               (equal (,copy ,%frame ,frame)
-                                      (,copy (,creator$a) ,frame))))))
+                      (implies (syntaxp (not (and (consp ,%struct)
+                                                  (eq (car ,%struct) ',creator$a))))
+                               (equal (,copy ,%struct ,struct)
+                                      (,copy (,creator$a) ,struct))))))
 
-         (defcong ,equiv$a equal (,copy ,%frame ,frame) 2)
+         (defcong ,equiv$a equal (,copy ,%struct ,struct) 2)
 
          ,@(and (remove nil stobj-coupledp-list)
                 `((defthm ,coupledp-of-copy
-                    (,coupledp (,copy ,%frame ,frame)))))
+                    (,coupledp (,copy ,%struct ,struct)))))
 
          ,@(loop$ :for accessor$a :in accessors$a
                  :as stobj-copy :in stobj-copy-list
                  :as initial-element :in initial-elements
                  :collect `(defthm ,(symbolicate$ pkg-witness accessor$a "-OF-" copy)
-                             (equal (,accessor$a (,copy ,%frame ,frame))
+                             (equal (,accessor$a (,copy ,%struct ,struct))
                                     ,(if stobj-copy
-                                         `(,stobj-copy ,initial-element (,accessor$a ,frame))
-                                         `(,accessor$a ,frame)))))
+                                         `(,stobj-copy ,initial-element (,accessor$a ,struct))
+                                         `(,accessor$a ,struct)))))
 
          (defthm ,copy-of-view$a
-           (equal (,copy ,frame (,view$a ,@fields))
+           (equal (,copy ,struct (,view$a ,@fields))
                   (,view$a ,@(loop$ :for field :in fields
                                    :as stobj-copy :in stobj-copy-list
                                    :as initial-element :in initial-elements
@@ -2799,14 +2799,14 @@
                                                 field))))
            :hints
            (("Goal"
-             :use ((:instance ,frame$a-equal
-                              (,%frame$a (,copy ,frame (,view$a ,@fields)))
-                              (,frame$a (,view$a ,@(loop$ :for field :in fields
-                                                         :as stobj-copy :in stobj-copy-list
-                                                         :as initial-element :in initial-elements
-                                                         :collect (if stobj-copy
-                                                                      `(,stobj-copy ,initial-element ,field)
-                                                                      field)))))))))
+             :use ((:instance ,struct$a-equal
+                              (,%struct$a (,copy ,struct (,view$a ,@fields)))
+                              (,struct$a (,view$a ,@(loop$ :for field :in fields
+                                                          :as stobj-copy :in stobj-copy-list
+                                                          :as initial-element :in initial-elements
+                                                          :collect (if stobj-copy
+                                                                       `(,stobj-copy ,initial-element ,field)
+                                                                       field)))))))))
 
          (local
            (in-theory
@@ -2814,17 +2814,17 @@
 
          (defthm ,copy-rw
            ,(if (remove nil stobj-coupledp-list)
-                `(implies (,coupledp ,frame)
-                          (equal (,copy ,%frame ,frame)
-                                 (,fixer$a ,frame)))
-                `(equal (,copy ,%frame ,frame)
-                        (,fixer$a ,frame)))
+                `(implies (,coupledp ,struct)
+                          (equal (,copy ,%struct ,struct)
+                                 (,fixer$a ,struct)))
+                `(equal (,copy ,%struct ,struct)
+                        (,fixer$a ,struct)))
            :hints
            (("Goal"
              :do-not-induct t
-             :use ((:instance ,frame$a-equal
-                              (,%frame$a (,copy ,%frame ,frame))
-                              (,frame$a (,fixer$a ,frame))))))))
+             :use ((:instance ,struct$a-equal
+                              (,%struct$a (,copy ,%struct ,struct))
+                              (,struct$a (,fixer$a ,struct))))))))
 
        (deflabel ,copy-end)
 
@@ -2867,9 +2867,9 @@
          (case (access stobj$a-property stobj$a-property :type)
            (vector$a-property
             (make-vector-copy-events stobj pkg-witness debug state))
-           (hash-table$a-property
-            (make-hash-table-copy-events stobj pkg-witness debug state))
-           (frame$a-property
-            (make-frame-copy-events stobj pkg-witness debug state))
+           (table$a-property
+            (make-table-copy-events stobj pkg-witness debug state))
+           (struct$a-property
+            (make-struct-copy-events stobj pkg-witness debug state))
            (t
             (er hard 'define-copy "Bad stobj$a-property: ~x0" stobj$a-property)))))))

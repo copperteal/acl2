@@ -35,16 +35,16 @@
 (include-book "../utilities/top")
 
 
-;;;; `DEFINE-VECTOR$CORR'
-(defmacro define-vector$corr (vector
-                              &key
-                                (logic 'nil)
-                                (exec 'nil)
+;;;; `DEFVECTOR$CORR'
+(defmacro defvector$corr (vector
+                          &key
+                            (logic 'nil)
+                            (exec 'nil)
 
-                                (pkg-witness 'nil pkg-witness-supplied-p)
-                                (pkg-witness$a 'nil pkg-witness$a-supplied-p)
-                                (pkg-witness$c 'nil pkg-witness$c-supplied-p)
-                                (debug 'nil))
+                            (pkg-witness 'nil pkg-witness-supplied-p)
+                            (pkg-witness$a 'nil pkg-witness$a-supplied-p)
+                            (pkg-witness$c 'nil pkg-witness$c-supplied-p)
+                            (debug 'nil))
 
   (declare (xargs :guard (and (symbolp vector)
                               (symbolp logic)
@@ -117,8 +117,8 @@
                                          vector$corr)))))))
 
 
-;;;; `DEFINE-VECTOR$ABS'
-(defmacro define-vector$abs
+;;;; `DEFVECTOR$ABS'
+(defmacro defvector$abs
     (vector
      &key
        (logic 'nil)

@@ -33,8 +33,8 @@
 (include-book "std/basic/arith-equivs" :dir :system)
 
 (include-book "../constructors/vector")
-(include-book "../constructors/hash-table")
-(include-book "../constructors/frame")
+(include-book "../constructors/table")
+(include-book "../constructors/struct")
 (include-book "../constructors/congruent")
 (include-book "../constructors/copy")
 
@@ -166,7 +166,7 @@
 
 (defequiv character-equiv)
 
-(atomic-stobjs::define-hash-table ht0 eq
+(atomic-stobjs::deftable ht0 eq
   :element-type unsigned-byte
   :key-recognizer keywordp
   :key-fixer keyword-fix
@@ -182,7 +182,7 @@
 
 (atomic-stobjs::define-copy ht0)
 
-(atomic-stobjs::define-hash-table ht1 eql
+(atomic-stobjs::deftable ht1 eql
   :element-type ht0
   :key-recognizer characterp
   :key-fixer character-fix
@@ -194,7 +194,7 @@
 
 (atomic-stobjs::define-copy ht1)
 
-(atomic-stobjs::define-hash-table ht2 equal
+(atomic-stobjs::deftable ht2 equal
   :element-type ht1)
 
 (atomic-stobjs::define-congruent ht2
@@ -202,7 +202,7 @@
 
 (atomic-stobjs::define-copy ht2)
 
-(atomic-stobjs::define-hash-table ht3 equal
+(atomic-stobjs::deftable ht3 equal
   :element-type ht2)
 
 (atomic-stobjs::define-congruent ht3
@@ -211,7 +211,7 @@
 (atomic-stobjs::define-copy ht3)
 
 
-(atomic-stobjs::define-hash-table ht-of-vec equal
+(atomic-stobjs::deftable ht-of-vec equal
   :element-type vec5)
 
 (atomic-stobjs::define-congruent ht-of-vec
@@ -252,7 +252,7 @@
 
 (defequiv %symbol-equiv)
 
-(atomic-stobjs::define-hash-table ht eq
+(atomic-stobjs::deftable ht eq
   :key-recognizer symbolp
   :key-fixer %symbol-fix
   :key-equiv %symbol-equiv
@@ -277,7 +277,7 @@
 
 (atomic-stobjs::define-copy vec)
 
-(atomic-stobjs::define-hash-table ht2$ eql
+(atomic-stobjs::deftable ht2$ eql
   :key-recognizer integerp
   :key-fixer ifix
   :key-equiv int-equiv
@@ -289,7 +289,7 @@
 
 (atomic-stobjs::define-copy ht2$)
 
-(atomic-stobjs::define-frame fr
+(atomic-stobjs::defstruct fr
   (f0 :element-type ht)
   (f1 :element-type vec)
   (f2 :element-type ht2$)
@@ -313,7 +313,7 @@
 
 (atomic-stobjs::define-copy vec2$)
 
-(atomic-stobjs::define-hash-table ht3$ equal
+(atomic-stobjs::deftable ht3$ equal
   :element-type fr)
 
 (atomic-stobjs::define-congruent ht3$
@@ -321,7 +321,7 @@
 
 (atomic-stobjs::define-copy ht3$)
 
-(atomic-stobjs::define-frame fr2
+(atomic-stobjs::defstruct fr2
   (f0 :element-type fr)
   (f1 :element-type vec2$)
   (f2 :element-type ht2$))
@@ -331,7 +331,7 @@
 
 (atomic-stobjs::define-copy fr2)
 
-(atomic-stobjs::define-frame fr3
+(atomic-stobjs::defstruct fr3
   (f0 :element-type fr)
   (f1 :element-type fr))
 

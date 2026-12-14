@@ -53,94 +53,94 @@
            (equal (nfix x) 0)))
 
 
-(atomic-stobjs::define-vector$c vec/0$c #xbabe
+(atomic-stobjs::defvector$c vec/0$c #xbabe
   :resizable nil)
 
-(atomic-stobjs::define-vector$a vec/0$a #xbabe
+(atomic-stobjs::defvector$a vec/0$a #xbabe
   :resizable nil)
 
-(atomic-stobjs::define-vector$corr vec/0
+(atomic-stobjs::defvector$corr vec/0
   :logic vec/0$a
   :exec vec/0$c)
 
-(atomic-stobjs::define-vector$abs vec/0
+(atomic-stobjs::defvector$abs vec/0
   :logic vec/0$a
   :exec vec/0$c)
 
 
-(atomic-stobjs::define-vector$c vec/1$c #xbabe
+(atomic-stobjs::defvector$c vec/1$c #xbabe
   :resizable t)
 
-(atomic-stobjs::define-vector$a vec/1$a #xbabe
+(atomic-stobjs::defvector$a vec/1$a #xbabe
   :resizable t)
 
-(atomic-stobjs::define-vector$corr vec/1
+(atomic-stobjs::defvector$corr vec/1
   :logic vec/1$a
   :exec vec/1$c)
 
-(atomic-stobjs::define-vector$abs vec/1
+(atomic-stobjs::defvector$abs vec/1
   :logic vec/1$a
   :exec vec/1$c)
 
 
-(atomic-stobjs::define-vector$c vec/2$c #xdead
+(atomic-stobjs::defvector$c vec/2$c #xdead
   :element-type (member t nil)
   :initial-element t
   :resizable t)
 
-(atomic-stobjs::define-vector$a vec/2$a #xdead
+(atomic-stobjs::defvector$a vec/2$a #xdead
   :element-recognizer booleanp
   :element-fixer not-null
   :element-equiv iff
   :initial-element t
   :resizable t)
 
-(atomic-stobjs::define-vector$corr vec/2
+(atomic-stobjs::defvector$corr vec/2
   :logic vec/2$a
   :exec vec/2$c)
 
-(atomic-stobjs::define-vector$abs vec/2
+(atomic-stobjs::defvector$abs vec/2
   :logic vec/2$a
   :exec vec/2$c)
 
 
-(atomic-stobjs::define-vector$c vec/3$c 0
+(atomic-stobjs::defvector$c vec/3$c 0
   :element-type (member t nil)
   :initial-element t
   :resizable nil)
 
-(atomic-stobjs::define-vector$a vec/3$a 0
+(atomic-stobjs::defvector$a vec/3$a 0
   :element-recognizer booleanp
   :element-fixer not-null
   :element-equiv iff
   :initial-element t
   :resizable nil)
 
-(atomic-stobjs::define-vector$corr vec/3
+(atomic-stobjs::defvector$corr vec/3
   :logic vec/3$a
   :exec vec/3$c)
 
-(atomic-stobjs::define-vector$abs vec/3
+(atomic-stobjs::defvector$abs vec/3
   :logic vec/3$a
   :exec vec/3$c)
 
 
-(atomic-stobjs::define-vector$c vec/4$c #xbeef
+(atomic-stobjs::defvector$c vec/4$c #xbeef
   :element-type unsigned-byte
   :initial-element 0
   :resizable t)
 
-(atomic-stobjs::define-vector$a vec/4$a #xbeef
+(atomic-stobjs::defvector$a vec/4$a #xbeef
   :element-recognizer natp
   :element-fixer nfix
   :element-equiv nat-equiv
   :initial-element 0
   :resizable t)
 
-(atomic-stobjs::define-vector$corr vec/4
+(atomic-stobjs::defvector$corr vec/4
   :logic vec/4$a
   :exec vec/4$c)
 
-(atomic-stobjs::define-vector$abs vec/4
+(atomic-stobjs::defvector$abs vec/4
   :logic vec/4$a
   :exec vec/4$c)

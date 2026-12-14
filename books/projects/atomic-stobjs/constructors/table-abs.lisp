@@ -35,18 +35,18 @@
 (include-book "../utilities/top")
 
 
-;;;; `DEFINE-HASH-TABLE$CORR'
-(defmacro define-hash-table$corr (hash-table
-                                  &key
-                                    (logic 'nil)
-                                    (exec 'nil)
-                                    (copyable 't)
+;;;; `DEFTABLE$CORR'
+(defmacro deftable$corr (table
+                         &key
+                           (logic 'nil)
+                           (exec 'nil)
+                           (copyable 't)
 
-                                    (pkg-witness 'nil pkg-witness-supplied-p)
-                                    (pkg-witness$a 'nil pkg-witness$a-supplied-p)
-                                    (pkg-witness$c 'nil pkg-witness$c-supplied-p)
-                                    (debug 'nil))
-  (declare (xargs :guard (and (symbolp hash-table)
+                           (pkg-witness 'nil pkg-witness-supplied-p)
+                           (pkg-witness$a 'nil pkg-witness$a-supplied-p)
+                           (pkg-witness$c 'nil pkg-witness$c-supplied-p)
+                           (debug 'nil))
+  (declare (xargs :guard (and (symbolp table)
                               (symbolp logic)
                               (symbolp exec)
                               (booleanp copyable)
@@ -60,7 +60,7 @@
             *constructor-output*)
 
      (make-event
-       (let* ((hash-table ',hash-table)
+       (let* ((table ',table)
               (logic ',logic)
               (exec ',exec)
               (pkg-witness (pkg-witness-fix (if ',pkg-witness-supplied-p
@@ -74,81 +74,81 @@
                                                   pkg-witness)))
 
               (copyable ',copyable)
-              (hash-table$corr (symbolicate$ pkg-witness hash-table "$CORR"))
-              (hash-table$corr-keys (symbolicate$ pkg-witness hash-table$corr "-KEYS"))
-              (hash-table$corr-vals (symbolicate$ pkg-witness hash-table$corr "-VALS"))
+              (table$corr (symbolicate$ pkg-witness table "$CORR"))
+              (table$corr-keys (symbolicate$ pkg-witness table$corr "-KEYS"))
+              (table$corr-vals (symbolicate$ pkg-witness table$corr "-VALS"))
 
-              (hash-table$a (or logic
-                                (symbolicate$ pkg-witness$a hash-table "$A")))
-              (hash-table$c (or exec
-                                (symbolicate$ pkg-witness$c hash-table "$C")))
+              (table$a (or logic
+                           (symbolicate$ pkg-witness$a table "$A")))
+              (table$c (or exec
+                           (symbolicate$ pkg-witness$c table "$C")))
 
-              (stobj$c-property (stobj$c-property hash-table$c (w state)))
-              (recognizer$c (access hash-table$c-property stobj$c-property :recognizer))
-              (accessor$c (access hash-table$c-property stobj$c-property :accessor))
-              (boundp$c  (access hash-table$c-property stobj$c-property :boundp))
-              (count$c (access hash-table$c-property stobj$c-property :count))
+              (stobj$c-property (stobj$c-property table$c (w state)))
+              (recognizer$c (access table$c-property stobj$c-property :recognizer))
+              (accessor$c (access table$c-property stobj$c-property :accessor))
+              (boundp$c  (access table$c-property stobj$c-property :boundp))
+              (count$c (access table$c-property stobj$c-property :count))
               (keys$c (and copyable
-                           (access hash-table$c-property stobj$c-property :keys)))
+                           (access table$c-property stobj$c-property :keys)))
 
-              (stobj$a-property (stobj$a-property hash-table$a (w state)))
-              (recognizer$a (access hash-table$a-property stobj$a-property :recognizer))
-              (key-recognizer (access hash-table$a-property stobj$a-property :key-recognizer))
-              (accessor$a (access hash-table$a-property stobj$a-property :accessor))
-              (boundp$a (access hash-table$a-property stobj$a-property :boundp))
-              (count$a (access hash-table$a-property stobj$a-property :count))
+              (stobj$a-property (stobj$a-property table$a (w state)))
+              (recognizer$a (access table$a-property stobj$a-property :recognizer))
+              (key-recognizer (access table$a-property stobj$a-property :key-recognizer))
+              (accessor$a (access table$a-property stobj$a-property :accessor))
+              (boundp$a (access table$a-property stobj$a-property :boundp))
+              (count$a (access table$a-property stobj$a-property :count))
               (keys$a (and copyable
-                           (first (access hash-table$a-property stobj$a-property :keys)))))
+                           (first (access table$a-property stobj$a-property :keys)))))
 
          `(progn
-            (defun-sk ,hash-table$corr-keys (,hash-table$c ,hash-table$a)
-              (declare (xargs :stobjs ,hash-table$c
+            (defun-sk ,table$corr-keys (,table$c ,table$a)
+              (declare (xargs :stobjs ,table$c
                               :guard t
                               :verify-guards nil))
               (forall k
-                ,(let ((identity `(equal (,boundp$c k ,hash-table$c)
-                                         (,boundp$a k ,hash-table$a))))
+                ,(let ((identity `(equal (,boundp$c k ,table$c)
+                                         (,boundp$a k ,table$a))))
                    (if key-recognizer
                        `(implies (,key-recognizer k)
                                  ,identity)
                        identity)))
               :rewrite :direct)
 
-            (defun-sk ,hash-table$corr-vals (,hash-table$c ,hash-table$a)
-              (declare (xargs :stobjs ,hash-table$c
+            (defun-sk ,table$corr-vals (,table$c ,table$a)
+              (declare (xargs :stobjs ,table$c
                               :guard t
                               :verify-guards nil))
               (forall k
-                ,(let ((identity `(equal (,accessor$c k ,hash-table$c)
-                                         (,accessor$a k ,hash-table$a))))
+                ,(let ((identity `(equal (,accessor$c k ,table$c)
+                                         (,accessor$a k ,table$a))))
                    (if key-recognizer
                        `(implies (,key-recognizer k)
                                  ,identity)
                        identity)))
               :rewrite :direct)
 
-            (defun-nx ,hash-table$corr (,hash-table$c ,hash-table$a)
-              (declare (xargs :stobjs ,hash-table$c
-                              :guard (,recognizer$a ,hash-table$a)
+            (defun-nx ,table$corr (,table$c ,table$a)
+              (declare (xargs :stobjs ,table$c
+                              :guard (,recognizer$a ,table$a)
                               :verify-guards nil))
-              (and (,recognizer$c ,hash-table$c)
-                   (,recognizer$a ,hash-table$a)
+              (and (,recognizer$c ,table$c)
+                   (,recognizer$a ,table$a)
                    ,@(and ,copyable
-                          `((equal (,keys$c ,hash-table$c)
-                                   (,keys$a ,hash-table$a))))
-                   (= (,count$c ,hash-table$c)
-                      (,count$a ,hash-table$a))
-                   (,hash-table$corr-keys ,hash-table$c ,hash-table$a)
-                   (,hash-table$corr-vals ,hash-table$c ,hash-table$a)))
+                          `((equal (,keys$c ,table$c)
+                                   (,keys$a ,table$a))))
+                   (= (,count$c ,table$c)
+                      (,count$a ,table$a))
+                   (,table$corr-keys ,table$c ,table$a)
+                   (,table$corr-vals ,table$c ,table$a)))
 
-            (table corr ',hash-table ',(list hash-table$corr-keys
-                                             hash-table$corr-vals
-                                             hash-table$corr)))))))
+            (table corr ',table ',(list table$corr-keys
+                                        table$corr-vals
+                                        table$corr)))))))
 
 
-;;;; `DEFINE-HASH-TABLE$ABS'
-(defmacro define-hash-table$abs
-    (hash-table
+;;;; `DEFTABLE$ABS'
+(defmacro deftable$abs
+    (table
      &key
        (logic 'nil)
        (exec 'nil)
@@ -175,7 +175,7 @@
        (pkg-witness$c 'nil pkg-witness$c-supplied-p)
        (debug 'nil))
 
-  (declare (xargs :guard (and (symbolp hash-table)
+  (declare (xargs :guard (and (symbolp table)
                               (symbolp logic)
                               (symbolp exec)
                               (booleanp copyable)
@@ -206,7 +206,7 @@
             *constructor-output*)
 
      (make-event
-       (let* ((hash-table ',hash-table)
+       (let* ((table ',table)
               (logic ',logic)
               (exec ',exec)
               (copyable ',copyable)
@@ -235,90 +235,90 @@
                                                   pkg-witness)))
 
               ;; Interface Symbols
-              (hash-table$a (or logic
-                                (symbolicate$ pkg-witness$a hash-table "$A")))
-              (hash-table$c (or exec
-                                (symbolicate$ pkg-witness$c hash-table "$C")))
+              (table$a (or logic
+                           (symbolicate$ pkg-witness$a table "$A")))
+              (table$c (or exec
+                           (symbolicate$ pkg-witness$c table "$C")))
               (recognizer (or recognizer
-                              (symbolicate$ pkg-witness hash-table (make-predicate-suffix hash-table))))
+                              (symbolicate$ pkg-witness table (make-predicate-suffix table))))
               (creator (or creator
-                           (symbolicate$ pkg-witness "CREATE-" hash-table)))
+                           (symbolicate$ pkg-witness "CREATE-" table)))
               (fixer (or fixer
-                         (symbolicate$ pkg-witness hash-table "-FIX")))
+                         (symbolicate$ pkg-witness table "-FIX")))
               (accessor (or accessor
-                            (symbolicate$ pkg-witness hash-table "-GET")))
+                            (symbolicate$ pkg-witness table "-GET")))
               (updater (or updater
-                           (symbolicate$ pkg-witness hash-table "-PUT")))
+                           (symbolicate$ pkg-witness table "-PUT")))
               (boundp (or boundp
-                          (symbolicate$ pkg-witness hash-table "-BNDP")))
+                          (symbolicate$ pkg-witness table "-BNDP")))
               (getp (or getp
-                        (symbolicate$ pkg-witness hash-table "-GETP")))
+                        (symbolicate$ pkg-witness table "-GETP")))
               (remover (or remover
-                           (symbolicate$ pkg-witness hash-table "-REM")))
+                           (symbolicate$ pkg-witness table "-REM")))
               (count (or count
-                         (symbolicate$ pkg-witness hash-table "-CNT")))
+                         (symbolicate$ pkg-witness table "-CNT")))
               (clear (or clear
-                         (symbolicate$ pkg-witness hash-table "-CLR")))
+                         (symbolicate$ pkg-witness table "-CLR")))
               (init (or init
-                        (symbolicate$ pkg-witness hash-table "-INIT")))
+                        (symbolicate$ pkg-witness table "-INIT")))
               (keys (or keys
-                        (symbolicate$ pkg-witness hash-table "-KEYS")))
+                        (symbolicate$ pkg-witness table "-KEYS")))
               (keys-set (or keys-set
-                            (symbolicate$ pkg-witness hash-table "-KEYS-SET")))
+                            (symbolicate$ pkg-witness table "-KEYS-SET")))
 
               (world (w state))
-              (hash-table$corr-list (cdr (assoc hash-table (table-alist 'corr world))))
-              (hash-table$corr-keys (first hash-table$corr-list))
-              (hash-table$corr-vals (second hash-table$corr-list))
-              (hash-table$corr (third hash-table$corr-list))
+              (table$corr-list (cdr (assoc table (table-alist 'corr world))))
+              (table$corr-keys (first table$corr-list))
+              (table$corr-vals (second table$corr-list))
+              (table$corr (third table$corr-list))
 
-              ;; `HASH-TABLE$A'
-              (stobj$a-property (stobj$a-property hash-table$a world))
-              (recognizer$a (access hash-table$a-property stobj$a-property :recognizer))
-              (creator$a (access hash-table$a-property stobj$a-property :creator))
-              (fixer$a (access hash-table$a-property stobj$a-property :fixer))
-              (accessor$a (access hash-table$a-property stobj$a-property :accessor))
-              (updater$a (access hash-table$a-property stobj$a-property :updater))
-              (boundp$a (access hash-table$a-property stobj$a-property :boundp))
-              (getp$a (access hash-table$a-property stobj$a-property :getp))
-              (remover$a (access hash-table$a-property stobj$a-property :remover))
-              (count$a (access hash-table$a-property stobj$a-property :count))
-              (clear$a (access hash-table$a-property stobj$a-property :clear))
-              (init$a (access hash-table$a-property stobj$a-property :init))
+              ;; `TABLE$A'
+              (stobj$a-property (stobj$a-property table$a world))
+              (recognizer$a (access table$a-property stobj$a-property :recognizer))
+              (creator$a (access table$a-property stobj$a-property :creator))
+              (fixer$a (access table$a-property stobj$a-property :fixer))
+              (accessor$a (access table$a-property stobj$a-property :accessor))
+              (updater$a (access table$a-property stobj$a-property :updater))
+              (boundp$a (access table$a-property stobj$a-property :boundp))
+              (getp$a (access table$a-property stobj$a-property :getp))
+              (remover$a (access table$a-property stobj$a-property :remover))
+              (count$a (access table$a-property stobj$a-property :count))
+              (clear$a (access table$a-property stobj$a-property :clear))
+              (init$a (access table$a-property stobj$a-property :init))
               (keys$a (and copyable
-                           (first (access hash-table$a-property stobj$a-property :keys))))
+                           (first (access table$a-property stobj$a-property :keys))))
               (keys-set$a (and copyable
-                               (second (access hash-table$a-property stobj$a-property :keys))))
+                               (second (access table$a-property stobj$a-property :keys))))
               (keys$ap (and copyable
-                            (third (access hash-table$a-property stobj$a-property :keys))))
+                            (third (access table$a-property stobj$a-property :keys))))
 
-              (key-recognizer (access hash-table$a-property stobj$a-property :key-recognizer))
-              (val (access hash-table$a-property stobj$a-property :val))
+              (key-recognizer (access table$a-property stobj$a-property :key-recognizer))
+              (val (access table$a-property stobj$a-property :val))
               (val-stobj-property (getpropc val 'acl2::stobj))
               (val-recognizer (if val-stobj-property
                                   (caadr val-stobj-property)
-                                  (access hash-table$a-property stobj$a-property :val-recognizer)))
-              (test (access hash-table$a-property stobj$a-property :test))
+                                  (access table$a-property stobj$a-property :val-recognizer)))
+              (test (access table$a-property stobj$a-property :test))
 
-              ;; `HASH-TABLE$C'
-              (stobj$c-property (stobj$c-property hash-table$c (w state)))
-              (recognizer$c (access hash-table$c-property stobj$c-property :recognizer))
-              (creator$c (access hash-table$c-property stobj$c-property :creator))
-              (fixer$c (access hash-table$c-property stobj$c-property :fixer))
+              ;; `TABLE$C'
+              (stobj$c-property (stobj$c-property table$c (w state)))
+              (recognizer$c (access table$c-property stobj$c-property :recognizer))
+              (creator$c (access table$c-property stobj$c-property :creator))
+              (fixer$c (access table$c-property stobj$c-property :fixer))
               (fixer$c$inline (or (cdr (assoc fixer$c (table-alist 'acl2::macro-aliases-table world)))
                                   fixer$c))
-              (accessor$c (access hash-table$c-property stobj$c-property :accessor))
-              (updater$c (access hash-table$c-property stobj$c-property :updater))
-              (boundp$c (access hash-table$c-property stobj$c-property :boundp))
-              (getp$c (access hash-table$c-property stobj$c-property :getp))
-              (remover$c (access hash-table$c-property stobj$c-property :remover))
-              (count$c (access hash-table$c-property stobj$c-property :count))
-              (clear$c (access hash-table$c-property stobj$c-property :clear))
-              (init$c (access hash-table$c-property stobj$c-property :init))
+              (accessor$c (access table$c-property stobj$c-property :accessor))
+              (updater$c (access table$c-property stobj$c-property :updater))
+              (boundp$c (access table$c-property stobj$c-property :boundp))
+              (getp$c (access table$c-property stobj$c-property :getp))
+              (remover$c (access table$c-property stobj$c-property :remover))
+              (count$c (access table$c-property stobj$c-property :count))
+              (clear$c (access table$c-property stobj$c-property :clear))
+              (init$c (access table$c-property stobj$c-property :init))
               (keys$c (and copyable
-                           (access hash-table$c-property stobj$c-property :keys)))
+                           (access table$c-property stobj$c-property :keys)))
               (keys-set$c (and copyable
-                               (access hash-table$c-property stobj$c-property :keys-set)))
+                               (access table$c-property stobj$c-property :keys-set)))
 
               ;; Theorem Names
               (creator{correspondence} (symbolicate$ pkg-witness creator "{CORRESPONDENCE}"))
@@ -385,7 +385,7 @@
                                    (cddr updater$c-guard)
                                    (cdr updater$c-guard)))
 
-              (aggressive$a (symbolicate$ pkg-witness$a hash-table$a "-AGGRESSIVE"))
+              (aggressive$a (symbolicate$ pkg-witness$a table$a "-AGGRESSIVE"))
               (accessor$c-key (car (getpropc accessor$c 'acl2::formals)))
               (updater$c-key (car (getpropc updater$c 'acl2::formals)))
               (updater$c-val (cadr (getpropc updater$c 'acl2::formals)))
@@ -400,7 +400,7 @@
             (local
               (progn
                 (defthm ,creator{correspondence}
-                  (,hash-table$corr (,creator$c) (,creator$a))
+                  (,table$corr (,creator$c) (,creator$a))
                   :rule-classes ())
 
                 (defthm ,creator{preserved}
@@ -408,69 +408,69 @@
                   :rule-classes ())
 
                 (defthm ,fixer{correspondence}
-                  (implies (and (,hash-table$corr ,hash-table$c ,hash-table)
-                                (,recognizer$a ,hash-table))
-                           (,hash-table$corr (,fixer$c ,hash-table$c)
-                                             (,fixer$a ,hash-table)))
+                  (implies (and (,table$corr ,table$c ,table)
+                                (,recognizer$a ,table))
+                           (,table$corr (,fixer$c ,table$c)
+                                        (,fixer$a ,table)))
                   :rule-classes ())
 
                 (defthm ,fixer{preserved}
-                  (implies (,recognizer$a ,hash-table)
-                           (,recognizer$a (,fixer$a ,hash-table)))
+                  (implies (,recognizer$a ,table)
+                           (,recognizer$a (,fixer$a ,table)))
                   :rule-classes ())
 
                 (defthm ,accessor{correspondence}
-                  (implies (and (,hash-table$corr ,hash-table$c ,hash-table)
+                  (implies (and (,table$corr ,table$c ,table)
                                 ,@(and key-recognizer
                                        `((,key-recognizer ,accessor$c-key)))
-                                (,recognizer$a ,hash-table))
-                           (equal (,accessor$c ,accessor$c-key ,hash-table$c)
-                                  (,accessor$a ,accessor$c-key ,hash-table)))
+                                (,recognizer$a ,table))
+                           (equal (,accessor$c ,accessor$c-key ,table$c)
+                                  (,accessor$a ,accessor$c-key ,table)))
                   :rule-classes ()
                   :hints
                   (("Goal"
-                    :in-theory (disable ,hash-table$corr-vals))))
+                    :in-theory (disable ,table$corr-vals))))
 
                 ,@(and (or (eq test 'eq)
                            (eq test 'eql))
                        `((defthm ,accessor{guard-thm}
-                           (implies (and (,hash-table$corr ,hash-table$c ,hash-table)
+                           (implies (and (,table$corr ,table$c ,table)
                                          ,@(and key-recognizer
                                                 `((,key-recognizer ,accessor$c-key)))
-                                         (,recognizer$a ,hash-table))
+                                         (,recognizer$a ,table))
                                     ,(if (eq test 'eq)
                                          `(symbolp ,accessor$c-key)
                                          `(eqlablep ,accessor$c-key)))
                            :rule-classes ())))
 
                 (defthm ,updater{correspondence}
-                  (implies (and (,hash-table$corr ,hash-table$c ,hash-table)
+                  (implies (and (,table$corr ,table$c ,table)
                                 ,@(and key-recognizer
                                        `((,key-recognizer ,updater$c-key)))
                                 ,@(and val-recognizer
                                        `((,val-recognizer ,updater$c-val)))
-                                (,recognizer$a ,hash-table))
-                           (,hash-table$corr (,updater$c ,updater$c-key ,updater$c-val ,hash-table$c)
-                                             (,updater$a ,updater$c-key ,updater$c-val ,hash-table)))
+                                (,recognizer$a ,table))
+                           (,table$corr (,updater$c ,updater$c-key ,updater$c-val ,table$c)
+                                        (,updater$a ,updater$c-key ,updater$c-val ,table)))
                   :rule-classes ()
                   :hints
                   (("Goal"
                     :in-theory (e/d (,aggressive$a)
-                                    (,hash-table$corr-keys
-                                     ,hash-table$corr-vals))
-                    :expand ((,hash-table$corr-keys (,updater$c ,updater$c-key ,updater$c-val ,hash-table$c)
-                                                    (,updater$a ,updater$c-key ,updater$c-val ,hash-table))
-                             (,hash-table$corr-vals (,updater$c ,updater$c-key ,updater$c-val ,hash-table$c)
-                                                    (,updater$a ,updater$c-key ,updater$c-val ,hash-table))))))
+                                    (,table$corr-keys
+                                     ,table$corr-vals))
+                    :expand ((,table$corr-keys (,updater$c ,updater$c-key ,updater$c-val ,table$c)
+                                               (,updater$a ,updater$c-key ,updater$c-val ,table))
+                             (,table$corr-vals (,updater$c ,updater$c-key ,updater$c-val ,table$c)
+                                               (,updater$a ,updater$c-key ,updater$c-val ,table))))))
 
                 ,@(and updater$c-guard
                        `((defthm ,updater{guard-thm}
-                           (implies (and (,hash-table$corr ,hash-table$c ,hash-table)
+                           (implies (and (,table$corr ,table$c ,table)
                                          ,@(and key-recognizer
                                                 `((,key-recognizer ,accessor$c-key)))
                                          ,@(and val-recognizer
                                                 `((,val-recognizer ,updater$c-val)))
-                                         (,recognizer$a ,hash-table))
+                                         (,recognizer$a ,table))
                                     ,(if (null (cdr updater$c-guard))
                                          (car updater$c-guard)
                                          (cons 'and updater$c-guard)))
@@ -481,86 +481,86 @@
                                        `((,key-recognizer ,accessor$c-key)))
                                 ,@(and val-recognizer
                                        `((,val-recognizer ,updater$c-val)))
-                                (,recognizer$a ,hash-table))
-                           (,recognizer$a (,updater$a ,accessor$c-key ,updater$c-val ,hash-table)))
+                                (,recognizer$a ,table))
+                           (,recognizer$a (,updater$a ,accessor$c-key ,updater$c-val ,table)))
                   :rule-classes ())
 
                 (defthm ,boundp{correspondence}
-                  (implies (and (,hash-table$corr ,hash-table$c ,hash-table)
+                  (implies (and (,table$corr ,table$c ,table)
                                 ,@(and key-recognizer
                                        `((,key-recognizer ,boundp$c-key)))
-                                (,recognizer$a ,hash-table))
-                           (equal (,boundp$c ,boundp$c-key ,hash-table$c)
-                                  (,boundp$a ,boundp$c-key ,hash-table)))
+                                (,recognizer$a ,table))
+                           (equal (,boundp$c ,boundp$c-key ,table$c)
+                                  (,boundp$a ,boundp$c-key ,table)))
                   :rule-classes ()
                   :hints
                   (("Goal"
-                    :in-theory (disable ,hash-table$corr-keys))))
+                    :in-theory (disable ,table$corr-keys))))
 
                 ,@(and (or (eq test 'eq)
                            (eq test 'eql))
                        `((defthm ,boundp{guard-thm}
-                           (implies (and (,hash-table$corr ,hash-table$c ,hash-table)
+                           (implies (and (,table$corr ,table$c ,table)
                                          ,@(and key-recognizer
                                                 `((,key-recognizer ,boundp$c-key)))
-                                         (,recognizer$a ,hash-table))
+                                         (,recognizer$a ,table))
                                     ,(if (eq test 'eq)
                                          `(symbolp ,boundp$c-key)
                                          `(eqlablep ,boundp$c-key)))
                            :rule-classes ())))
 
                 (defthm ,getp{correspondence}
-                  (implies (and (,hash-table$corr ,hash-table$c ,hash-table)
+                  (implies (and (,table$corr ,table$c ,table)
                                 ,@(and key-recognizer
                                        `((,key-recognizer ,getp$c-key)))
-                                (,recognizer$a ,hash-table))
-                           (let ((lhs (,getp$c ,getp$c-key ,hash-table$c))
-                                 (rhs (,getp$a ,getp$c-key ,hash-table)))
+                                (,recognizer$a ,table))
+                           (let ((lhs (,getp$c ,getp$c-key ,table$c))
+                                 (rhs (,getp$a ,getp$c-key ,table)))
                              (and (equal (mv-nth 0 lhs) (mv-nth 0 rhs))
                                   (equal (mv-nth 1 lhs) (mv-nth 1 rhs)))))
                   :rule-classes ()
                   :hints
                   (("Goal"
-                    :in-theory (disable ,hash-table$corr-keys
-                                        ,hash-table$corr-vals))))
+                    :in-theory (disable ,table$corr-keys
+                                        ,table$corr-vals))))
 
                 ,@(and (or (eq test 'eq)
                            (eq test 'eql))
                        `((defthm ,getp{guard-thm}
-                           (implies (and (,hash-table$corr ,hash-table$c ,hash-table)
+                           (implies (and (,table$corr ,table$c ,table)
                                          ,@(and key-recognizer
                                                 `((,key-recognizer ,getp$c-key)))
-                                         (,recognizer$a ,hash-table))
+                                         (,recognizer$a ,table))
                                     ,(if (eq test 'eq)
                                          `(symbolp ,getp$c-key)
                                          `(eqlablep ,getp$c-key)))
                            :rule-classes ())))
 
                 (defthm ,remover{correspondence}
-                  (implies (and (,hash-table$corr ,hash-table$c ,hash-table)
+                  (implies (and (,table$corr ,table$c ,table)
                                 ,@(and key-recognizer
                                        `((,key-recognizer ,remover$c-key)))
-                                (,recognizer$a ,hash-table))
-                           (,hash-table$corr (,remover$c ,remover$c-key ,hash-table$c)
-                                             (,remover$a ,remover$c-key ,hash-table)))
+                                (,recognizer$a ,table))
+                           (,table$corr (,remover$c ,remover$c-key ,table$c)
+                                        (,remover$a ,remover$c-key ,table)))
                   :rule-classes ()
                   :hints
                   (("Goal"
                     :in-theory (e/d (,aggressive$a)
-                                    (,hash-table$corr-keys
-                                     ,hash-table$corr-vals))
-                    :expand ((,hash-table$corr-keys (,remover$c ,remover$c-key ,hash-table$c)
-                                                    (,remover$a ,remover$c-key ,hash-table))
-                             (,hash-table$corr-vals (,remover$c ,remover$c-key ,hash-table$c)
-                                                    (,remover$a ,remover$c-key ,hash-table))))))
+                                    (,table$corr-keys
+                                     ,table$corr-vals))
+                    :expand ((,table$corr-keys (,remover$c ,remover$c-key ,table$c)
+                                               (,remover$a ,remover$c-key ,table))
+                             (,table$corr-vals (,remover$c ,remover$c-key ,table$c)
+                                               (,remover$a ,remover$c-key ,table))))))
 
                 ,@(and (or (eq test 'eq)
                            (eq test 'eql))
                        `((defthm ,remover{guard-thm}
-                           (implies (and (,hash-table$corr ,hash-table$c ,hash-table)
+                           (implies (and (,table$corr ,table$c ,table)
                                          ,@(and key-recognizer
                                                 `((,key-recognizer ,remover$c-key)))
-                                         (,recognizer$a ,hash-table))
+                                         (,recognizer$a ,table))
                                     ,(if (eq test 'eq)
                                          `(symbolp ,remover$c-key)
                                          `(eqlablep ,remover$c-key)))
@@ -569,32 +569,32 @@
                 (defthm ,remover{preserved}
                   (implies (and ,@(and key-recognizer
                                        `((,key-recognizer ,remover$c-key)))
-                                (,recognizer$a ,hash-table))
-                           (,recognizer$a (,remover$a ,remover$c-key ,hash-table)))
+                                (,recognizer$a ,table))
+                           (,recognizer$a (,remover$a ,remover$c-key ,table)))
                   :rule-classes ())
 
                 (defthm ,count{correspondence}
-                  (implies (and (,hash-table$corr ,hash-table$c ,hash-table)
-                                (,recognizer$a ,hash-table))
-                           (equal (,count$c ,hash-table$c)
-                                  (,count$a ,hash-table)))
+                  (implies (and (,table$corr ,table$c ,table)
+                                (,recognizer$a ,table))
+                           (equal (,count$c ,table$c)
+                                  (,count$a ,table)))
                   :rule-classes ())
 
                 (defthm ,clear{correspondence}
-                  (implies (and (,hash-table$corr ,hash-table$c ,hash-table)
-                                (,recognizer$a ,hash-table))
-                           (,hash-table$corr (,clear$c ,hash-table$c)
-                                             (,clear$a ,hash-table)))
+                  (implies (and (,table$corr ,table$c ,table)
+                                (,recognizer$a ,table))
+                           (,table$corr (,clear$c ,table$c)
+                                        (,clear$a ,table)))
                   :rule-classes ())
 
                 (defthm ,clear{preserved}
-                  (implies (,recognizer$a ,hash-table)
-                           (,recognizer$a (,clear$a ,hash-table)))
+                  (implies (,recognizer$a ,table)
+                           (,recognizer$a (,clear$a ,table)))
                   :rule-classes ())
 
                 (defthm ,init{correspondence}
-                  (implies (and (,hash-table$corr ,hash-table$c ,hash-table)
-                                (,recognizer$a ,hash-table)
+                  (implies (and (,table$corr ,table$c ,table)
+                                (,recognizer$a ,table)
                                 (or (natp ht-size)
                                     (not ht-size))
                                 (or (and (rationalp rehash-size)
@@ -604,19 +604,19 @@
                                          (<= 0 rehash-threshold)
                                          (<= rehash-threshold 1))
                                     (not rehash-threshold)))
-                           (,hash-table$corr (,init$c ht-size
-                                                      rehash-size
-                                                      rehash-threshold
-                                                      ,hash-table$c)
-                                             (,init$a ht-size
-                                                      rehash-size
-                                                      rehash-threshold
-                                                      ,hash-table)))
+                           (,table$corr (,init$c ht-size
+                                                 rehash-size
+                                                 rehash-threshold
+                                                 ,table$c)
+                                        (,init$a ht-size
+                                                 rehash-size
+                                                 rehash-threshold
+                                                 ,table)))
                   :rule-classes ())
 
                 (defthm ,init{guard-thm}
-                  (implies (and (,hash-table$corr ,hash-table$c ,hash-table)
-                                (,recognizer$a ,hash-table)
+                  (implies (and (,table$corr ,table$c ,table)
+                                (,recognizer$a ,table)
                                 (or (natp ht-size)
                                     (not ht-size))
                                 (or (and (rationalp rehash-size)
@@ -637,7 +637,7 @@
                   :rule-classes ())
 
                 (defthm ,init{preserved}
-                  (implies (and (,recognizer$a ,hash-table)
+                  (implies (and (,recognizer$a ,table)
                                 (or (natp ht-size)
                                     (not ht-size))
                                 (or (and (rationalp rehash-size)
@@ -650,48 +650,48 @@
                            (,recognizer$a (,init$a ht-size
                                                    rehash-size
                                                    rehash-threshold
-                                                   ,hash-table)))
+                                                   ,table)))
                   :rule-classes ())
 
                 ,@(and copyable
                        `((defthm ,keys{correspondence}
-                           (implies (and (,hash-table$corr ,hash-table$c,hash-table)
-                                         (,recognizer$a ,hash-table))
-                                    (equal (,keys$c ,hash-table$c)
-                                           (,keys$a ,hash-table)))
+                           (implies (and (,table$corr ,table$c,table)
+                                         (,recognizer$a ,table))
+                                    (equal (,keys$c ,table$c)
+                                           (,keys$a ,table)))
                            :rule-classes ())
 
                          (defthm ,keys-set{correspondence}
-                           (implies (and (,hash-table$corr ,hash-table$c,hash-table)
+                           (implies (and (,table$corr ,table$c,table)
                                          (,keys$ap ,keys-set$c-set)
-                                         (,recognizer$a ,hash-table))
-                                    (,hash-table$corr (,keys-set$c ,keys-set$c-set ,hash-table$c)
-                                                      (,keys-set$a ,keys-set$c-set ,hash-table)))
+                                         (,recognizer$a ,table))
+                                    (,table$corr (,keys-set$c ,keys-set$c-set ,table$c)
+                                                 (,keys-set$a ,keys-set$c-set ,table)))
                            :rule-classes ()
                            :hints
                            (("Goal"
                              :in-theory (e/d (,aggressive$a)
-                                             (,hash-table$corr-keys
-                                              ,hash-table$corr-vals))
-                             :expand ((,hash-table$corr-keys (,keys-set$c ,keys-set$c-set ,hash-table$c)
-                                                             (,keys-set$a ,keys-set$c-set ,hash-table))
-                                      (,hash-table$corr-vals (,keys-set$c ,keys-set$c-set ,hash-table$c)
-                                                             (,keys-set$a ,keys-set$c-set ,hash-table))))))
+                                             (,table$corr-keys
+                                              ,table$corr-vals))
+                             :expand ((,table$corr-keys (,keys-set$c ,keys-set$c-set ,table$c)
+                                                        (,keys-set$a ,keys-set$c-set ,table))
+                                      (,table$corr-vals (,keys-set$c ,keys-set$c-set ,table$c)
+                                                        (,keys-set$a ,keys-set$c-set ,table))))))
 
                          (defthm ,keys-set{preserved}
                            (implies (and (,keys$ap v)
-                                         (,recognizer$a ,hash-table))
-                                    (,recognizer$a (,keys-set$a v ,hash-table)))
+                                         (,recognizer$a ,table))
+                                    (,recognizer$a (,keys-set$a v ,table)))
                            :rule-classes ())))))
 
-            (defabsstobj ,hash-table
-              :foundation ,hash-table$c
+            (defabsstobj ,table
+              :foundation ,table$c
               :recognizer (,recognizer :logic ,recognizer$a
                                        :exec ,recognizer$c)
               :creator (,creator :logic ,creator$a
                                  :exec ,creator$c)
-              :corr-fn ,hash-table$corr
+              :corr-fn ,table$corr
               :non-executable ,(not executable)
               :exports ,exports)
 
-            (table stobj$a ',hash-table ',stobj$a-property))))))
+            (table stobj$a ',table ',stobj$a-property))))))

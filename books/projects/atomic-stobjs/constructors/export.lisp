@@ -32,7 +32,7 @@
 
 #|
 (include-book "../lemmas/vector-a")
-(include-book "../lemmas/hash-table-a")
+(include-book "../lemmas/table-a")
 |#
 
 (include-book "std/omaps/core" :dir :system)
@@ -948,119 +948,119 @@
                          (theory ',export-theory))))))
 
 
-;;;; `MAKE-HASH-TABLE-EXPORT-EVENTS'
-(defun make-hash-table-export-events (hash-table pkg-witness state)
+;;;; `MAKE-TABLE-EXPORT-EVENTS'
+(defun make-table-export-events (table pkg-witness state)
   (declare (xargs :mode :program
                   :stobjs state
-                  :guard (and (symbolp hash-table)
+                  :guard (and (symbolp table)
                               ;; (pkg-witness-p pkg-witness)
                               )
                   :verify-guards nil))
-  (let* ((%hash-table (symbolicate$ pkg-witness "%" hash-table))
-         (contents (symbolicate$ hash-table hash-table "-CONTENTS"))
+  (let* ((%table (symbolicate$ pkg-witness "%" table))
+         (contents (symbolicate$ table table "-CONTENTS"))
          (set (symbolicate$ pkg-witness "SET"))
          (%set (symbolicate$ pkg-witness "%SET"))
 
-         (export (symbolicate$ pkg-witness hash-table "-EXPORT"))
+         (export (symbolicate$ pkg-witness table "-EXPORT"))
          (export-begin (symbolicate$ pkg-witness export "-BEGIN"))
          (export-end (symbolicate$ pkg-witness export "-END"))
          (export-theory (symbolicate$ pkg-witness export "-THEORY"))
          (exportp (symbolicate$ pkg-witness export (make-predicate-suffix export)))
          (exportp-rec (symbolicate$ pkg-witness exportp "-REC"))
          (export-acc (symbolicate$ pkg-witness export "-ACC"))
-         (import (symbolicate$ pkg-witness hash-table "-IMPORT"))
+         (import (symbolicate$ pkg-witness table "-IMPORT"))
          (import-rec (symbolicate$ pkg-witness import "-REC"))
 
          (world (w state))
-         (coupledp (cdr (assoc hash-table (table-alist 'coupledp world))))
+         (coupledp (cdr (assoc table (table-alist 'coupledp world))))
          (coupledp-rec (symbolicate$ coupledp coupledp "-REC"))
 
-         (copy (cdr (assoc hash-table (table-alist 'copy world))))
+         (copy (cdr (assoc table (table-alist 'copy world))))
          (copy-theory (symbolicate$ copy copy "-THEORY"))
 
-         (stobj$a-property (stobj$a-property hash-table world))
-         (hash-table$a (access hash-table$a-property stobj$a-property :name))
-         (hash-table$a-theory (symbolicate$ hash-table$a hash-table$a "-THEORY"))
-         (hash-table$a-aggressive (symbolicate$ hash-table$a hash-table$a "-AGGRESSIVE"))
-         (recognizer$a (access hash-table$a-property stobj$a-property :recognizer))
-         (creator$a (access hash-table$a-property stobj$a-property :creator))
-         (fixer$a (access hash-table$a-property stobj$a-property :fixer))
-         (equiv$a (access hash-table$a-property stobj$a-property :equiv))
-         (accessor$a (access hash-table$a-property stobj$a-property :accessor))
-         (updater$a (access hash-table$a-property stobj$a-property :updater))
-         (boundp$a (access hash-table$a-property stobj$a-property :boundp))
-         (getp$a (access hash-table$a-property stobj$a-property :getp))
-         (remover$a (access hash-table$a-property stobj$a-property :remover))
-         (count$a (access hash-table$a-property stobj$a-property :count))
-         (clear$a (access hash-table$a-property stobj$a-property :clear))
-         (init$a (access hash-table$a-property stobj$a-property :init))
-         (keys$a (first (access hash-table$a-property stobj$a-property :keys)))
-         (keys$a-set (second (access hash-table$a-property stobj$a-property :keys)))
-         (keys$ap (third (access hash-table$a-property stobj$a-property :keys)))
-         (keys$a-fix (fourth (access hash-table$a-property stobj$a-property :keys)))
-         (keys$a-equiv (fifth (access hash-table$a-property stobj$a-property :keys)))
+         (stobj$a-property (stobj$a-property table world))
+         (table$a (access table$a-property stobj$a-property :name))
+         (table$a-theory (symbolicate$ table$a table$a "-THEORY"))
+         (table$a-aggressive (symbolicate$ table$a table$a "-AGGRESSIVE"))
+         (recognizer$a (access table$a-property stobj$a-property :recognizer))
+         (creator$a (access table$a-property stobj$a-property :creator))
+         (fixer$a (access table$a-property stobj$a-property :fixer))
+         (equiv$a (access table$a-property stobj$a-property :equiv))
+         (accessor$a (access table$a-property stobj$a-property :accessor))
+         (updater$a (access table$a-property stobj$a-property :updater))
+         (boundp$a (access table$a-property stobj$a-property :boundp))
+         (getp$a (access table$a-property stobj$a-property :getp))
+         (remover$a (access table$a-property stobj$a-property :remover))
+         (count$a (access table$a-property stobj$a-property :count))
+         (clear$a (access table$a-property stobj$a-property :clear))
+         (init$a (access table$a-property stobj$a-property :init))
+         (keys$a (first (access table$a-property stobj$a-property :keys)))
+         (keys$a-set (second (access table$a-property stobj$a-property :keys)))
+         (keys$ap (third (access table$a-property stobj$a-property :keys)))
+         (keys$a-fix (fourth (access table$a-property stobj$a-property :keys)))
+         (keys$a-equiv (fifth (access table$a-property stobj$a-property :keys)))
 
-         (contents$a (symbolicate$ hash-table$a hash-table$a "-CONTENTS"))
-         (contents-recognizer$a (symbolicate$ hash-table$a contents$a "-P"))
-         (contents-creator$a (symbolicate$ hash-table$a "CREATE-" contents$a))
-         (contents-fixer$a (symbolicate$ hash-table$a contents$a "-FIX"))
-         (contents-accessor$a (symbolicate$ hash-table$a contents$a "-GET"))
-         (contents-updater$a (symbolicate$ hash-table$a contents$a "-PUT"))
-         (contents-boundp$a (symbolicate$ hash-table$a contents$a "-BNDP"))
-         (contents-getp$a (symbolicate$ hash-table$a contents$a "-GETP"))
-         (contents-remover$a (symbolicate$ hash-table$a contents$a "-REM"))
-         (contents-count$a (symbolicate$ hash-table$a contents$a "-CNT"))
-         (contents-clear$a (symbolicate$ hash-table$a contents$a "-CLR"))
-         (contents-init$a (symbolicate$ hash-table$a contents$a "-INIT"))
+         (contents$a (symbolicate$ table$a table$a "-CONTENTS"))
+         (contents-recognizer$a (symbolicate$ table$a contents$a "-P"))
+         (contents-creator$a (symbolicate$ table$a "CREATE-" contents$a))
+         (contents-fixer$a (symbolicate$ table$a contents$a "-FIX"))
+         (contents-accessor$a (symbolicate$ table$a contents$a "-GET"))
+         (contents-updater$a (symbolicate$ table$a contents$a "-PUT"))
+         (contents-boundp$a (symbolicate$ table$a contents$a "-BNDP"))
+         (contents-getp$a (symbolicate$ table$a contents$a "-GETP"))
+         (contents-remover$a (symbolicate$ table$a contents$a "-REM"))
+         (contents-count$a (symbolicate$ table$a contents$a "-CNT"))
+         (contents-clear$a (symbolicate$ table$a contents$a "-CLR"))
+         (contents-init$a (symbolicate$ table$a contents$a "-INIT"))
 
-         (key (access hash-table$a-property stobj$a-property :key))
+         (key (access table$a-property stobj$a-property :key))
          (%key (symbolicate$ key "%" key))
-         (key-recognizer (access hash-table$a-property stobj$a-property :key-recognizer))
-         (default-key-name (access hash-table$a-property stobj$a-property :default-key))
-         (key-fixer (access hash-table$a-property stobj$a-property :key-fixer))
-         (key-equiv (access hash-table$a-property stobj$a-property :key-equiv))
+         (key-recognizer (access table$a-property stobj$a-property :key-recognizer))
+         (default-key-name (access table$a-property stobj$a-property :default-key))
+         (key-fixer (access table$a-property stobj$a-property :key-fixer))
+         (key-equiv (access table$a-property stobj$a-property :key-equiv))
 
-         (val (access hash-table$a-property stobj$a-property :val))
+         (val (access table$a-property stobj$a-property :val))
          (%val (symbolicate$ val "%" val))
          (val-stobj-property (getpropc val 'acl2::stobj))
          (val-stobj$a-property (stobj$a-property val world))
          (val-creator (access stobj$a-property val-stobj$a-property :creator))
-         (val-recognizer (access hash-table$a-property stobj$a-property :val-recognizer))
-         (default-val-name (access hash-table$a-property stobj$a-property :default-val))
+         (val-recognizer (access table$a-property stobj$a-property :val-recognizer))
+         (default-val-name (access table$a-property stobj$a-property :default-val))
          (default-val (if val-stobj-property
                           `(,val-creator)
                           default-val-name))
-         (val-fixer (access hash-table$a-property stobj$a-property :val-fixer))
-         (val-equiv (access hash-table$a-property stobj$a-property :val-equiv))
+         (val-fixer (access table$a-property stobj$a-property :val-fixer))
+         (val-equiv (access table$a-property stobj$a-property :val-equiv))
          (exportp-rec (if (or key-recognizer
                               val-recognizer)
                           exportp-rec
                           'omap::mapp))
 
-         (absstobj-info (getpropc hash-table 'acl2::absstobj-info))
-         (creator (car (assoc-equal-cadr (access hash-table$a-property
+         (absstobj-info (getpropc table 'acl2::absstobj-info))
+         (creator (car (assoc-equal-cadr (access table$a-property
                                                  stobj$a-property
                                                  :creator)
                                          (cdr absstobj-info))))
-         (%creator (symbolicate$ %hash-table "%" creator))
-         (the-hash-table (symbolicate$ hash-table "THE-" hash-table))
-         (accessor (car (assoc-equal-cadr (access hash-table$a-property
+         (%creator (symbolicate$ %table "%" creator))
+         (the-table (symbolicate$ table "THE-" table))
+         (accessor (car (assoc-equal-cadr (access table$a-property
                                                   stobj$a-property
                                                   :accessor)
                                           (cdr absstobj-info))))
-         (updater (car (assoc-equal-cadr (access hash-table$a-property
+         (updater (car (assoc-equal-cadr (access table$a-property
                                                  stobj$a-property
                                                  :updater)
                                          (cdr absstobj-info))))
-         (init (car (assoc-equal-cadr (access hash-table$a-property
+         (init (car (assoc-equal-cadr (access table$a-property
                                               stobj$a-property
                                               :init)
                                       (cdr absstobj-info))))
-         (keys (car (assoc-equal-cadr (first (access hash-table$a-property
+         (keys (car (assoc-equal-cadr (first (access table$a-property
                                                      stobj$a-property
                                                      :keys))
                                       (cdr absstobj-info))))
-         (keys-set (car (assoc-equal-cadr (second (access hash-table$a-property
+         (keys-set (car (assoc-equal-cadr (second (access table$a-property
                                                           stobj$a-property
                                                           :keys))
                                           (cdr absstobj-info))))
@@ -1080,8 +1080,8 @@
          (val-fixer-constraints (symbolicate$ "ATOMIC-STOBJS" val-fixer "-CONSTRAINT-2"))
          (val-equiv-constraints (symbolicate$ "ATOMIC-STOBJS" val-equiv "-CONSTRAINT-2"))
 
-         (hash-table$a-constraints/unique (symbolicate$ "ATOMIC-STOBJS" hash-table$a "-CONSTRAINTS/UNIQUE"))
-         (hash-table$a-constraints/copyable (symbolicate$ "ATOMIC-STOBJS" hash-table$a "-CONSTRAINTS/COPYABLE"))
+         (table$a-constraints/unique (symbolicate$ "ATOMIC-STOBJS" table$a "-CONSTRAINTS/UNIQUE"))
+         (table$a-constraints/copyable (symbolicate$ "ATOMIC-STOBJS" table$a "-CONSTRAINTS/COPYABLE"))
 
          (exportp-constraints (symbolicate$ "ATOMIC-STOBJS" exportp "-CONSTRAINTS"))
          (exportp-rec-tp (symbolicate$ "ATOMIC-STOBJS" exportp-rec "-TP"))
@@ -1120,97 +1120,97 @@
          (import-of-export (symbolicate$ pkg-witness import "-OF-" export))
 
          (fi-bindings
-          (list `(lem-hash-table$a::key-recognizer ,(or key-recognizer
-                                                        `(lambda (key)
-                                                           t)))
-                `(lem-hash-table$a::default-key (lambda ()
-                                                  ,default-key-name))
-                `(lem-hash-table$a::key-fixer ,(or key-fixer
-                                                   'identity))
-                `(lem-hash-table$a::key-equiv ,(or key-equiv
-                                                   'equal))
+          (list `(lem-table$a::key-recognizer ,(or key-recognizer
+                                                   `(lambda (key)
+                                                      t)))
+                `(lem-table$a::default-key (lambda ()
+                                             ,default-key-name))
+                `(lem-table$a::key-fixer ,(or key-fixer
+                                              'identity))
+                `(lem-table$a::key-equiv ,(or key-equiv
+                                              'equal))
 
-                `(lem-hash-table$a::val-recognizer ,(or val-recognizer
-                                                        `(lambda (val)
-                                                           t)))
-                `(lem-hash-table$a::default-val ,(if val-stobj$a-property
-                                                     val-creator
-                                                     `(lambda ()
-                                                        ,default-val-name)))
-                `(lem-hash-table$a::val-fixer ,(or val-fixer
-                                                   'identity))
-                `(lem-hash-table$a::val-equiv ,val-equiv)
+                `(lem-table$a::val-recognizer ,(or val-recognizer
+                                                   `(lambda (val)
+                                                      t)))
+                `(lem-table$a::default-val ,(if val-stobj$a-property
+                                                val-creator
+                                                `(lambda ()
+                                                   ,default-val-name)))
+                `(lem-table$a::val-fixer ,(or val-fixer
+                                              'identity))
+                `(lem-table$a::val-equiv ,val-equiv)
 
-                `(lem-hash-table$a::val-coupledp ,(or val-coupledp
-                                                      `(lambda (val)
-                                                         t)))
+                `(lem-table$a::val-coupledp ,(or val-coupledp
+                                                 `(lambda (val)
+                                                    t)))
 
-                `(lem-hash-table$a::keysp ,keys$ap)
-                `(lem-hash-table$a::keys-fix ,keys$a-fix)
-                `(lem-hash-table$a::keys-equiv ,keys$a-equiv)
-                `(lem-hash-table$a::recognizer/unique ,contents-recognizer$a)
-                `(lem-hash-table$a::creator/unique ,contents-creator$a)
-                `(lem-hash-table$a::fixer/unique ,contents-fixer$a)
-                `(lem-hash-table$a::equiv/unique (lambda (%c c)
-                                                   (equal (,contents-fixer$a %c)
-                                                          (,contents-fixer$a c))))
-                `(lem-hash-table$a::accessor/unique ,contents-accessor$a)
-                `(lem-hash-table$a::updater/unique ,contents-updater$a)
-                `(lem-hash-table$a::boundp/unique ,contents-boundp$a)
-                `(lem-hash-table$a::getp/unique ,contents-getp$a)
-                `(lem-hash-table$a::remover/unique ,contents-remover$a)
-                `(lem-hash-table$a::count/unique ,contents-count$a)
-                `(lem-hash-table$a::clear/unique ,contents-clear$a)
-                `(lem-hash-table$a::init/unique ,contents-init$a)
+                `(lem-table$a::keysp ,keys$ap)
+                `(lem-table$a::keys-fix ,keys$a-fix)
+                `(lem-table$a::keys-equiv ,keys$a-equiv)
+                `(lem-table$a::recognizer/unique ,contents-recognizer$a)
+                `(lem-table$a::creator/unique ,contents-creator$a)
+                `(lem-table$a::fixer/unique ,contents-fixer$a)
+                `(lem-table$a::equiv/unique (lambda (%c c)
+                                              (equal (,contents-fixer$a %c)
+                                                     (,contents-fixer$a c))))
+                `(lem-table$a::accessor/unique ,contents-accessor$a)
+                `(lem-table$a::updater/unique ,contents-updater$a)
+                `(lem-table$a::boundp/unique ,contents-boundp$a)
+                `(lem-table$a::getp/unique ,contents-getp$a)
+                `(lem-table$a::remover/unique ,contents-remover$a)
+                `(lem-table$a::count/unique ,contents-count$a)
+                `(lem-table$a::clear/unique ,contents-clear$a)
+                `(lem-table$a::init/unique ,contents-init$a)
 
-                `(lem-hash-table$a::recognizer/copyable ,recognizer$a)
-                `(lem-hash-table$a::creator/copyable ,creator$a)
-                `(lem-hash-table$a::fixer/copyable ,fixer$a)
-                `(lem-hash-table$a::equiv/copyable ,equiv$a)
-                `(lem-hash-table$a::accessor/copyable ,accessor$a)
-                `(lem-hash-table$a::updater/copyable ,updater$a)
-                `(lem-hash-table$a::boundp/copyable ,boundp$a)
-                `(lem-hash-table$a::getp/copyable ,getp$a)
-                `(lem-hash-table$a::remover/copyable ,remover$a)
-                `(lem-hash-table$a::count/copyable ,count$a)
-                `(lem-hash-table$a::clear/copyable ,clear$a)
-                `(lem-hash-table$a::init/copyable ,init$a)
-                `(lem-hash-table$a::keys ,keys$a)
-                `(lem-hash-table$a::keys-set ,keys$a-set)))
+                `(lem-table$a::recognizer/copyable ,recognizer$a)
+                `(lem-table$a::creator/copyable ,creator$a)
+                `(lem-table$a::fixer/copyable ,fixer$a)
+                `(lem-table$a::equiv/copyable ,equiv$a)
+                `(lem-table$a::accessor/copyable ,accessor$a)
+                `(lem-table$a::updater/copyable ,updater$a)
+                `(lem-table$a::boundp/copyable ,boundp$a)
+                `(lem-table$a::getp/copyable ,getp$a)
+                `(lem-table$a::remover/copyable ,remover$a)
+                `(lem-table$a::count/copyable ,count$a)
+                `(lem-table$a::clear/copyable ,clear$a)
+                `(lem-table$a::init/copyable ,init$a)
+                `(lem-table$a::keys ,keys$a)
+                `(lem-table$a::keys-set ,keys$a-set)))
 
          (fi-bindings-post-exportp
-          (list* `(lem-hash-table$a::val-export-p ,(or val-export-p
-                                                       val-recognizer
-                                                       `(lambda (val)
-                                                          t)))
-                 `(lem-hash-table$a::val-export ,(or val-export
-                                                     val-fixer
-                                                     'identity))
-                 `(lem-hash-table$a::val-import ,(cond
-                                                   (val-import)
-                                                   (val-fixer
-                                                    `(lambda (export val)
-                                                       (,val-fixer export)))
-                                                   (t
-                                                    `(lambda (export val)
-                                                       export))))
-                 `(lem-hash-table$a::name (lambda ()
-                                            ',hash-table))
-                 `(lem-hash-table$a::exportp-rec ,exportp-rec)
-                 `(lem-hash-table$a::exportp ,exportp)
+          (list* `(lem-table$a::val-export-p ,(or val-export-p
+                                                  val-recognizer
+                                                  `(lambda (val)
+                                                     t)))
+                 `(lem-table$a::val-export ,(or val-export
+                                                val-fixer
+                                                'identity))
+                 `(lem-table$a::val-import ,(cond
+                                              (val-import)
+                                              (val-fixer
+                                               `(lambda (export val)
+                                                  (,val-fixer export)))
+                                              (t
+                                               `(lambda (export val)
+                                                  export))))
+                 `(lem-table$a::name (lambda ()
+                                       ',table))
+                 `(lem-table$a::exportp-rec ,exportp-rec)
+                 `(lem-table$a::exportp ,exportp)
                  fi-bindings))
 
          (fi-bindings-post-export
-          (list* `(lem-hash-table$a::export-acc ,export-acc)
-                 `(lem-hash-table$a::export ,export)
+          (list* `(lem-table$a::export-acc ,export-acc)
+                 `(lem-table$a::export ,export)
                  fi-bindings-post-exportp))
 
          (fi-bindings-post-import
-          (list* `(lem-hash-table$a::coupledp-rec ,coupledp-rec)
-                 `(lem-hash-table$a::coupledp ,coupledp)
+          (list* `(lem-table$a::coupledp-rec ,coupledp-rec)
+                 `(lem-table$a::coupledp ,coupledp)
 
-                 `(lem-hash-table$a::import-rec ,import-rec)
-                 `(lem-hash-table$a::import ,import)
+                 `(lem-table$a::import-rec ,import-rec)
+                 `(lem-table$a::import ,import)
 
                  fi-bindings-post-export)))
 
@@ -1286,7 +1286,7 @@
            (deflabel prologue-end))
 
          (local
-           (include-book "projects/atomic-stobjs/lemmas/hash-table-a" :dir :system))
+           (include-book "projects/atomic-stobjs/lemmas/table-a" :dir :system))
 
          (local
            (table acl2::theory-invariant-table nil nil :clear))
@@ -1337,11 +1337,11 @@
 
          (local
            (in-theory
-             (enable ,@(strip-cars (cdr (getpropc hash-table 'acl2::absstobj-info))))))
+             (enable ,@(strip-cars (cdr (getpropc table 'acl2::absstobj-info))))))
 
          (local
            (in-theory
-             (enable ,@(strip-cars (cdr (getpropc %hash-table 'acl2::absstobj-info))))))
+             (enable ,@(strip-cars (cdr (getpropc %table 'acl2::absstobj-info))))))
 
          ,@(and coupledp
                 `((local
@@ -1354,7 +1354,7 @@
                       (enable ,(symbolicate$ val val "-EXPORT-THEORY"))))))
 
          (local
-           (defthm ,hash-table$a-constraints/unique
+           (defthm ,table$a-constraints/unique
              (and (equal (,contents-recognizer$a ,contents)
                          (if (consp ,contents)
                              (if (consp (car ,contents))
@@ -1515,14 +1515,14 @@
                                   (:d ,contents-clear$a)
                                   (:d ,contents-init$a))
                :use (:instance (:functional-instance
-                                lem-hash-table$a::hash-table-constraints/unique
+                                lem-table$a::table-constraints/unique
                                 ,@fi-bindings)
-                               (lem-hash-table$a::hash-table ,contents)
-                               (lem-hash-table$a::key ,key)
-                               (lem-hash-table$a::val ,val))))))
+                               (lem-table$a::table ,contents)
+                               (lem-table$a::key ,key)
+                               (lem-table$a::val ,val))))))
 
          (local
-           (defthm ,hash-table$a-constraints/copyable
+           (defthm ,table$a-constraints/copyable
              (and (equal (,keys$ap ,set)
                          (if (consp ,set)
                              ,(if key-recognizer
@@ -1547,77 +1547,77 @@
                          (if (,keys$ap ,set) ,set 'nil))
                   (equal (,keys$a-equiv ,%set ,set)
                          (equal (,keys$a-fix ,%set) (,keys$a-fix ,set)))
-                  (equal (,recognizer$a ,hash-table)
-                         (if (consp ,hash-table)
-                             (if (,keys$ap (car ,hash-table))
-                                 (,contents-recognizer$a (cdr ,hash-table))
+                  (equal (,recognizer$a ,table)
+                         (if (consp ,table)
+                             (if (,keys$ap (car ,table))
+                                 (,contents-recognizer$a (cdr ,table))
                                  'nil)
                              'nil))
                   (equal (,creator$a)
                          (cons 'nil (,contents-creator$a)))
-                  (equal (,fixer$a ,hash-table)
-                         (if (,recognizer$a ,hash-table)
-                             ,hash-table
+                  (equal (,fixer$a ,table)
+                         (if (,recognizer$a ,table)
+                             ,table
                              (,creator$a)))
-                  (equal (,equiv$a ,%hash-table ,hash-table)
-                         (equal (,fixer$a ,%hash-table)
-                                (,fixer$a ,hash-table)))
-                  (equal (,accessor$a ,key ,hash-table)
-                         ((lambda (,key ,hash-table)
-                            (,contents-accessor$a ,key (cdr ,hash-table)))
+                  (equal (,equiv$a ,%table ,table)
+                         (equal (,fixer$a ,%table)
+                                (,fixer$a ,table)))
+                  (equal (,accessor$a ,key ,table)
+                         ((lambda (,key ,table)
+                            (,contents-accessor$a ,key (cdr ,table)))
                           ,(if key-fixer
                                `(,key-fixer ,key)
                                key)
-                          (,fixer$a ,hash-table)))
-                  (equal (,updater$a ,key ,val ,hash-table)
-                         ((lambda (,key ,val ,hash-table)
-                            (cons (car ,hash-table)
-                                  (,contents-updater$a ,key ,val (cdr ,hash-table))))
+                          (,fixer$a ,table)))
+                  (equal (,updater$a ,key ,val ,table)
+                         ((lambda (,key ,val ,table)
+                            (cons (car ,table)
+                                  (,contents-updater$a ,key ,val (cdr ,table))))
                           ,(if key-fixer
                                `(,key-fixer ,key)
                                key)
                           ,(if val-fixer
                                `(,val-fixer ,val)
                                val)
-                          (,fixer$a ,hash-table)))
-                  (equal (,boundp$a ,key ,hash-table)
-                         ((lambda (,key ,hash-table)
-                            (,contents-boundp$a ,key (cdr ,hash-table)))
+                          (,fixer$a ,table)))
+                  (equal (,boundp$a ,key ,table)
+                         ((lambda (,key ,table)
+                            (,contents-boundp$a ,key (cdr ,table)))
                           ,(if key-fixer
                                `(,key-fixer ,key)
                                key)
-                          (,fixer$a ,hash-table)))
-                  (equal (,getp$a ,key ,hash-table)
-                         ((lambda (,key ,hash-table)
-                            (,contents-getp$a ,key (cdr ,hash-table)))
+                          (,fixer$a ,table)))
+                  (equal (,getp$a ,key ,table)
+                         ((lambda (,key ,table)
+                            (,contents-getp$a ,key (cdr ,table)))
                           ,(if key-fixer
                                `(,key-fixer ,key)
                                key)
-                          (,fixer$a ,hash-table)))
-                  (equal (,remover$a ,key ,hash-table)
-                         ((lambda (,key ,hash-table)
-                            (cons (car ,hash-table)
-                                  (,contents-remover$a ,key (cdr ,hash-table))))
+                          (,fixer$a ,table)))
+                  (equal (,remover$a ,key ,table)
+                         ((lambda (,key ,table)
+                            (cons (car ,table)
+                                  (,contents-remover$a ,key (cdr ,table))))
                           ,(if key-fixer
                                `(,key-fixer ,key)
                                key)
-                          (,fixer$a ,hash-table)))
-                  (equal (,count$a ,hash-table)
-                         ((lambda (,hash-table)
-                            (,contents-count$a (cdr ,hash-table)))
-                          (,fixer$a ,hash-table)))
-                  (equal (,clear$a ,hash-table)
+                          (,fixer$a ,table)))
+                  (equal (,count$a ,table)
+                         ((lambda (,table)
+                            (,contents-count$a (cdr ,table)))
+                          (,fixer$a ,table)))
+                  (equal (,clear$a ,table)
                          (,creator$a))
-                  (equal (,init$a ht-size rehash-size rehash-threshold ,hash-table)
+                  (equal (,init$a ht-size rehash-size rehash-threshold ,table)
                          (,creator$a))
-                  (equal (,keys$a ,hash-table)
-                         ((lambda (,hash-table) (car ,hash-table))
-                          (,fixer$a ,hash-table)))
-                  (equal (,keys$a-set ,set ,hash-table)
-                         ((lambda (,set ,hash-table)
-                            (cons ,set (cdr ,hash-table)))
+                  (equal (,keys$a ,table)
+                         ((lambda (,table) (car ,table))
+                          (,fixer$a ,table)))
+                  (equal (,keys$a-set ,set ,table)
+                         ((lambda (,set ,table)
+                            (cons ,set (cdr ,table)))
                           (,keys$a-fix ,set)
-                          (,fixer$a ,hash-table))))
+                          (,fixer$a ,table))))
              :rule-classes ()
              :hints
              (("Goal"
@@ -1645,14 +1645,14 @@
                                   acl2::fast-<<-is-<<
                                   set::emptyp)
                :use (:instance (:functional-instance
-                                lem-hash-table$a::hash-table-constraints/copyable
+                                lem-table$a::table-constraints/copyable
                                 ,@fi-bindings)
-                               (lem-hash-table$a::%hash-table ,%hash-table)
-                               (lem-hash-table$a::hash-table ,hash-table)
-                               (lem-hash-table$a::key ,key)
-                               (lem-hash-table$a::val ,val)
-                               (lem-hash-table$a::set ,set)
-                               (lem-hash-table$a::%set ,%set))))))
+                               (lem-table$a::%table ,%table)
+                               (lem-table$a::table ,table)
+                               (lem-table$a::key ,key)
+                               (lem-table$a::val ,val)
+                               (lem-table$a::set ,set)
+                               (lem-table$a::%set ,%set))))))
 
          ,@(and (or key-recognizer
                     val-recognizer)
@@ -1677,7 +1677,7 @@
          (defun ,exportp (export)
            (declare (xargs :guard t))
            (and (consp export)
-                (equal (car export) ',hash-table)
+                (equal (car export) ',table)
                 (,exportp-rec (cdr export))))
 
          (local
@@ -1747,7 +1747,7 @@
                              (null map)))
                   (equal (,exportp export)
                          (if (consp export)
-                             (if (equal (car export) ',hash-table)
+                             (if (equal (car export) ',table)
                                  (,exportp-rec (cdr export))
                                  nil)
                              nil)))
@@ -1756,7 +1756,7 @@
              (("Goal"
                :do-not-induct t
                :use (:functional-instance
-                     lem-hash-table$a::exportp-constraints
+                     lem-table$a::exportp-constraints
                      ,@fi-bindings-post-exportp)))))
 
          (local
@@ -1771,7 +1771,7 @@
              :hints
              (("Goal"
                :by (:functional-instance
-                    lem-hash-table$a::exportp-rec-tp
+                    lem-table$a::exportp-rec-tp
                     ,@fi-bindings-post-exportp)))))
 
          (local
@@ -1782,7 +1782,7 @@
              :hints
              (("Goal"
                :by (:functional-instance
-                    lem-hash-table$a::exportp-rec-cr
+                    lem-table$a::exportp-rec-cr
                     ,@fi-bindings-post-exportp)))))
 
          (defthm ,exportp-tp
@@ -1791,7 +1791,7 @@
            :hints
            (("Goal"
              :by (:functional-instance
-                  lem-hash-table$a::exportp-tp
+                  lem-table$a::exportp-tp
                   ,@fi-bindings-post-exportp))))
 
          (defthm ,exportp-cr
@@ -1802,7 +1802,7 @@
            :hints
            (("Goal"
              :by (:functional-instance
-                  lem-hash-table$a::exportp-cr
+                  lem-table$a::exportp-cr
                   ,@fi-bindings-post-exportp))))
 
          (local
@@ -1812,7 +1812,7 @@
              :hints
              (("Goal"
                :by (:functional-instance
-                    lem-hash-table$a::mapp-when-exportp-rec
+                    lem-table$a::mapp-when-exportp-rec
                     ,@fi-bindings-post-exportp)))))
 
          ,@(and key-recognizer
@@ -1824,7 +1824,7 @@
                       :hints
                       (("Goal"
                         :by (:functional-instance
-                             lem-hash-table$a::key-recognizer-head-when-exportp-rec
+                             lem-table$a::key-recognizer-head-when-exportp-rec
                              ,@fi-bindings-post-exportp)))))))
 
          ,@(and val-recognizer
@@ -1838,7 +1838,7 @@
                       :hints
                       (("Goal"
                         :by (:functional-instance
-                             lem-hash-table$a::val-export-p-head-when-exportp-rec
+                             lem-table$a::val-export-p-head-when-exportp-rec
                              ,@fi-bindings-post-exportp)))))))
 
          (local
@@ -1848,7 +1848,7 @@
              :hints
              (("Goal"
                :by (:functional-instance
-                    lem-hash-table$a::exportp-rec-of-tail
+                    lem-table$a::exportp-rec-of-tail
                     ,@fi-bindings-post-exportp)))))
 
          (local
@@ -1865,7 +1865,7 @@
              :hints
              (("Goal"
                :by (:functional-instance
-                    lem-hash-table$a::exportp-rec-of-update
+                    lem-table$a::exportp-rec-of-update
                     ,@fi-bindings-post-exportp)))))
 
          ,@(and key-recognizer
@@ -1876,16 +1876,16 @@
                       :hints
                       (("Goal"
                         :by (:functional-instance
-                             lem-hash-table$a::keysp-of-keys-when-exportp-rec
+                             lem-table$a::keysp-of-keys-when-exportp-rec
                              ,@fi-bindings-post-exportp)))))))
 
-         (defun ,export-acc (set acc ,hash-table)
-           (declare (xargs :stobjs ,hash-table
+         (defun ,export-acc (set acc ,table)
+           (declare (xargs :stobjs ,table
                            :guard (and (,keys$ap set)
                                        (,exportp-rec acc))
                            :guard-hints
                            (("Goal"
-                             :in-theory (enable ,hash-table$a-theory
+                             :in-theory (enable ,table$a-theory
                                                 set::emptyp)))
                            :measure (set::cardinality set)
                            :hints
@@ -1898,96 +1898,96 @@
                     :exec acc)
                ,(if val-export
                     `(let ((,key (set::head set)))
-                       (stobj-let ((,val (,accessor ,key ,hash-table) ,updater))
+                       (stobj-let ((,val (,accessor ,key ,table) ,updater))
                                   (export)
                                   (,val-export ,val)
-                         (,export-acc (set::tail set) (omap::update ,key export acc) ,hash-table)))
+                         (,export-acc (set::tail set) (omap::update ,key export acc) ,table)))
                     `(let* ((,key (set::head set))
-                            (,val (,accessor ,key ,hash-table)))
-                       (,export-acc (set::tail set) (omap::update ,key ,val acc) ,hash-table)))))
+                            (,val (,accessor ,key ,table)))
+                       (,export-acc (set::tail set) (omap::update ,key ,val acc) ,table)))))
 
-         (defun ,export (,hash-table)
-           (declare (xargs :stobjs ,hash-table))
-           (cons ',hash-table
-                 (,export-acc (,keys ,hash-table) () ,hash-table)))
+         (defun ,export (,table)
+           (declare (xargs :stobjs ,table))
+           (cons ',table
+                 (,export-acc (,keys ,table) () ,table)))
 
          (local
            (defthm ,export-constraints
-             (and (equal (,export-acc ,set acc ,hash-table)
+             (and (equal (,export-acc ,set acc ,table)
                          (if (if (set::emptyp ,set)
                                  (set::emptyp ,set)
                                  (not (,keys$ap ,set)))
                              (omap::mfix acc)
-                             ((lambda (,key acc ,set ,hash-table)
-                                ((lambda (,val ,set ,key acc ,hash-table)
-                                   ((lambda (,export ,hash-table acc ,key ,set)
+                             ((lambda (,key acc ,set ,table)
+                                ((lambda (,val ,set ,key acc ,table)
+                                   ((lambda (,export ,table acc ,key ,set)
                                       (,export-acc (set::tail ,set)
                                                    (omap::update ,key ,export acc)
-                                                   ,hash-table))
+                                                   ,table))
                                     (,(or val-export
                                           val-fixer
                                           'identity)
                                       ,val)
-                                    ,hash-table acc ,key ,set))
-                                 (,accessor$a ,key ,hash-table)
-                                 ,set ,key acc ,hash-table))
+                                    ,table acc ,key ,set))
+                                 (,accessor$a ,key ,table)
+                                 ,set ,key acc ,table))
                               (set::head ,set)
-                              acc ,set ,hash-table)))
-                  (equal (,export ,hash-table)
-                         (cons ',hash-table
-                               (,export-acc (,keys$a ,hash-table)
+                              acc ,set ,table)))
+                  (equal (,export ,table)
+                         (cons ',table
+                               (,export-acc (,keys$a ,table)
                                             nil
-                                            ,hash-table))))
+                                            ,table))))
              :rule-classes ()
              :hints
              (("Goal"
                :do-not-induct t
                :use (:functional-instance
-                     lem-hash-table$a::export-constraints
+                     lem-table$a::export-constraints
                      ,@fi-bindings-post-export)))))
 
          (defthm ,export-tp
-           (and (consp (,export ,hash-table))
-                (true-listp (,export ,hash-table)))
+           (and (consp (,export ,table))
+                (true-listp (,export ,table)))
            :rule-classes :type-prescription
            :hints
            (("Goal"
              :by (:functional-instance
-                  lem-hash-table$a::export-tp
+                  lem-table$a::export-tp
                   ,@fi-bindings-post-export))))
 
          (defthm ,exportp-of-export
-           (,exportp (,export ,hash-table))
+           (,exportp (,export ,table))
            :hints
            (("Goal"
              :by (:functional-instance
-                  lem-hash-table$a::exportp-of-export
+                  lem-table$a::exportp-of-export
                   ,@fi-bindings-post-export))))
 
          (defthm ,export-when-not-recognizer$a
-           (implies (not (,recognizer$a ,hash-table))
-                    (equal (,export ,hash-table)
+           (implies (not (,recognizer$a ,table))
+                    (equal (,export ,table)
                            (,export (,creator$a))))
            :rule-classes
            ((:rewrite :corollary
-                      (implies (and (syntaxp (not (and (consp ,hash-table)
-                                                       (eq (car ,hash-table) ',creator$a))))
-                                    (not (,recognizer$a ,hash-table)))
-                               (equal (,export ,hash-table)
+                      (implies (and (syntaxp (not (and (consp ,table)
+                                                       (eq (car ,table) ',creator$a))))
+                                    (not (,recognizer$a ,table)))
+                               (equal (,export ,table)
                                       (,export (,creator$a))))))
            :hints
            (("Goal"
-             :in-theory (enable ,hash-table$a-aggressive)
+             :in-theory (enable ,table$a-aggressive)
              :by (:functional-instance
-                  lem-hash-table$a::export-when-not-recognizer/copyable
+                  lem-table$a::export-when-not-recognizer/copyable
                   ,@fi-bindings-post-export))))
 
-         (defun ,import-rec (map ,hash-table)
-           (declare (xargs :stobjs ,hash-table
+         (defun ,import-rec (map ,table)
+           (declare (xargs :stobjs ,table
                            :guard (,exportp-rec map)
                            :guard-hints
                            (("Goal"
-                             :in-theory (enable ,hash-table$a-theory
+                             :in-theory (enable ,table$a-theory
                                                 set::emptyp)))
                            :measure (omap::size map)
                            :hints
@@ -1996,19 +1996,19 @@
            (if (mbe :logic (or (omap::emptyp map)
                                (not (,exportp-rec map)))
                     :exec (endp map))
-               (,the-hash-table ,hash-table)
+               (,the-table ,table)
                (mv-let (,key val-export)
                        (omap::head map)
                  ,(if val-import
-                      `(stobj-let ((,val (,accessor ,key ,hash-table) ,updater))
+                      `(stobj-let ((,val (,accessor ,key ,table) ,updater))
                                   (,val)
                                   (,val-import val-export ,val)
-                         (,import-rec (omap::tail map) ,hash-table))
-                      `(let ((,hash-table (,updater ,key val-export ,hash-table)))
-                         (,import-rec (omap::tail map) ,hash-table))))))
+                         (,import-rec (omap::tail map) ,table))
+                      `(let ((,table (,updater ,key val-export ,table)))
+                         (,import-rec (omap::tail map) ,table))))))
 
-         (defun ,import (export ,hash-table)
-           (declare (xargs :stobjs ,hash-table
+         (defun ,import (export ,table)
+           (declare (xargs :stobjs ,table
                            :guard (,exportp export)
                            :guard-hints
                            (("Goal"
@@ -2016,31 +2016,31 @@
            (if (mbt (,exportp export))
                (let* ((map (cdr export))
                       (count (omap::size map))
-                      (,hash-table (,init count nil nil ,hash-table))
-                      (,hash-table (,import-rec map ,hash-table))
-                      (,hash-table (,keys-set (omap::keys map) ,hash-table)))
-                 ,hash-table)
-               (with-local-stobj ,%hash-table
-                 (mv-let (,hash-table ,%hash-table)
-                         (swap-stobjs ,hash-table ,%hash-table)
-                   ,hash-table)
+                      (,table (,init count nil nil ,table))
+                      (,table (,import-rec map ,table))
+                      (,table (,keys-set (omap::keys map) ,table)))
+                 ,table)
+               (with-local-stobj ,%table
+                 (mv-let (,table ,%table)
+                         (swap-stobjs ,table ,%table)
+                   ,table)
                  ,%creator)))
 
          (local
            (defthm ,import-constraints
-             (and (equal (,import-rec map ,hash-table)
+             (and (equal (,import-rec map ,table)
                          (if (if (omap::emptyp map)
                                  (omap::emptyp map)
                                  (not (,exportp-rec map)))
-                             (,fixer$a ,hash-table)
-                             ((lambda (mv map ,hash-table)
-                                ((lambda (,key val-export map ,hash-table)
-                                   ((lambda (,val ,key ,hash-table map val-export)
-                                      ((lambda (,val map ,hash-table ,key)
-                                         ((lambda (,hash-table map)
+                             (,fixer$a ,table)
+                             ((lambda (mv map ,table)
+                                ((lambda (,key val-export map ,table)
+                                   ((lambda (,val ,key ,table map val-export)
+                                      ((lambda (,val map ,table ,key)
+                                         ((lambda (,table map)
                                             (,import-rec (omap::tail map)
-                                                         ,hash-table))
-                                          (,updater$a ,key ,val ,hash-table)
+                                                         ,table))
+                                          (,updater$a ,key ,val ,table)
                                           map))
                                        (,(cond
                                            (val-import)
@@ -2053,104 +2053,104 @@
                                                (declare (ignorable val))
                                                export)))
                                          val-export ,val)
-                                       map ,hash-table ,key))
-                                    (,accessor$a ,key ,hash-table)
-                                    ,key ,hash-table map val-export))
+                                       map ,table ,key))
+                                    (,accessor$a ,key ,table)
+                                    ,key ,table map val-export))
                                  (mv-nth 0 mv)
                                  (mv-nth 1 mv)
-                                 map ,hash-table))
+                                 map ,table))
                               (omap::head map)
-                              map ,hash-table)))
-                  (equal (,import ,export ,hash-table)
+                              map ,table)))
+                  (equal (,import ,export ,table)
                          (if (,exportp ,export)
-                             ((lambda (map ,hash-table)
-                                ((lambda (count map ,hash-table)
-                                   ((lambda (,hash-table map)
-                                      ((lambda (,hash-table map)
-                                         ((lambda (,hash-table) ,hash-table)
-                                          (,keys$a-set (omap::keys map) ,hash-table)))
-                                       (,import-rec map ,hash-table)
+                             ((lambda (map ,table)
+                                ((lambda (count map ,table)
+                                   ((lambda (,table map)
+                                      ((lambda (,table map)
+                                         ((lambda (,table) ,table)
+                                          (,keys$a-set (omap::keys map) ,table)))
+                                       (,import-rec map ,table)
                                        map))
-                                    (,init$a count nil nil ,hash-table)
+                                    (,init$a count nil nil ,table)
                                     map))
                                  (omap::size map)
-                                 map ,hash-table))
+                                 map ,table))
                               (cdr ,export)
-                              ,hash-table)
+                              ,table)
                              (,creator$a))))
              :rule-classes ()
              :hints
              (("Goal"
                :do-not-induct t
                :use (:functional-instance
-                     lem-hash-table$a::import-constraints
+                     lem-table$a::import-constraints
                      ,@fi-bindings-post-import)))))
 
          (defthm ,import-tp
-           (and (consp (,import export ,hash-table))
-                (true-listp (,import export ,hash-table)))
+           (and (consp (,import export ,table))
+                (true-listp (,import export ,table)))
            :rule-classes :type-prescription
            :hints
            (("Goal"
              :by (:functional-instance
-                  lem-hash-table$a::import-tp
+                  lem-table$a::import-tp
                   ,@fi-bindings-post-import))))
 
          (defthm ,recognizer$a-of-import
-           (,recognizer$a (,import export ,hash-table))
+           (,recognizer$a (,import export ,table))
            :hints
            (("Goal"
              :by (:functional-instance
-                  lem-hash-table$a::recognizer/copyable-of-import
+                  lem-table$a::recognizer/copyable-of-import
                   ,@fi-bindings-post-import))))
 
          (defthm ,coupledp-of-import
-           (,coupledp (,import export ,hash-table))
+           (,coupledp (,import export ,table))
            :hints
            (("Goal"
              :do-not-induct t
              :by (:functional-instance
-                  lem-hash-table$a::coupledp-of-import
+                  lem-table$a::coupledp-of-import
                   ,@fi-bindings-post-import)
-             :expand ((,coupledp lem-hash-table$a::hash-table)))))
+             :expand ((,coupledp lem-table$a::table)))))
 
          (defthm ,import-when-not-exportp
            (implies (not (,exportp export))
-                    (equal (,import export ,hash-table)
+                    (equal (,import export ,table)
                            (,creator$a)))
            :hints
            (("Goal"
              :by (:functional-instance
-                  lem-hash-table$a::import-when-not-exportp
+                  lem-table$a::import-when-not-exportp
                   ,@fi-bindings-post-import))))
 
          (defthm ,import-ignores-2
-           (equal (,import export ,hash-table)
+           (equal (,import export ,table)
                   (,import export (,creator$a)))
            :rule-classes
            ((:rewrite :corollary
-                      (implies (syntaxp (not (and (consp ,hash-table)
-                                                  (eq (car ,hash-table) ',creator$a))))
-                               (equal (,import export ,hash-table)
+                      (implies (syntaxp (not (and (consp ,table)
+                                                  (eq (car ,table) ',creator$a))))
+                               (equal (,import export ,table)
                                       (,import export (,creator$a))))))
            :hints
            (("Goal"
              :by (:functional-instance
-                  lem-hash-table$a::import-ignores-2
+                  lem-table$a::import-ignores-2
                   ,@fi-bindings-post-import))))
 
          (defthm ,keys$a-of-import
-           (equal (,keys$a (,import export ,hash-table))
+           (equal (,keys$a (,import export ,table))
                   (and (,exportp export)
                        (omap::keys (cdr export))))
            :hints
            (("Goal"
              :by (:functional-instance
-                  lem-hash-table$a::keys-of-import
+                  lem-table$a::keys-of-import
                   ,@fi-bindings-post-import))))
 
          (defthm ,boundp$a-of-import
-           (equal (,boundp$a ,key (,import export ,hash-table))
+           (equal (,boundp$a ,key (,import export ,table))
                   (and (omap::assoc ,(if key-fixer `(,key-fixer ,key) key)
                                     (cdr export))
                        (,exportp export)))
@@ -2158,11 +2158,11 @@
            (("Goal"
              :do-not-induct t
              :by (:functional-instance
-                  lem-hash-table$a::boundp/copyable-of-import
+                  lem-table$a::boundp/copyable-of-import
                   ,@fi-bindings-post-import))))
 
          (defthm ,accessor$a-of-import
-           (equal (,accessor$a ,key (,import export ,hash-table))
+           (equal (,accessor$a ,key (,import export ,table))
                   (let ((pair (omap::assoc ,(if key-fixer `(,key-fixer ,key) key)
                                            (cdr export))))
                     ,(cond
@@ -2184,52 +2184,52 @@
            :hints
            (("Goal"
              :by (:functional-instance
-                  lem-hash-table$a::accessor/copyable-of-import
+                  lem-table$a::accessor/copyable-of-import
                   ,@fi-bindings-post-import))))
 
          (defthm ,count$a-of-import
-           (equal (,count$a (,import export ,hash-table))
+           (equal (,count$a (,import export ,table))
                   (if (,exportp export)
                       (omap::size (cdr export))
                       0))
            :hints
            (("Goal"
              :by (:functional-instance
-                  lem-hash-table$a::count/copyable-of-import
+                  lem-table$a::count/copyable-of-import
                   ,@fi-bindings-post-import))))
 
          ;; Composition Theorems
          (defthm ,export-of-import
            (implies (,exportp export)
-                    (equal (,export (,import export ,hash-table))
+                    (equal (,export (,import export ,table))
                            export))
            :hints
            (("Goal"
              :by (:functional-instance
-                  lem-hash-table$a::export-of-import
+                  lem-table$a::export-of-import
                   ,@fi-bindings-post-import))))
 
          (defthm ,import-of-export
-           ;; TODO: Remove hypothesis and rewrite to copy of `%HASH-TABLE'
-           (implies (,coupledp ,%hash-table)
-                    (equal (,import (,export ,%hash-table) ,hash-table)
-                           (,fixer$a ,%hash-table)))
+           ;; TODO: Remove hypothesis and rewrite to copy of `%TABLE'
+           (implies (,coupledp ,%table)
+                    (equal (,import (,export ,%table) ,table)
+                           (,fixer$a ,%table)))
            :rule-classes
            ((:rewrite :corollary
-                      (implies (,coupledp (double-rewrite ,%hash-table))
-                               (equal (,import (,export ,%hash-table) ,hash-table)
-                                      (,fixer$a (double-rewrite ,%hash-table))))))
+                      (implies (,coupledp (double-rewrite ,%table))
+                               (equal (,import (,export ,%table) ,table)
+                                      (,fixer$a (double-rewrite ,%table))))))
            :hints
            (("Goal"
              :by (:functional-instance
-                  lem-hash-table$a::import-of-export
+                  lem-table$a::import-of-export
                   ,@fi-bindings-post-import)))))
 
        (deflabel ,export-end)
 
-       (table export ',hash-table ',(list exportp
-                                          export
-                                          import))
+       (table export ',table ',(list exportp
+                                     export
+                                     import))
 
        (deftheory-static ,export-theory
          (set-difference-theories
@@ -2249,38 +2249,38 @@
                          (theory ',export-theory))))))
 
 
-;;;; `MAKE-FRAME-EXPORT-EVENTS'
-(defun make-frame-export-events (frame pkg-witness state)
+;;;; `MAKE-STRUCT-EXPORT-EVENTS'
+(defun make-struct-export-events (struct pkg-witness state)
   (declare (xargs :mode :program
                   :stobjs state
-                  :guard (and (symbolp frame)
+                  :guard (and (symbolp struct)
                               ;; (pkg-witness-p pkg-witness)
                               )
                   :verify-guards nil))
-  (let* ((%frame (symbolicate$ pkg-witness "%" frame))
+  (let* ((%struct (symbolicate$ pkg-witness "%" struct))
 
-         (export (symbolicate$ pkg-witness frame "-EXPORT"))
+         (export (symbolicate$ pkg-witness struct "-EXPORT"))
          (export-begin (symbolicate$ pkg-witness export "-BEGIN"))
          (export-end (symbolicate$ pkg-witness export "-END"))
          (export-theory (symbolicate$ pkg-witness export "-THEORY"))
          (exportp (symbolicate$ pkg-witness export (make-predicate-suffix export)))
-         (import (symbolicate$ pkg-witness frame "-IMPORT"))
+         (import (symbolicate$ pkg-witness struct "-IMPORT"))
 
          (world (w state))
-         (stobj$a-property (stobj$a-property frame world))
-         (frame$a (access frame$a-property stobj$a-property :name))
-         (frame$a-equal (cdr (assoc frame$a (table-alist 'equality world))))
-         (%frame$a (car (getpropc frame$a-equal 'acl2::formals)))
-         (frame$a-theory (symbolicate$ frame$a frame$a "-THEORY"))
-         (frame$a-aggressive (symbolicate$ frame$a frame$a "-AGGRESSIVE"))
-         (recognizer$a (access frame$a-property stobj$a-property :recognizer))
-         (creator$a (access frame$a-property stobj$a-property :creator))
-         (fixer$a (access frame$a-property stobj$a-property :fixer))
+         (stobj$a-property (stobj$a-property struct world))
+         (struct$a (access struct$a-property stobj$a-property :name))
+         (struct$a-equal (cdr (assoc struct$a (table-alist 'equality world))))
+         (%struct$a (car (getpropc struct$a-equal 'acl2::formals)))
+         (struct$a-theory (symbolicate$ struct$a struct$a "-THEORY"))
+         (struct$a-aggressive (symbolicate$ struct$a struct$a "-AGGRESSIVE"))
+         (recognizer$a (access struct$a-property stobj$a-property :recognizer))
+         (creator$a (access struct$a-property stobj$a-property :creator))
+         (fixer$a (access struct$a-property stobj$a-property :fixer))
 
-         (fields (access frame$a-property stobj$a-property :fields))
+         (fields (access struct$a-property stobj$a-property :fields))
          (%fields (loop$ :for field :in fields
                         :collect (symbolicate$ pkg-witness "%" field)))
-         (stobjs (access frame$a-property stobj$a-property :stobjs))
+         (stobjs (access struct$a-property stobj$a-property :stobjs))
          (stobj-property-list (loop$ :for stobj :in stobjs
                                     :collect (and (symbolp stobj)
                                                   (getprop stobj
@@ -2298,8 +2298,8 @@
          (stobj$a-property-list (loop$ :for stobj :in stobjs
                                       :collect (and (symbolp stobj)
                                                     (stobj$a-property stobj world))))
-         (recognizers$a (access frame$a-property stobj$a-property :recognizers))
-         (initial-element-names (access frame$a-property stobj$a-property :initial-elements))
+         (recognizers$a (access struct$a-property stobj$a-property :recognizers))
+         (initial-element-names (access struct$a-property stobj$a-property :initial-elements))
          (creators$a (loop$ :for stobj$a-property :in stobj$a-property-list
                            :collect (and stobj$a-property
                                          (access stobj$a-property stobj$a-property :creator))))
@@ -2310,23 +2310,23 @@
                                  :collect (if stobj-property
                                               `(,creator$a)
                                               initial-element-name)))
-         (fixers$a (access frame$a-property stobj$a-property :fixers))
-         (equivs$a (access frame$a-property stobj$a-property :equivs))
-         (accessors$a (access frame$a-property stobj$a-property :accessors))
+         (fixers$a (access struct$a-property stobj$a-property :fixers))
+         (equivs$a (access struct$a-property stobj$a-property :equivs))
+         (accessors$a (access struct$a-property stobj$a-property :accessors))
 
-         (absstobj-info (getpropc frame 'acl2::absstobj-info))
-         (creator (car (assoc-equal-cadr (access frame$a-property
+         (absstobj-info (getpropc struct 'acl2::absstobj-info))
+         (creator (car (assoc-equal-cadr (access struct$a-property
                                                  stobj$a-property
                                                  :creator)
                                          (cdr absstobj-info))))
-         (%creator (symbolicate$ %frame "%" creator))
-         (the-frame (symbolicate$ frame "THE-" frame))
-         (accessors (loop$ :for accessor$a :in (access frame$a-property
+         (%creator (symbolicate$ %struct "%" creator))
+         (the-struct (symbolicate$ struct "THE-" struct))
+         (accessors (loop$ :for accessor$a :in (access struct$a-property
                                                        stobj$a-property
                                                        :accessors)
                           :collect (car (assoc-equal-cadr accessor$a
                                                           (cdr absstobj-info)))))
-         (updaters (loop$ :for updater$a :in (access frame$a-property
+         (updaters (loop$ :for updater$a :in (access struct$a-property
                                                      stobj$a-property
                                                      :updaters)
                          :collect (car (assoc-equal-cadr updater$a
@@ -2336,9 +2336,9 @@
          (export-list (loop$ :for stobj :in stobjs
                             :collect (and stobj
                                           (cdr (assoc stobj export-alist)))))
-         (coupledp (cdr (assoc frame (table-alist 'coupledp world))))
+         (coupledp (cdr (assoc struct (table-alist 'coupledp world))))
 
-         (copy (cdr (assoc frame (table-alist 'copy world))))
+         (copy (cdr (assoc struct (table-alist 'copy world))))
          (copy-theory (symbolicate$ copy copy "-THEORY"))
 
          ;; Theorem Names
@@ -2435,7 +2435,7 @@
            (in-theory
              (union-theories
               (union-theories (theory 'acl2::ground-zero)
-                              (theory ',frame$a-theory))
+                              (theory ',struct$a-theory))
               (set-difference-theories (current-theory 'prologue-end)
                                        (current-theory 'prologue-begin)))))
 
@@ -2454,11 +2454,11 @@
 
          (local
            (in-theory
-             (enable ,@(strip-cars (cdr (getpropc frame 'acl2::absstobj-info))))))
+             (enable ,@(strip-cars (cdr (getpropc struct 'acl2::absstobj-info))))))
 
          (local
            (in-theory
-             (enable ,@(strip-cars (cdr (getpropc %frame 'acl2::absstobj-info))))))
+             (enable ,@(strip-cars (cdr (getpropc %struct 'acl2::absstobj-info))))))
 
          ,@(and coupledp
                 `((local
@@ -2475,7 +2475,7 @@
          (defun ,exportp (export)
            (declare (xargs :guard t))
            (and (consp export)
-                (equal (car export) ',frame)
+                (equal (car export) ',struct)
                 (true-listp export)
                 (= (len export) ,(1+ (* 2 (len fields))))
                 ,@(loop$ :for field :in fields
@@ -2498,9 +2498,9 @@
            :rule-classes :compound-recognizer)
 
          ;; `EXPORT'
-         (defun ,export (,frame)
-           (declare (xargs :stobjs ,frame))
-           (list ',frame
+         (defun ,export (,struct)
+           (declare (xargs :stobjs ,struct))
+           (list ',struct
                  ,@(loop$ :for field :in fields
                          :as accessor :in accessors
                          :as updater :in updaters
@@ -2508,41 +2508,41 @@
                          :as stobj :in stobjs
                          :append `(,(intern (symbol-name field) "KEYWORD")
                                     ,(if stobj
-                                         `(stobj-let ((,stobj (,accessor ,frame) ,updater))
+                                         `(stobj-let ((,stobj (,accessor ,struct) ,updater))
                                                      (export)
                                                      (,(second export) ,stobj)
                                             export)
-                                         `(,accessor ,frame))))))
+                                         `(,accessor ,struct))))))
 
          (defthm ,export-tp
-           (and (consp (,export ,frame))
-                (true-listp (,export ,frame)))
+           (and (consp (,export ,struct))
+                (true-listp (,export ,struct)))
            :rule-classes :type-prescription)
 
          (defthm ,exportp-of-export
-           (,exportp (,export ,frame)))
+           (,exportp (,export ,struct)))
 
          (defthm ,export-when-not-recognizer$a
-           (implies (not (,recognizer$a ,frame))
-                    (equal (,export ,frame)
+           (implies (not (,recognizer$a ,struct))
+                    (equal (,export ,struct)
                            (,export (,creator$a))))
            :rule-classes
            ((:rewrite :corollary
-                      (implies (and (syntaxp (not (and (consp ,frame)
-                                                       (eq (car ,frame) ',creator$a))))
-                                    (not (,recognizer$a ,frame)))
-                               (equal (,export ,frame)
+                      (implies (and (syntaxp (not (and (consp ,struct)
+                                                       (eq (car ,struct) ',creator$a))))
+                                    (not (,recognizer$a ,struct)))
+                               (equal (,export ,struct)
                                       (,export (,creator$a))))))
            :hints
            (("Goal"
-             :in-theory (enable ,frame$a-aggressive))))
+             :in-theory (enable ,struct$a-aggressive))))
 
          ;; `IMPORT'
-         (defun ,import (export ,frame)
-           (declare (xargs :stobjs ,frame
+         (defun ,import (export ,struct)
+           (declare (xargs :stobjs ,struct
                            :guard (,exportp export)))
            (if (mbt (,exportp export))
-               ,(loop$ :with body := `(,the-frame ,frame)
+               ,(loop$ :with body := `(,the-struct ,struct)
                       :with fields := (reverse fields)
                       :with stobjs := (reverse stobjs)
                       :with export-list := (reverse export-list)
@@ -2559,13 +2559,13 @@
                                             (import (third (car export-list)))
                                             (accessor (car accessors))
                                             (updater (car updaters)))
-                                        `(stobj-let ((,stobj (,accessor ,frame) ,updater))
+                                        `(stobj-let ((,stobj (,accessor ,struct) ,updater))
                                                     (,stobj)
                                                     (,import (nth ,i export) ,stobj)
                                            ,body))))
                           (t
                            (setq body `(let* ((,(car fields) (nth ,i export))
-                                              (,frame (,(car updaters) ,(car fields) ,frame)))
+                                              (,struct (,(car updaters) ,(car fields) ,struct)))
                                          ,body))))
                         (setq fields (cdr fields))
                         (setq stobjs (cdr stobjs))
@@ -2573,39 +2573,39 @@
                         (setq accessors (cdr accessors))
                         (setq updaters (cdr updaters))
                         (setq i (- i 2))))
-               (with-local-stobj ,%frame
-                 (mv-let (,frame ,%frame)
-                         (swap-stobjs ,frame ,%frame)
-                   ,frame)
+               (with-local-stobj ,%struct
+                 (mv-let (,struct ,%struct)
+                         (swap-stobjs ,struct ,%struct)
+                   ,struct)
                  ,%creator)))
 
          (defthm ,import-tp
            ,(if (consp fields)
-                `(and (consp (,import export ,frame))
-                      (true-listp (,import export ,frame)))
-                `(null (,import export ,frame)))
+                `(and (consp (,import export ,struct))
+                      (true-listp (,import export ,struct)))
+                `(null (,import export ,struct)))
            :rule-classes :type-prescription)
 
          (defthm ,recognizer$a-of-import
-           (,recognizer$a (,import export ,frame)))
+           (,recognizer$a (,import export ,struct)))
 
          ,@(and coupledp
                 `((defthm ,coupledp-of-import
-                    (,coupledp (,import export ,frame)))))
+                    (,coupledp (,import export ,struct)))))
 
          (defthm ,import-when-not-exportp
            (implies (not (,exportp export))
-                    (equal (,import export ,frame)
+                    (equal (,import export ,struct)
                            (,creator$a))))
 
          (defthm ,import-ignores-2
-           (equal (,import export ,frame)
+           (equal (,import export ,struct)
                   (,import export (,creator$a)))
            :rule-classes
            ((:rewrite :corollary
-                      (implies (syntaxp (not (and (consp ,frame)
-                                                  (eq (car ,frame) ',creator$a))))
-                               (equal (,import export ,frame)
+                      (implies (syntaxp (not (and (consp ,struct)
+                                                  (eq (car ,struct) ',creator$a))))
+                               (equal (,import export ,struct)
                                       (,import export (,creator$a)))))))
 
          ,@(loop$ :for field :in fields
@@ -2616,7 +2616,7 @@
                  :as export :in export-list
                  :as stobj :in stobjs
                  :collect `(defthm ,(symbolicate$ pkg-witness accessor$a "-OF-" import)
-                             (equal (,accessor$a (,import export ,frame))
+                             (equal (,accessor$a (,import export ,struct))
                                     ,(if stobj
                                          `(if (,exportp export)
                                               (,(third export)
@@ -2628,7 +2628,7 @@
                                               ,initial-element-name)))
                              :rule-classes
                              ((:rewrite :corollary
-                                        (equal (,accessor$a (,import export ,frame))
+                                        (equal (,accessor$a (,import export ,struct))
                                                ,(if stobj
                                                     `(if (,exportp export)
                                                          (,(third export)
@@ -2642,38 +2642,38 @@
          ;; Composition Theorems
          (defthm ,export-of-import
            (implies (,exportp export)
-                    (equal (,export (,import export ,frame))
+                    (equal (,export (,import export ,struct))
                            export))
            :hints
            ((acl2::equal-by-nths-hint)))
 
          (defthm ,import-of-export
-           ;; TODO: Remove hypothesis and rewrite to copy of `%FRAME'
+           ;; TODO: Remove hypothesis and rewrite to copy of `%STRUCT'
            ,(if coupledp
-                `(implies (,coupledp ,%frame)
-                          (equal (,import (,export ,%frame) ,frame)
-                                 (,fixer$a ,%frame)))
-                `(equal (,import (,export ,%frame) ,frame)
-                        (,fixer$a ,%frame)))
+                `(implies (,coupledp ,%struct)
+                          (equal (,import (,export ,%struct) ,struct)
+                                 (,fixer$a ,%struct)))
+                `(equal (,import (,export ,%struct) ,struct)
+                        (,fixer$a ,%struct)))
            :rule-classes
            ((:rewrite :corollary
                       ,(if coupledp
-                           `(implies (,coupledp (double-rewrite ,%frame))
-                                     (equal (,import (,export ,%frame) ,frame)
-                                            (,fixer$a (double-rewrite ,%frame))))
-                           `(equal (,import (,export ,%frame) ,frame)
-                                   (,fixer$a (double-rewrite ,%frame))))))
+                           `(implies (,coupledp (double-rewrite ,%struct))
+                                     (equal (,import (,export ,%struct) ,struct)
+                                            (,fixer$a (double-rewrite ,%struct))))
+                           `(equal (,import (,export ,%struct) ,struct)
+                                   (,fixer$a (double-rewrite ,%struct))))))
            :hints
            (("Goal"
-             :use ((:instance ,frame$a-equal
-                              (,%frame$a (,import (,export ,%frame) ,frame))
-                              (,frame$a (,fixer$a ,%frame))))))))
+             :use ((:instance ,struct$a-equal
+                              (,%struct$a (,import (,export ,%struct) ,struct))
+                              (,struct$a (,fixer$a ,%struct))))))))
 
        (deflabel ,export-end)
 
-       (table export ',frame ',(list exportp
-                                     export
-                                     import))
+       (table export ',struct ',(list exportp
+                                      export
+                                      import))
 
        (deftheory-static ,export-theory
          (set-difference-theories
@@ -2714,9 +2714,9 @@
          (case (access stobj$a-property stobj$a-property :type)
            (vector$a-property
             (make-vector-export-events stobj pkg-witness state))
-           (hash-table$a-property
-            (make-hash-table-export-events stobj pkg-witness state))
-           (frame$a-property
-            (make-frame-export-events stobj pkg-witness state))
+           (table$a-property
+            (make-table-export-events stobj pkg-witness state))
+           (struct$a-property
+            (make-struct-export-events stobj pkg-witness state))
            (t
             (er hard 'define-export "Bad stobj$a-property: ~x0" stobj$a-property)))))))

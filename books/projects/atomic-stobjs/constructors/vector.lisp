@@ -31,6 +31,7 @@
 (in-package "ATOMIC-STOBJS")
 (set-verify-guards-eagerness 2)
 
+(include-book "std/util/bstar" :dir :system)
 (include-book "projects/type-spec/top" :dir :system)
 
 (include-book "../utilities/top")
@@ -38,10 +39,8 @@
 (include-book "vector-a")
 
 
-
-
-;;;; `DEFINE-VECTOR'
-(defmacro define-vector
+;;;; `DEFVECTOR'
+(defmacro defvector
     (vector dimensions
      &key
        (element-type 't element-type-supplied-p)
@@ -157,7 +156,7 @@
                            (symbolicate$ pkg-witness vector "-SET"))))
 
          `(progn
-            (define-vector$c ,vector$c ,dimensions
+            (defvector$c ,vector$c ,dimensions
               ,@(and ,element-type-supplied-p
                      `(:element-type ,element-type))
               ,@(and ,specialize-element-type-supplied-p
@@ -176,7 +175,7 @@
                      `(:pkg-witness ,pkg-witness))
               :debug ,debug)
 
-            (define-vector$a ,vector$a ,dimensions
+            (defvector$a ,vector$a ,dimensions
               ,@(and ,element-recognizer-supplied-p
                      `(:element-recognizer ,element-recognizer))
               ,@(and ,element-fixer-supplied-p
@@ -196,14 +195,14 @@
                      `(:pkg-witness ,pkg-witness))
               :debug ,debug)
 
-            (define-vector$corr ,vector
+            (defvector$corr ,vector
               :logic ,vector$a
               :exec ,vector$c
               ,@(and ,pkg-witness-supplied-p
                      `(:pkg-witness ,pkg-witness))
               :debug ,debug)
 
-            (define-vector$abs ,vector
+            (defvector$abs ,vector
               :logic ,vector$a
               :exec ,vector$c
               :recognizer ,recognizer

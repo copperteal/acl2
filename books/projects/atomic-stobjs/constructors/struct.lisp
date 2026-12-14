@@ -38,9 +38,9 @@
 (include-book "projects/type-spec/top" :dir :system)
 
 (include-book "../utilities/top")
-(include-book "frame-c")
-(include-book "frame-a")
-(include-book "frame-abs")
+(include-book "struct-c")
+(include-book "struct-a")
+(include-book "struct-abs")
 
 
 ;;;; Constants
@@ -54,8 +54,8 @@
     :logic :exec :pkg-witness :debug))
 
 
-;;;; `DEFINE-FRAME' Predicates
-(defun frame-descriptor-p (descriptor)
+;;;; `DEFSTRUCT' Predicates
+(defun struct-descriptor-p (descriptor)
   (declare (xargs :guard t))
   (and (consp descriptor)
        (let ((name (car descriptor))
@@ -87,19 +87,19 @@
                      (symbolp accessor)
                      (symbolp updater)))))))
 
-(defun frame-descriptor-list-p (fds)
+(defun struct-descriptor-list-p (fds)
   (declare (xargs :guard t))
   (if (atom fds)
       (null fds)
-      (and (frame-descriptor-p (car fds))
-           (frame-descriptor-list-p (cdr fds)))))
+      (and (struct-descriptor-p (car fds))
+           (struct-descriptor-list-p (cdr fds)))))
 
-(defun frame-body-p (body)
+(defun struct-body-p (body)
   (declare (xargs :guard t))
   (and (true-listp body)
        (if (consp (car body))
-           (and (frame-descriptor-p (car body))
-                (frame-body-p (cdr body)))
+           (and (struct-descriptor-p (car body))
+                (struct-body-p (cdr body)))
            (and (keyword-value-listp body)
                 (subsetp (evens body) *body-keywords* :test 'eq)
                 (let ((inline (cadr (assoc-keyword :inline body)))
@@ -123,53 +123,53 @@
                        (pkg-witness-p pkg-witness)
                        (booleanp debug)))))))
 
-(defthm frame-body-p-when-frame-descriptor-list-p
-  (implies (frame-descriptor-list-p fds)
-           (frame-body-p fds))
+(defthm struct-body-p-when-struct-descriptor-list-p
+  (implies (struct-descriptor-list-p fds)
+           (struct-body-p fds))
   :hints
   (("Goal"
     :induct (len fds))))
 
-(defun frame-form-p (form)
+(defun struct-form-p (form)
   (declare (xargs :guard t))
   (and (true-listp form)
-       (eq (car form) 'define-frame)
+       (eq (car form) 'defstruct)
        (symbolp (cadr form))
-       (frame-body-p (cddr form))))
+       (struct-body-p (cddr form))))
 
 
-;;;; `DEFINE-FRAME' Parser
+;;;; `DEFSTRUCT' Parser
 (with-books (("std/lists/rev" :dir :system))
   (defun split-body (fds body)
-    (declare (xargs :guard (and (frame-descriptor-list-p fds)
-                                (frame-body-p body))))
+    (declare (xargs :guard (and (struct-descriptor-list-p fds)
+                                (struct-body-p body))))
     (if (or (endp body)
             (atom (car body)))
         (mv (reverse fds) body)
         (split-body (cons (car body) fds) (cdr body))))
 
   (local
-    (defthm frame-descriptor-list-p-of-rev
-      (implies (frame-descriptor-list-p fds)
-               (frame-descriptor-list-p (acl2::rev fds)))
+    (defthm struct-descriptor-list-p-of-rev
+      (implies (struct-descriptor-list-p fds)
+               (struct-descriptor-list-p (acl2::rev fds)))
       :hints
       (("Goal"
-        :in-theory (disable frame-descriptor-p)))))
+        :in-theory (disable struct-descriptor-p)))))
 
   (defthm split-body-values
-    (implies (and (frame-descriptor-list-p fds)
-                  (frame-body-p body))
+    (implies (and (struct-descriptor-list-p fds)
+                  (struct-body-p body))
              (mv-let (fds kvl)
                      (split-body fds body)
-               (and (frame-descriptor-list-p fds)
-                    (frame-body-p kvl)
+               (and (struct-descriptor-list-p fds)
+                    (struct-body-p kvl)
                     (keyword-value-listp kvl))))))
 
 (defun parse-fds (fds fields element-types element-type-supplies
                   recognizers fixers equivs
                   initial-elements initial-element-supplies
                   accessors updaters)
-  (declare (xargs :guard (and (frame-descriptor-list-p fds)
+  (declare (xargs :guard (and (struct-descriptor-list-p fds)
                               (symbol-listp fields)
                               (true-listp element-types)
                               (boolean-listp element-type-supplies)
@@ -222,7 +222,7 @@
                    (cons updater updaters)))))
 
 (defun parse-kvl (kvl)
-  (declare (xargs :guard (and (frame-body-p kvl)
+  (declare (xargs :guard (and (struct-body-p kvl)
                               (keyword-value-listp kvl))))
   (let* ((inline-supplied-p (assoc-keyword :inline kvl))
          (inline (if inline-supplied-p
@@ -248,7 +248,7 @@
         pkg-witness pkg-witness-supplied-p debug)))
 
 (defun parse-form (form)
-  (declare (xargs :guard (frame-form-p form)))
+  (declare (xargs :guard (struct-form-p form)))
   (let ((body (cddr form)))
     (mv-let (fds kvl)
             (split-body () body)
@@ -272,9 +272,9 @@
               pkg-witness pkg-witness-supplied-p debug))))))
 
 
-;;;; `DEFINE-FRAME'
-(defmacro define-frame (&whole form frame &body body)
-  (declare (xargs :guard (frame-form-p form))
+;;;; `DEFSTRUCT'
+(defmacro defstruct (&whole form struct &body body)
+  (declare (xargs :guard (struct-form-p form))
            (ignore body))
   (mv-let (fields element-types element-type-supplies
                   recognizers fixers equivs
@@ -291,7 +291,7 @@
               *constructor-output*)
 
        (make-event
-         (let* ((frame ',frame)
+         (let* ((struct ',struct)
                 (logic ',logic)
                 (exec ',exec)
                 (pkg-witness (pkg-witness-fix (if ',pkg-witness-supplied-p
@@ -326,19 +326,19 @@
 
                 (debug ',debug)
 
-                (frame$a (or logic
-                             (symbolicate$ pkg-witness frame "$A")))
-                (frame$c (or exec
-                             (symbolicate$ pkg-witness frame "$C")))
+                (struct$a (or logic
+                              (symbolicate$ pkg-witness struct "$A")))
+                (struct$c (or exec
+                              (symbolicate$ pkg-witness struct "$C")))
                 (recognizer (or recognizer
-                                (symbolicate$ pkg-witness frame (make-predicate-suffix frame))))
+                                (symbolicate$ pkg-witness struct (make-predicate-suffix struct))))
                 (creator (or creator
-                             (symbolicate$ pkg-witness "CREATE-" frame)))
+                             (symbolicate$ pkg-witness "CREATE-" struct)))
                 (fixer (or fixer
-                           (symbolicate$ pkg-witness frame "-FIX"))))
+                           (symbolicate$ pkg-witness struct "-FIX"))))
 
            `(progn
-              (define-frame$c ,frame$c
+              (defstruct$c ,struct$c
                 ,@(loop$ :for field :in fields
                         :as element-type :in element-types
                         :as element-type-supplied-p :in element-type-supplies
@@ -358,7 +358,7 @@
                        `(:pkg-witness ,pkg-witness))
                 :debug ,debug)
 
-              (define-frame$a ,frame$a
+              (defstruct$a ,struct$a
                 ,@(loop$ :for field :in fields
                         :as recognizer :in recognizers
                         :as fixer :in fixers
@@ -381,14 +381,14 @@
                        `(:pkg-witness ,pkg-witness))
                 :debug ,debug)
 
-              (define-frame$corr ,frame
-                :logic ,frame$a
-                :exec ,frame$c
+              (defstruct$corr ,struct
+                :logic ,struct$a
+                :exec ,struct$c
                 ,@(and ,pkg-witness-supplied-p
                        `(:pkg-witness ,pkg-witness))
                 :debug ,debug)
 
-              (define-frame$abs ,frame
+              (defstruct$abs ,struct
                 ,@(loop$ :for field :in fields
                         :as accessor :in accessors
                         :as updater :in updaters
@@ -400,8 +400,8 @@
                                                  `(:updater ,updater))
                                           ,@(and stobj-property
                                                  `(:stobj ,element-type))))
-                :logic ,frame$a
-                :exec ,frame$c
+                :logic ,struct$a
+                :exec ,struct$c
                 :recognizer ,recognizer
                 :creator ,creator
                 :fixer ,fixer
@@ -411,14 +411,14 @@
                        `(:pkg-witness ,pkg-witness))
                 :debug ,debug)
 
-              (defmacro ,(symbolicate$ pkg-witness "THE-" frame) (,frame)
-                (declare (xargs :guard (symbolp ,frame)))
-                `(mbe :logic ,(list ',fixer ,frame)
-                      :exec ,,frame))
+              (defmacro ,(symbolicate$ pkg-witness "THE-" struct) (,struct)
+                (declare (xargs :guard (symbolp ,struct)))
+                `(mbe :logic ,(list ',fixer ,struct)
+                      :exec ,,struct))
 
               (in-theory
                 (disable ,(symbolicate$ (if ,pkg-witness-supplied-p
                                             pkg-witness
-                                            frame$c)
-                                        frame$c
+                                            struct$c)
+                                        struct$c
                                         "-THEORY")))))))))

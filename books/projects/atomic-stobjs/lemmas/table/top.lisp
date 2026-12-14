@@ -31,7 +31,11 @@
 (set-verify-guards-eagerness 2)
 
 #|
+(include-book "insertion-closure")
+(include-book "set-equiv-lemmas")
+(include-book "mergesort-lemmas")
+(include-book "oset-defuns")
+(include-book "oset-types")
 (include-book "c")
 (include-book "a")
-(include-book "abs")
 |#

@@ -30,19 +30,19 @@
 (in-package "ACL2")
 (set-verify-guards-eagerness 2)
 
-(include-book "../constructors/hash-table-c")
+(include-book "../constructors/table-c")
 
-(atomic-stobjs::define-hash-table$c ht$c/nargs-eq eq)
-(atomic-stobjs::define-hash-table$c ht$c/nargs-eq-nil eq
+(atomic-stobjs::deftable$c ht$c/nargs-eq eq)
+(atomic-stobjs::deftable$c ht$c/nargs-eq-nil eq
   :copyable nil)
-(atomic-stobjs::define-hash-table$c ht$c/nargs-eql eql)
-(atomic-stobjs::define-hash-table$c ht$c/nargs-eql-nil eql
+(atomic-stobjs::deftable$c ht$c/nargs-eql eql)
+(atomic-stobjs::deftable$c ht$c/nargs-eql-nil eql
   :copyable nil)
-(atomic-stobjs::define-hash-table$c ht$c/nargs-hons-equal hons-equal)
-(atomic-stobjs::define-hash-table$c ht$c/nargs-hons-equal-nil hons-equal
+(atomic-stobjs::deftable$c ht$c/nargs-hons-equal hons-equal)
+(atomic-stobjs::deftable$c ht$c/nargs-hons-equal-nil hons-equal
   :copyable nil)
-(atomic-stobjs::define-hash-table$c ht$c/nargs-equal equal)
-(atomic-stobjs::define-hash-table$c ht$c/nargs-equal-nil equal
+(atomic-stobjs::deftable$c ht$c/nargs-equal equal)
+(atomic-stobjs::deftable$c ht$c/nargs-equal-nil equal
   :copyable nil)
 
 
@@ -52,69 +52,69 @@
 ;;   :non-memoizable t
 ;;   :non-executable t)
 
-;; (atomic-stobjs::define-hash-table$c ht$c/eql-foo$c eql
+;; (atomic-stobjs::deftable$c ht$c/eql-foo$c eql
 ;;   :element-type foo$c)
 
-;; (atomic-stobjs::define-hash-table$c ht$c/eql-foo$c-nil eql
+;; (atomic-stobjs::deftable$c ht$c/eql-foo$c-nil eql
 ;;   :element-type foo$c
 ;;   :copyable nil)
 
 
 ;;;; type t
-(atomic-stobjs::define-hash-table$c ht$c/t-0 hons-equal
+(atomic-stobjs::deftable$c ht$c/t-0 hons-equal
   :element-type t
   :default-value t)
 
-(atomic-stobjs::define-hash-table$c ht$c/t-1 hons-equal
+(atomic-stobjs::deftable$c ht$c/t-1 hons-equal
   :element-type t
   :default-value nil)
 
-(atomic-stobjs::define-hash-table$c ht$c/t-2 hons-equal
+(atomic-stobjs::deftable$c ht$c/t-2 hons-equal
   :element-type t
   :default-value t
   :copyable nil)
 
-(atomic-stobjs::define-hash-table$c ht$c/t-3 hons-equal
+(atomic-stobjs::deftable$c ht$c/t-3 hons-equal
   :element-type t
   :default-value nil
   :copyable nil)
 
 
 ;;;; type boolean
-(atomic-stobjs::define-hash-table$c ht$c/bool-0 hons-equal
+(atomic-stobjs::deftable$c ht$c/bool-0 hons-equal
   :element-type (member t nil)
   :default-value t)
 
-(atomic-stobjs::define-hash-table$c ht$c/bool-1 hons-equal
+(atomic-stobjs::deftable$c ht$c/bool-1 hons-equal
   :element-type (member t nil)
   :default-value nil)
 
-(atomic-stobjs::define-hash-table$c ht$c/bool-2 hons-equal
+(atomic-stobjs::deftable$c ht$c/bool-2 hons-equal
   :element-type (member t nil)
   :default-value t
   :copyable nil)
 
-(atomic-stobjs::define-hash-table$c ht$c/bool-3 hons-equal
+(atomic-stobjs::deftable$c ht$c/bool-3 hons-equal
   :element-type (member t nil)
   :default-value nil
   :copyable nil)
 
 
 ;;;; type (un)signed-byte
-(atomic-stobjs::define-hash-table$c ht$c/unsigned-byte-0 eq
+(atomic-stobjs::deftable$c ht$c/unsigned-byte-0 eq
   :element-type unsigned-byte
   :default-value 0)
 
-(atomic-stobjs::define-hash-table$c ht$c/signed-byte-1 eq
+(atomic-stobjs::deftable$c ht$c/signed-byte-1 eq
   :element-type signed-byte
   :default-value -1)
 
-(atomic-stobjs::define-hash-table$c ht$c/unsigned-byte-2 eq
+(atomic-stobjs::deftable$c ht$c/unsigned-byte-2 eq
   :element-type unsigned-byte
   :default-value 0
   :copyable nil)
 
-(atomic-stobjs::define-hash-table$c ht$c/signed-byte-3 eq
+(atomic-stobjs::deftable$c ht$c/signed-byte-3 eq
   :element-type signed-byte
   :default-value -1
   :copyable nil)

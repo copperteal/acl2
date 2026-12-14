@@ -35,15 +35,15 @@
 (include-book "vector-abs")
 (include-book "vector")
 
-(include-book "hash-table-c")
-(include-book "hash-table-a")
-(include-book "hash-table-abs")
-(include-book "hash-table")
+(include-book "table-c")
+(include-book "table-a")
+(include-book "table-abs")
+(include-book "table")
 
-(include-book "frame-c")
-(include-book "frame-a")
-(include-book "frame-abs")
-(include-book "frame")
+(include-book "struct-c")
+(include-book "struct-a")
+(include-book "struct-abs")
+(include-book "struct")
 
 (include-book "congruent")
 (include-book "copy")
