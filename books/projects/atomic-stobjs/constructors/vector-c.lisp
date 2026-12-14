@@ -343,17 +343,18 @@
   (declare (xargs :mode :program
                   :guard (and (alistp tmp)
                               (vector$c-property-p property))))
-  (let ((contents (access vector$c-property property :contents))
-        (element-type (access vector$c-property property :element-type))
-        (default-length (access vector$c-property property :default-length))
-        (element-stobj-property (cdr (assoc :element-stobj-property tmp)))
-        (weaken-element-type (cdr (assoc :weaken-element-type tmp)))
-        (initial-element-val (cdr (assoc :initial-element-val tmp)))
-        (resizable (access vector$c-property property :resizable))
-        (doublets (define-vector$c/make-defstobj-doublets property))
-        (inline (cdr (assoc :inline tmp)))
-        (memoizable (access vector$c-property property :memoizable))
-        (executable (cdr (assoc :executable tmp))))
+  (b* ((contents (access vector$c-property property :contents))
+       (element-type (access vector$c-property property :element-type))
+       (default-length (access vector$c-property property :default-length))
+       (element-stobj-property (cdr (assoc :element-stobj-property tmp)))
+       (weaken-element-type (cdr (assoc :weaken-element-type tmp)))
+       (initial-element-val (cdr (assoc :initial-element-val tmp)))
+       (resizable (access vector$c-property property :resizable))
+       (doublets (define-vector$c/make-defstobj-doublets property))
+       (inline (cdr (assoc :inline tmp)))
+       (memoizable (access vector$c-property property :memoizable))
+       (executable (cdr (assoc :executable tmp))))
+
     `(defstobj ,(access vector$c-property property :name)
        (,contents :type (acl2::array ,element-type (,default-length))
                   ,@(and (not element-stobj-property)
@@ -374,18 +375,19 @@
   (declare (xargs :mode :program
                   :guard (and (alistp tmp)
                               (vector$c-property-p property))))
-  (let ((element-recognizer$a (cdr (assoc :element-recognizer$a tmp)))
-        (element-creator$a (cdr (assoc :element-creator$a tmp)))
-        (default-length (access vector$c-property property :default-length))
-        (element-type (access vector$c-property property :element-type))
-        (initial-element (access vector$c-property property :initial-element))
-        (contents-recognizer (access vector$c-property property :contents-recognizer))
-        (recognizer (access vector$c-property property :recognizer))
-        (creator (access vector$c-property property :creator))
-        (length (access vector$c-property property :length))
-        (resizer (access vector$c-property property :resizer))
-        (accessor (access vector$c-property property :accessor))
-        (updater (access vector$c-property property :updater)))
+  (b* ((element-recognizer$a (cdr (assoc :element-recognizer$a tmp)))
+       (element-creator$a (cdr (assoc :element-creator$a tmp)))
+       (default-length (access vector$c-property property :default-length))
+       (element-type (access vector$c-property property :element-type))
+       (initial-element (access vector$c-property property :initial-element))
+       (contents-recognizer (access vector$c-property property :contents-recognizer))
+       (recognizer (access vector$c-property property :recognizer))
+       (creator (access vector$c-property property :creator))
+       (length (access vector$c-property property :length))
+       (resizer (access vector$c-property property :resizer))
+       (accessor (access vector$c-property property :accessor))
+       (updater (access vector$c-property property :updater)))
+
     `((lem/vector$c::default-length (lambda ()
                                       ,default-length))
       (lem/vector$c::element-recognizer ,(or element-recognizer$a
@@ -423,7 +425,7 @@
 
        (element-recognizer$a (cdr (assoc :element-recognizer$a tmp)))
        (element-creator$a (cdr (assoc :element-creator$a tmp)))
-       (fi-bindings (cdr (assoc :fi-bindings tmp)))
+       (fi-bindings (define-vector$c/make-fi-bindings tmp property))
 
        ;; Theorem Names
        (recognizer-of-creator (symbolicate$ pkg-witness recognizer "-OF-" creator))
@@ -440,35 +442,64 @@
        (accessor-of-creator (symbolicate$ pkg-witness accessor "-OF-" creator))
        (accessor-of-resizer (symbolicate$ pkg-witness accessor "-OF-" resizer))
        (accessor-of-updater (symbolicate$ pkg-witness accessor "-OF-" updater)))
-    `((local
-        (make-event
-          `(encapsulate ()
-             (set-ignore-ok t)
 
-             ,@(loop$ :for lem-fi :in lem/vector$c::*constraints*
-                     :as cor-fi :in (sublis ',(doublets-to-alist fi-bindings)
-                                            lem/vector$c::*constraints*)
-                     :append (b* (((list & flg & lemmas)
-                                   lem-fi)
-                                  ((list fn & constraints &)
-                                   cor-fi))
-                               (if flg
-                                   (loop$ :for lem :in lemmas
-                                         :collect
-                                         `(defthm ,(symbolicate$ ',pkg-witness fn "-" (second lem) "-FI")
-                                            (and ,@constraints)
-                                            :rule-classes ()
-                                            :hints
-                                            (("Goal"
-                                              :use ((:functional-instance ,(second lem)
-                                                                          ,@',fi-bindings))))))
-                                   `((defthm ,(symbolicate$ ',pkg-witness fn "-" (second lemmas) "-FI")
-                                       ,constraints
-                                       :rule-classes ()
-                                       :hints
-                                       (("Goal"
-                                         :use ((:functional-instance ,(second lemmas)
-                                                                     ,@',fi-bindings))))))))))))
+    `((set-ignore-ok t)
+
+      (local
+        (defthm-fi default-length-fi
+          t
+          :rule-classes ()
+          :theorem lem/vector$c::natp-of-default-length
+          :bindings ,fi-bindings))
+
+      (local
+        (defthm-fi contents-recognizer-fi
+          t
+          :rule-classes ()
+          :theorem lem/vector$c::contents-recognizer
+          :bindings ,fi-bindings))
+
+      (local
+        (defthm-fi recognizer-fi
+          t
+          :rule-classes ()
+          :theorem lem/vector$c::recognizer
+          :bindings ,fi-bindings))
+
+      (local
+        (defthm-fi creator-fi
+          t
+          :rule-classes ()
+          :theorem lem/vector$c::creator
+          :bindings ,fi-bindings))
+
+      (local
+        (defthm-fi length-fi
+          t
+          :rule-classes ()
+          :theorem lem/vector$c::length
+          :bindings ,fi-bindings))
+
+      (local
+        (defthm-fi resizer-fi
+          t
+          :rule-classes ()
+          :theorem lem/vector$c::resizer
+          :bindings ,fi-bindings))
+
+      (local
+        (defthm-fi accessor-fi
+          t
+          :rule-classes ()
+          :theorem lem/vector$c::accessor
+          :bindings ,fi-bindings))
+
+      (local
+        (defthm-fi updater-fi
+          t
+          :rule-classes ()
+          :theorem lem/vector$c::updater
+          :bindings ,fi-bindings))
 
       (local
         (in-theory
@@ -578,8 +609,6 @@
             *constructor-output*)
      (make-event
        (b* (((mv tmp property) (define-vector$c/parse-form ',form state))
-            (fi-bindings (define-vector$c/make-fi-bindings tmp property))
-            (tmp (acons :fi-bindings fi-bindings tmp))
 
             (name (access vector$c-property property :name))
             (element-stobj-property (cdr (assoc :element-stobj-property tmp)))
@@ -598,7 +627,6 @@
                                             property
                                             :default-length))
                     (default-length-val (cdr (assoc :default-length-val tmp))))
-; We do not define the default length if it is already a defined constant.
                 (and (not (getpropc default-length 'acl2::const))
                      `((defconst ,default-length ,default-length-val))))
 
@@ -606,8 +634,6 @@
                                              property
                                              :initial-element))
                     (initial-element-val (cdr (assoc :initial-element-val tmp))))
-; We do not define an initial element for a stobj-valued elements, or if it is
-; already a defined constant.
                 (and (not element-stobj-property)
                      (not (getpropc initial-element 'acl2::const))
                      `((defconst ,initial-element ,initial-element-val))))

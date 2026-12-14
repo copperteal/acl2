@@ -235,14 +235,6 @@
                       accessor
                       updater))
 
-(encapsulate ()
-  (local
-    (include-book "../../utilities/top"))
-
-  (make-event
-    `(defconst *constraints*
-       ',(collect-constraint-info *exports* (w state)))))
-
 (in-theory
   (disable contents-recognizer
            (contents-recognizer)

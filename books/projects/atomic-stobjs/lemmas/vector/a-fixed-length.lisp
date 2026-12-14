@@ -640,17 +640,19 @@
 
 
 ;;;; EQUIV-REC
-(defun equiv-rec-induction (bound vector1 vector2)
-  (declare (xargs :guard (natp bound)))
-  (if (zp bound)
-      (list bound vector1 vector2)
-      (equiv-rec-induction (1- bound) vector1 vector2)))
+(local
+  (defun equiv-rec-induction (bound vector1 vector2)
+    (declare (xargs :guard (natp bound)))
+    (if (zp bound)
+        (list bound vector1 vector2)
+        (equiv-rec-induction (1- bound) vector1 vector2))))
 
-(defthm equiv-rec-ind
-  t
-  :rule-classes
-  ((:induction :pattern (equiv-rec bound vector1 vector2)
-               :scheme (equiv-rec-induction bound vector1 vector2))))
+(local
+  (defthm equiv-rec-ind
+    t
+    :rule-classes
+    ((:induction :pattern (equiv-rec bound vector1 vector2)
+                 :scheme (equiv-rec-induction bound vector1 vector2)))))
 
 (local
   (in-theory
@@ -921,7 +923,7 @@
 
 
 ;;;; Extensionality
-(defun-sk vector-same-elements (vector1 vector2)
+(defun-sk same-elements (vector1 vector2)
   (declare (xargs :guard (and (recognizer vector1)
                               (recognizer vector2))
                   :type-prescription :none))
@@ -932,64 +934,64 @@
   :rewrite :direct
   :skolem-name vector-index)
 
-(defthm booleanp-of-vector-same-elements
-  (booleanp (vector-same-elements vector1 vector2))
+(defthm booleanp-of-same-elements
+  (booleanp (same-elements vector1 vector2))
   :rule-classes :type-prescription)
 
 (local
   (in-theory
-    (disable vector-same-elements
-             vector-same-elements-necc)))
+    (disable same-elements
+             same-elements-necc)))
 
 (encapsulate ()
   (local
-    (defthm vector-same-elements-reflexive
-      (vector-same-elements x x)
+    (defthm same-elements-reflexive
+      (same-elements x x)
       :hints
       (("Goal"
-        :expand ((vector-same-elements x x))))))
+        :expand ((same-elements x x))))))
 
   (local
-    (defthm vector-same-elements-symmetric
-      (implies (vector-same-elements x y)
-               (vector-same-elements y x))
+    (defthm same-elements-symmetric
+      (implies (same-elements x y)
+               (same-elements y x))
       :hints
       (("Goal"
-        :in-theory (enable vector-same-elements-necc)
-        :expand ((vector-same-elements y x))))))
+        :in-theory (enable same-elements-necc)
+        :expand ((same-elements y x))))))
 
   (local
-    (defthm vector-same-elements-transitive
-      (implies (and (vector-same-elements x y)
-                    (vector-same-elements y z))
-               (vector-same-elements x z))
+    (defthm same-elements-transitive
+      (implies (and (same-elements x y)
+                    (same-elements y z))
+               (same-elements x z))
       :rule-classes ()
       :hints
       (("Goal"
-        :in-theory (enable vector-same-elements-necc)
-        :expand ((vector-same-elements x z))))))
+        :in-theory (enable same-elements-necc)
+        :expand ((same-elements x z))))))
 
-  (defequiv vector-same-elements
+  (defequiv same-elements
     :hints
     (("Goal"
-      :use vector-same-elements-transitive))))
+      :use same-elements-transitive))))
 
-(defrefinement equiv vector-same-elements
+(defrefinement equiv same-elements
   :hints
   (("Goal"
-    :expand ((vector-same-elements x y)))))
+    :expand ((same-elements x y)))))
 
 (encapsulate ()
   (local
     (defthm %vector-extensionality-lemma-2
       (implies (and (recognizer vector1)
                     (recognizer vector2)
-                    (vector-same-elements vector1 vector2))
+                    (same-elements vector1 vector2))
                (equiv-rec bound vector1 vector2))
       :rule-classes ()
       :hints
       (("Subgoal *1/2"
-        :use ((:instance vector-same-elements-necc
+        :use ((:instance same-elements-necc
                          (index (+ -1 bound))))))))
 
   (local
@@ -998,20 +1000,20 @@
                     (recognizer vector2)
                     (equiv-rec (length vector1)
                                vector1 vector2))
-               (vector-same-elements vector1 vector2))
+               (same-elements vector1 vector2))
       :rule-classes ()
       :hints
       (("Goal"
         :in-theory (disable equiv-def)
         :use equiv
-        :expand ((vector-same-elements vector1 vector2))))))
+        :expand ((same-elements vector1 vector2))))))
 
   (local
     (defthm %vector-extensionality-lemma-0
       (implies (and (recognizer vector1)
                     (recognizer vector2))
                (iff (equiv-rec (length vector1) vector1 vector2)
-                    (vector-same-elements vector1 vector2)))
+                    (same-elements vector1 vector2)))
       :rule-classes ()
       :hints
       (("Subgoal 2"
@@ -1039,7 +1041,7 @@
     :hints
     (("Goal"
       :do-not-induct t
-      :in-theory (enable vector-same-elements
+      :in-theory (enable same-elements
                          vector-equality)
       :use %vector-extensionality-lemma-0))))
 
@@ -1603,8 +1605,7 @@
                       updater
                       equiv-rec
                       equiv
-                      equiv-rec-induction
-                      vector-same-elements
+                      same-elements
                       vector-index
                       copy-rec
                       copy
@@ -1614,14 +1615,6 @@
                       export
                       import-rec
                       import))
-
-(encapsulate ()
-  (local
-    (include-book "../../utilities/top"))
-
-  (make-event
-    `(defconst *constraints*
-       ',(collect-constraint-info *exports* (w state)))))
 
 (in-theory
   (disable recognizer-rec
@@ -1650,9 +1643,7 @@
            (equiv-rec)
            equiv
            (equiv)
-           equiv-rec-induction
-           (equiv-rec-induction)
-           vector-same-elements
+           same-elements
            copy-rec
            (copy-rec)
            copy

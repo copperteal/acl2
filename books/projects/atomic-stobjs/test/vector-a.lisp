@@ -55,7 +55,6 @@
   :element-recognizer natp
   :element-fixer nfix
   :element-equiv nat-equiv
-  :element nat
   :initial-element 0
   :resizable t)
 
@@ -63,7 +62,6 @@
   :element-recognizer natp
   :element-fixer nfix
   :element-equiv nat-equiv
-  :element nat
   :initial-element 0
   :resizable nil)
 
@@ -71,7 +69,6 @@
   :element-recognizer natp
   :element-fixer nfix
   :element-equiv nat-equiv
-  :element nat
   :initial-element 0
   :resizable t)
 
@@ -79,7 +76,6 @@
   :element-recognizer natp
   :element-fixer nfix
   :element-equiv nat-equiv
-  :element nat
   :initial-element 0
   :resizable nil)
 
@@ -90,7 +86,6 @@
   :element-recognizer booleanp
   :element-fixer bool-fix
   :element-equiv iff
-  :element b
   :initial-element t
   :resizable t)
 
@@ -98,7 +93,6 @@
   :element-recognizer booleanp
   :element-fixer bool-fix
   :element-equiv iff
-  :element b
   :initial-element t
   :resizable nil)
 
@@ -106,7 +100,6 @@
   :element-recognizer booleanp
   :element-fixer bool-fix
   :element-equiv iff
-  :element b
   :initial-element t
   :resizable t)
 
@@ -114,6 +107,5 @@
   :element-recognizer booleanp
   :element-fixer bool-fix
   :element-equiv iff
-  :element b
   :initial-element t
   :resizable nil)

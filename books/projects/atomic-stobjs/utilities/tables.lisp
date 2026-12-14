@@ -205,6 +205,7 @@
    name
    ((recognizer . creator)
     (fixer . equiv))
+   (copy exportp export . import)
    . extra)
   t)
 
@@ -216,56 +217,59 @@
        (legal-variablep (access stobj$a-property x :recognizer))
        (legal-variablep (access stobj$a-property x :creator))
        (legal-variablep (access stobj$a-property x :fixer))
-       (legal-variablep (access stobj$a-property x :equiv))))
+       (legal-variablep (access stobj$a-property x :equiv))
+       (legal-variablep (access stobj$a-property x :copy))
+       (legal-variablep (access stobj$a-property x :exportp))
+       (legal-variablep (access stobj$a-property x :export))
+       (legal-variablep (access stobj$a-property x :import))))
 
 (defrec vector$a-property
   (name
    ((recognizer . creator)
     (fixer . equiv))
-   ((index
-     element
+   (copy exportp export . import)
+   ((element-type
+     initial-element
      element-recognizer
      element-creator
      element-fixer
-     element-equiv
-     initial-element)
-    (resizable . default-length)
+     element-equiv)
+    (default-length . resizable)
     (length
      resizer
      accessor
-     updater)
-    (theory fi-bindings . fi-constraints)
-    pkg-witness))
+     updater))
+   theory . pkg-witness)
   nil)
 
 (defun vector$a-property-p (x)
   (declare (xargs :guard t))
   (and (weak-vector$a-property-p x)
        (stobj$a-property-p x)
-       (legal-variablep (access vector$a-property x :index))
-       (legal-variablep (access vector$a-property x :element))
+       (or (null (access vector$a-property x :element-type))
+           (legal-variablep (access vector$a-property x :element-type)))
        (or (null (access vector$a-property x :element-recognizer))
            (legal-variablep (access vector$a-property x :element-recognizer)))
        (or (null (access vector$a-property x :element-creator))
            (legal-variablep (access vector$a-property x :element-creator)))
-       (or (symbolp (access vector$a-property x :element-fixer))
+       (or (null (access vector$a-property x :element-fixer))
            (legal-variablep (access vector$a-property x :element-fixer)))
-       (legal-variablep (access vector$a-property x :element-equiv))
+       (or (null (access vector$a-property x :element-equiv))
+           (legal-variablep (access vector$a-property x :element-equiv)))
        (booleanp (access vector$a-property x :resizable))
        (legal-constantp (access vector$a-property x :default-length))
        (legal-variablep (access vector$a-property x :length))
        (legal-variablep (access vector$a-property x :resizer))
        (legal-variablep (access vector$a-property x :accessor))
        (legal-variablep (access vector$a-property x :updater))
-       (symbolp (access vector$a-property x :theory))
-       (symbol-doublet-listp (access vector$a-property x :fi-bindings))
-       (legal-constantp (access vector$a-property x :fi-constraints))
+       (legal-variablep (access vector$a-property x :theory))
        (pkg-witness-p (access vector$a-property x :pkg-witness))))
 
 (defrec hash-table$a-property
   (name
    ((recognizer . creator)
     (fixer . equiv))
+   (copy exportp export . import)
    ((key
      key-recognizer
      default-key
@@ -287,7 +291,8 @@
      clear
      init)
     ;; TODO: drop `KEYS' field
-    keys))
+    keys)
+   theory . pkg-witness)
   nil)
 
 (defun hash-table$a-property-p (x)
@@ -329,6 +334,7 @@
   (name
    ((recognizer . creator)
     (fixer . equiv))
+   (copy exportp export . import)
    (fields
     recognizers
     initial-elements
@@ -337,7 +343,8 @@
     stobjs
     accessors
     updaters
-    view))
+    view)
+   theory . pkg-witness)
   nil)
 
 (defun frame$a-property-p (x)
