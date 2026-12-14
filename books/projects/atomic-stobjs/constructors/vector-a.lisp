@@ -38,6 +38,7 @@
 (include-book "std/util/bstar" :dir :system)
 
 (include-book "../utilities/top")
+(include-book "../lemmas/vector/nat-defuns")
 
 
 ;;;; `DEFINE-VECTOR$A/PARSE-FORM'
