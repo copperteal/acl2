@@ -1,4 +1,4 @@
-;;; Copyright 2025 J. David Taylor
+;;; Copyright 2026 J. David Taylor
 ;;;
 ;;; Redistribution and use in source and binary forms, with or without
 ;;; modification, are permitted provided that the following conditions are met:
@@ -719,8 +719,9 @@
         (let* ((,l ,(if resizable
                         `(,length ,name2)
                         default-length))
-               ,@(and resizable
-                      `((,name1 (,resizer ,l ,name1)))))
+               (,name1 ,(if resizable
+                            `(,resizer ,l ,name1)
+                            `(,fixer ,name1))))
           (,copy-rec ,l ,name1 ,name2)))
 
       (defun ,exportp-rec (,x)
@@ -1025,6 +1026,7 @@
        (updater-oob (symbolicate$ pkg-witness updater "-OOB"))
        (updater-of-updater-same (symbolicate$ pkg-witness updater "-OF-" updater "-SAME"))
        (updater-of-updater-diff (symbolicate$ pkg-witness updater "-OF-" updater "-DIFF"))
+       (updater-of-accessor (symbolicate$ pkg-witness updater "-OF-" accessor))
 
        (extensionality (symbolicate$ pkg-witness name "-EXTENSIONALITY"))
 
@@ -1037,6 +1039,7 @@
        (x (symbolicate$ pkg-witness "X"))
        (l1 (symbolicate$ pkg-witness l 1))
        (l2 (symbolicate$ pkg-witness l 2))
+       (b (symbolicate$ pkg-witness "B"))
        (i (symbolicate$ pkg-witness "I"))
        (i1 (symbolicate$ pkg-witness i 1))
        (i2 (symbolicate$ pkg-witness i 2))
@@ -1723,6 +1726,24 @@
           :by (:functional-instance lem/vector$a::equiv-implies-equal-updater-3
                                     ,@fi-bindings))))
 
+      (defcong nat-equiv equal (,copy-rec ,b ,name1 ,name2) 1
+        :hints
+        (("Goal"
+          :by (:functional-instance lem/vector$a::nat-equiv-implies-equal-copy-rec-1
+                                    ,@fi-bindings))))
+
+      (defcong ,equiv equal (,copy-rec ,b ,name1 ,name2) 2
+        :hints
+        (("Goal"
+          :by (:functional-instance lem/vector$a::equiv-implies-equal-copy-rec-2
+                                    ,@fi-bindings))))
+
+      (defcong ,equiv equal (,copy-rec ,b ,name1 ,name2) 3
+        :hints
+        (("Goal"
+          :by (:functional-instance lem/vector$a::equiv-implies-equal-copy-rec-3
+                                    ,@fi-bindings))))
+
       (defcong ,equiv equal (,copy ,name1 ,name2) 1
         :hints
         (("Goal"
@@ -1867,6 +1888,12 @@
         :theorem lem/vector$a::updater-of-updater-diff
         :bindings ,fi-bindings)
 
+      (defthm-fi ,updater-of-accessor
+        (equal (,updater ,i (,accessor ,i ,name) ,name)
+               (,fixer ,name))
+        :theorem lem/vector$a::updater-of-accessor
+        :bindings ,fi-bindings)
+
       (defthmd ,extensionality
         (implies (and (,recognizer ,name1)
                       (,recognizer ,name2))
@@ -1949,7 +1976,9 @@
 
             (begin-label (symbolicate$ pkg-witness name "-BEGIN"))
             (end-label (symbolicate$ pkg-witness name "-END"))
-            (theory (access vector$a-property property :theory)))
+            (theory (access vector$a-property property :theory))
+            (exportp (access vector$a-property property :exportp))
+            (exportp-rec (symbolicate$ pkg-witness exportp "-REC")))
 
          `(progn
             (deflabel ,begin-label)
@@ -2010,10 +2039,13 @@
             (deflabel ,end-label)
 
             (deftheory-static ,theory
-              (strip-theory
-               (set-difference-theories
-                (current-theory ',end-label)
-                (current-theory ',begin-label))))
+              (union-theories
+               (strip-theory
+                (set-difference-theories
+                 (current-theory ',end-label)
+                 (current-theory ',begin-label)))
+               '((:e ,exportp-rec)
+                 (:e ,exportp))))
 
             (in-theory
               (union-theories (current-theory ',begin-label)

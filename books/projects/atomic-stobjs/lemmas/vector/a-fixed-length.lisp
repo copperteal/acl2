@@ -921,6 +921,21 @@
   (("Goal"
     :in-theory (enable vector-equality))))
 
+(encapsulate ()
+  (local
+    (defthm updater-of-accessor-lemma
+      (equiv-rec bound
+                 (updater index (accessor index vector)
+                          vector)
+                 vector)))
+
+  (defthm updater-of-accessor
+    (equal (updater index (accessor index vector) vector)
+           (fixer vector))
+    :hints
+    (("Goal"
+      :in-theory (enable vector-equality)))))
+
 
 ;;;; Extensionality
 (defun-sk same-elements (vector1 vector2)
@@ -1156,6 +1171,12 @@
                (t
                 (accessor index vector1)))))))
 
+(defcong nat-equiv equal (copy-rec bound vector1 vector2) 1)
+
+(defcong equiv equal (copy-rec bound vector1 vector2) 2)
+
+(defcong equiv equal (copy-rec bound vector1 vector2) 3)
+
 (local
   (in-theory
     (disable copy-rec)))
@@ -1166,7 +1187,9 @@
   (declare (xargs :guard (and (recognizer vector1)
                               (recognizer vector2))
                   :type-prescription :none))
-  (copy-rec (default-length) vector1 vector2))
+  (let* ((length2 (default-length))
+         (vector1 (fixer vector1)))
+    (copy-rec length2 vector1 vector2)))
 
 (defthm recognizer-of-copy
   (recognizer (copy vector1 vector2))
