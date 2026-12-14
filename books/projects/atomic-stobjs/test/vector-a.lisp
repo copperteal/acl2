@@ -36,43 +36,43 @@
 
 
 ;;;; Concrete Tests
-(atomic-stobjs::define-vector$a vec/0 0
+(atomic-stobjs::defvector$a vec/0 0
   :resizable nil)
 
-(atomic-stobjs::define-vector$a vec/1 #xbabe
+(atomic-stobjs::defvector$a vec/1 #xbabe
   :resizable nil)
 
-(atomic-stobjs::define-vector$a vec/2 0
+(atomic-stobjs::defvector$a vec/2 0
   :resizable t)
 
-(atomic-stobjs::define-vector$a vec/3 #xbabe
+(atomic-stobjs::defvector$a vec/3 #xbabe
   :resizable t)
 
 
 ;;;; `NATP' Elements
 ;;; dimensions, element-type, resizable
-(atomic-stobjs::define-vector$a vec$a/10-nat-t 10
+(atomic-stobjs::defvector$a vec$a/10-nat-t 10
   :element-recognizer natp
   :element-fixer nfix
   :element-equiv nat-equiv
   :initial-element 0
   :resizable t)
 
-(atomic-stobjs::define-vector$a vec$a/10-nat-nil 10
+(atomic-stobjs::defvector$a vec$a/10-nat-nil 10
   :element-recognizer natp
   :element-fixer nfix
   :element-equiv nat-equiv
   :initial-element 0
   :resizable nil)
 
-(atomic-stobjs::define-vector$a vec$a/0-nat-t 0
+(atomic-stobjs::defvector$a vec$a/0-nat-t 0
   :element-recognizer natp
   :element-fixer nfix
   :element-equiv nat-equiv
   :initial-element 0
   :resizable t)
 
-(atomic-stobjs::define-vector$a vec$a/0-nat-nil 0
+(atomic-stobjs::defvector$a vec$a/0-nat-nil 0
   :element-recognizer natp
   :element-fixer nfix
   :element-equiv nat-equiv
@@ -82,28 +82,28 @@
 
 ;;;; `BOOLEANP' Elements
 ;;; dimensions, element-type, resizable
-(atomic-stobjs::define-vector$a vec$a/10-boolean-t 10
+(atomic-stobjs::defvector$a vec$a/10-boolean-t 10
   :element-recognizer booleanp
   :element-fixer bool-fix
   :element-equiv iff
   :initial-element t
   :resizable t)
 
-(atomic-stobjs::define-vector$a vec$a/10-boolean-nil 10
+(atomic-stobjs::defvector$a vec$a/10-boolean-nil 10
   :element-recognizer booleanp
   :element-fixer bool-fix
   :element-equiv iff
   :initial-element t
   :resizable nil)
 
-(atomic-stobjs::define-vector$a vec$a/0-boolean-t 0
+(atomic-stobjs::defvector$a vec$a/0-boolean-t 0
   :element-recognizer booleanp
   :element-fixer bool-fix
   :element-equiv iff
   :initial-element t
   :resizable t)
 
-(atomic-stobjs::define-vector$a vec$a/0-boolean-nil 0
+(atomic-stobjs::defvector$a vec$a/0-boolean-nil 0
   :element-recognizer booleanp
   :element-fixer bool-fix
   :element-equiv iff

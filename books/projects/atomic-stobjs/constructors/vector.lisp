@@ -36,9 +36,10 @@
 (include-book "../utilities/top")
 (include-book "vector-c")
 (include-book "vector-a")
-(include-book "vector-abs")
 
 
+
+
 ;;;; `DEFINE-VECTOR'
 (defmacro define-vector
     (vector dimensions

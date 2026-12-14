@@ -41,17 +41,17 @@
 (include-book "../lemmas/vector/nat-defuns")
 
 
-;;;; `DEFINE-VECTOR$A/PARSE-FORM'
-(defun define-vector$a/parse-form (form state)
+;;;; `DEFVECTOR$A/PARSE-FORM'
+(defun defvector$a/parse-form (form state)
   (declare (xargs :mode :program
                   :stobjs state
                   :guard (true-listp form)))
   (b* (((list* & name dimensions kvl) form)
        ((unless (legal-variablep name))
-        (mv-er 2 hard 'define-vector$a
+        (mv-er 2 hard 'defvector$a
                "Invalid stobj name: ~x0." name))
        ((unless (keyword-value-listp kvl))
-        (mv-er 2 hard 'define-vector$a
+        (mv-er 2 hard 'defvector$a
                "Invalid form: ~x0." form))
 
        (pkg-witness (let ((suppliedp (assoc-keyword :pkg-witness kvl)))
@@ -72,7 +72,7 @@
                                     (let ((qval (getpropc dimensions 'acl2::const)))
                                       (and (quotep qval)
                                            (natp (unquote qval))))))))))
-        (mv-er 2 hard 'define-vector$a
+        (mv-er 2 hard 'defvector$a
                "Invalid stobj array dimensions: ~x0." dimensions))
        ((mv default-length default-length-val)
         (cond
@@ -89,7 +89,7 @@
            (mv (car dimensions)
                (getpropc (car dimensions) 'acl2::const)))
           (t
-           (mv-er 2 hard 'define-vector$a
+           (mv-er 2 hard 'defvector$a
                   "GUARD VIOLATION: ~x0" :dimensions))))
 
        (recognizer (let ((recognizer (assoc-keyword :recognizer kvl)))
@@ -97,98 +97,98 @@
                          (second recognizer)
                          (symbolicate$ pkg-witness name (make-predicate-suffix name)))))
        ((unless (legal-variablep recognizer))
-        (mv-er 2 hard 'define-vector$a
+        (mv-er 2 hard 'defvector$a
                "~x0 is not a legal variable name." recognizer))
        (creator (let ((creator (assoc-keyword :creator kvl)))
                   (if creator
                       (second creator)
                       (symbolicate$ pkg-witness "CREATE-" name))))
        ((unless (legal-variablep creator))
-        (mv-er 2 hard 'define-vector$a
+        (mv-er 2 hard 'defvector$a
                "~x0 is not a legal variable name." creator))
        (fixer (let ((fixer (assoc-keyword :fixer kvl)))
                 (if fixer
                     (second fixer)
                     (symbolicate$ pkg-witness name "-FIX"))))
        ((unless (legal-variablep fixer))
-        (mv-er 2 hard 'define-vector$a
+        (mv-er 2 hard 'defvector$a
                "~x0 is not a legal variable name." fixer))
        (equiv (let ((equiv (assoc-keyword :equiv kvl)))
                 (if equiv
                     (second equiv)
                     (symbolicate$ pkg-witness name "-EQV"))))
        ((unless (legal-variablep equiv))
-        (mv-er 2 hard 'define-vector$a
+        (mv-er 2 hard 'defvector$a
                "~x0 is not a legal variable name." equiv))
        (length (let ((length (assoc-keyword :length kvl)))
                  (if length
                      (second length)
                      (symbolicate$ pkg-witness name "-LEN"))))
        ((unless (legal-variablep length))
-        (mv-er 2 hard 'define-vector$a
+        (mv-er 2 hard 'defvector$a
                "~x0 is not a legal variable name." length))
        (resizer (let ((resizer (assoc-keyword :resizer kvl)))
                   (if resizer
                       (second resizer)
                       (symbolicate$ pkg-witness name "-RSZ"))))
        ((unless (legal-variablep resizer))
-        (mv-er 2 hard 'define-vector$a
+        (mv-er 2 hard 'defvector$a
                "~x0 is not a legal variable name." resizer))
        (accessor (let ((accessor (assoc-keyword :accessor kvl)))
                    (if accessor
                        (second accessor)
                        (symbolicate$ pkg-witness name "-REF"))))
        ((unless (legal-variablep accessor))
-        (mv-er 2 hard 'define-vector$a
+        (mv-er 2 hard 'defvector$a
                "~x0 is not a legal variable name." accessor))
        (updater (let ((updater (assoc-keyword :updater kvl)))
                   (if updater
                       (second updater)
                       (symbolicate$ pkg-witness name "-SET"))))
        ((unless (legal-variablep updater))
-        (mv-er 2 hard 'define-vector$a
+        (mv-er 2 hard 'defvector$a
                "~x0 is not a legal variable name." updater))
        (copy (let ((copy (assoc-keyword :copy kvl)))
                (if copy
                    (second copy)
                    (symbolicate$ pkg-witness name "-COPY"))))
        ((unless (legal-variablep copy))
-        (mv-er 2 hard 'define-vector$a
+        (mv-er 2 hard 'defvector$a
                "~x0 is not a legal variable name." copy))
        (export (let ((export (assoc-keyword :export kvl)))
                  (if export
                      (second export)
                      (symbolicate$ pkg-witness name "-EXPORT"))))
        ((unless (legal-variablep export))
-        (mv-er 2 hard 'define-vector$a
+        (mv-er 2 hard 'defvector$a
                "~x0 is not a legal variable name." export))
        (exportp (let ((exportp (assoc-keyword :exportp kvl)))
                   (if exportp
                       (second exportp)
                       (symbolicate$ pkg-witness export (make-predicate-suffix export)))))
        ((unless (legal-variablep exportp))
-        (mv-er 2 hard 'define-vector$a
+        (mv-er 2 hard 'defvector$a
                "~x0 is not a legal variable name." exportp))
        (import (let ((import (assoc-keyword :import kvl)))
                  (if import
                      (second import)
                      (symbolicate$ pkg-witness name "-IMPORT"))))
        ((unless (legal-variablep import))
-        (mv-er 2 hard 'define-vector$a
+        (mv-er 2 hard 'defvector$a
                "~x0 is not a legal variable name." import))
 
        (debug (let ((debug (assoc-keyword :debug kvl)))
                 (and debug
                      (second debug))))
        ((unless (booleanp debug))
-        (mv-er 2 hard 'define-vector$a
+        (mv-er 2 hard 'defvector$a
                "If provided, ~x0 must be boolean." :debug))
        (resizable (let ((resizable (assoc-keyword :resizable kvl)))
                     (if resizable
                         (second resizable)
                         t)))
        ((unless (booleanp resizable))
-        (mv-er 2 hard 'define-vector$a
+        (mv-er 2 hard 'defvector$a
                "If provided, ~x0 must be boolean." :resizable))
 
        (element-type (let ((element-type (assoc-keyword :element-type kvl)))
@@ -200,7 +200,7 @@
                                     (getpropc element-type 'acl2::stobj)))
        ((unless (or (null element-type)
                     element-stobj-property))
-        (mv-er 2 hard 'define-vector$a
+        (mv-er 2 hard 'defvector$a
                "~x0 must be a stobj name or NIL: ~x1."
                :element-type element-type))
        (initial-element (let ((initial-element (assoc-keyword :initial-element kvl)))
@@ -213,7 +213,7 @@
                    (getpropc initial-element 'acl2::const))
                   (t
                    t)))
-        (mv-er 2 hard 'define-vector$a
+        (mv-er 2 hard 'defvector$a
                "Bad ~x0: ~x1.  If ~x0 is provided, ~x2 must be a NIL and ~
                ~x0 must satisfy it.  Here, ~x2 is ~x3."
                :initial-element initial-element
@@ -247,7 +247,7 @@
                                 'nil))))
        ((unless (or (null element-recognizer)
                     (legal-variablep element-recognizer)))
-        (mv-er 2 hard 'define-vector$a
+        (mv-er 2 hard 'defvector$a
                "~x0 is not a legal variable name." element-recognizer))
        (element-creator (and element-stobj$a-property
                              (access stobj$a-property
@@ -255,7 +255,7 @@
                                      :creator)))
        ((unless (or (null element-creator)
                     (legal-variablep element-creator)))
-        (mv-er 2 hard 'define-vector$a
+        (mv-er 2 hard 'defvector$a
                "~x0 is not a legal variable name." element-creator))
        (element-fixer (let ((element-fixer (assoc-keyword :element-fixer kvl)))
                         (cond
@@ -269,7 +269,7 @@
                            'nil))))
        ((unless (or (null element-fixer)
                     (legal-variablep element-fixer)))
-        (mv-er 2 hard 'define-vector$a
+        (mv-er 2 hard 'defvector$a
                "~x0 is not a legal variable name." element-fixer))
        (element-equiv (let ((element-equiv (assoc-keyword :element-equiv kvl)))
                         (cond
@@ -283,7 +283,7 @@
                            'nil))))
        ((unless (or (null element-equiv)
                     (legal-variablep element-equiv)))
-        (mv-er 2 hard 'define-vector$a
+        (mv-er 2 hard 'defvector$a
                "~x0 is not a legal variable name." element-equiv))
        (element-copy (and element-stobj$a-property
                           (access stobj$a-property element-stobj$a-property :copy)))
@@ -333,8 +333,8 @@
               :pkg-witness pkg-witness))))
 
 
-;;;; `DEFINE-VECTOR$A/ELEMENT-CONSTRAINTS'
-(defun define-vector$a/element-constraints (tmp property)
+;;;; `DEFVECTOR$A/ELEMENT-CONSTRAINTS'
+(defun defvector$a/element-constraints (tmp property)
   (declare (xargs :mode :program
                   :guard (and (alistp tmp)
                               (vector$a-property-p property))))
@@ -444,8 +444,8 @@
 
 
 
-;;;; `DEFINE-VECTOR$A/MAKE-DEFUNS'
-(defun define-vector$a/make-defuns (tmp property)
+;;;; `DEFVECTOR$A/MAKE-DEFUNS'
+(defun defvector$a/make-defuns (tmp property)
   (declare (xargs :mode :program
                   :guard (and (alistp tmp)
                               (vector$a-property-p property))))
@@ -824,8 +824,8 @@
             (,creator))))))
 
 
-;;;; `DEFINE-VECTOR$A/MAKE-FI-BINDINGS'
-(defun define-vector$a/make-fi-bindings (tmp property)
+;;;; `DEFVECTOR$A/MAKE-FI-BINDINGS'
+(defun defvector$a/make-fi-bindings (tmp property)
   (declare (xargs :mode :program
                   :guard (and (alistp tmp)
                               (vector$a-property-p property))))
@@ -939,8 +939,8 @@
       (lem/vector$a::import ,import))))
 
 
-;;;; `DEFINE-VECTOR$A/MAKE-THEOREMS'
-(defun define-vector$a/make-theorems (tmp property)
+;;;; `DEFVECTOR$A/MAKE-THEOREMS'
+(defun defvector$a/make-theorems (tmp property)
   (declare (xargs :mode :program
                   :guard (and (alistp tmp)
                               (vector$a-property-p property))))
@@ -984,7 +984,7 @@
        (element-export-p (cdr (assoc :element-export-p tmp)))
        (element-export (cdr (assoc :element-export tmp)))
        (element-import (cdr (assoc :element-import tmp)))
-       (fi-bindings (define-vector$a/make-fi-bindings tmp property))
+       (fi-bindings (defvector$a/make-fi-bindings tmp property))
 
        ;; Theorem Names
        (booleanp-of-recognizer (symbolicate$ pkg-witness "BOOLEANP-OF-" recognizer))
@@ -1960,15 +1960,15 @@
         :bindings ,fi-bindings))))
 
 
-;;;; `DEFINE-VECTOR$A-FN'
-(defun define-vector$a-fn (form debug)
+;;;; `DEFVECTOR$A-FN'
+(defun defvector$a-fn (form debug)
   (declare (xargs :mode :program
                   :guard (true-listp form)))
   `(with-output
      ,@(and (not debug)
             *constructor-output*)
      (make-event
-       (b* (((mv tmp property) (define-vector$a/parse-form ',form state))
+       (b* (((mv tmp property) (defvector$a/parse-form ',form state))
 
             (name (access vector$a-property property :name))
             (element-stobj-property (cdr (assoc :element-stobj-property tmp)))
@@ -2000,7 +2000,7 @@
 
             (encapsulate ()
 
-              ,@(define-vector$a/element-constraints tmp property)
+              ,@(defvector$a/element-constraints tmp property)
 
               (local
                 (deflabel end-of-prologue))
@@ -2032,9 +2032,9 @@
                            (in-theory
                              (enable (:e ,element-recognizer)))))))
 
-              ,@(define-vector$a/make-defuns tmp property)
+              ,@(defvector$a/make-defuns tmp property)
 
-              ,@(define-vector$a/make-theorems tmp property))
+              ,@(defvector$a/make-theorems tmp property))
 
             (deflabel ,end-label)
 
@@ -2054,8 +2054,8 @@
             (table stobj$a ',name ',property))))))
 
 
-;;;; `DEFINE-VECTOR$A'
-(defmacro define-vector$a
+;;;; `DEFVECTOR$A'
+(defmacro defvector$a
     (&whole form
        name dimensions
      &key
@@ -2104,4 +2104,4 @@
                    import
 
                    pkg-witness))
-  (define-vector$a-fn form debug))
+  (defvector$a-fn form debug))

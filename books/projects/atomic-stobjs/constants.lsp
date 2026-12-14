@@ -30,11 +30,9 @@
 (in-package "ATOMIC-STOBJS")
 
 (defconst *exports*
-  '(define-vector$c
-    define-vector$a
-    define-vector$corr
-    define-vector$abs
-    define-vector
+  '(defvector$c
+    defvector$a
+    defvector
 
     define-hash-table$c
     define-hash-table$a
