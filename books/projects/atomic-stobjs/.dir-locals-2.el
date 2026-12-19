@@ -14,6 +14,7 @@
 
                (eval . (put 'defvector 'common-lisp-indent-function 2))
                (eval . (put 'defvector$a 'common-lisp-indent-function 2))
+               (eval . (put 'defvector$abs 'common-lisp-indent-function 1))
                (eval . (put 'defvector$c 'common-lisp-indent-function 2))
 
                )))

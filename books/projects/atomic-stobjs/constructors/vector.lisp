@@ -32,135 +32,101 @@
 (set-verify-guards-eagerness 2)
 
 (include-book "std/util/bstar" :dir :system)
-(include-book "projects/type-spec/top" :dir :system)
 
 (include-book "../utilities/top")
 (include-book "vector-c")
 (include-book "vector-a")
+(include-book "vector-abs")
 
 
 ;;;; `DEFVECTOR'
 (defmacro defvector
-    (vector dimensions
+    (name dimensions
      &key
+       (logic 'nil)
+       (exec 'nil)
+
        (element-type 't element-type-supplied-p)
-       (specialize-element-type 'nil specialize-element-type-supplied-p)
+       (initial-element 'nil initial-element-supplied-p)
+       (weaken-element-type 'nil weaken-element-type-supplied-p)
        (element-recognizer 'nil element-recognizer-supplied-p)
        (element-fixer 'nil element-fixer-supplied-p)
        (element-equiv 'nil element-equiv-supplied-p)
-       (element 'nil element-supplied-p)
-       (initial-element 'nil initial-element-supplied-p)
        (resizable 't resizable-supplied-p)
 
        (inline 't inline-supplied-p)
        (memoizable 'nil memoizable-supplied-p)
        (executable 'nil executable-supplied-p)
 
-       (recognizer 'nil)
-       (creator 'nil)
-       (fixer 'nil)
-       (length 'nil)
-       (resizer 'nil)
-       (accessor 'nil)
-       (updater 'nil)
-
-       (logic 'nil)
-       (exec 'nil)
+       (recognizer 'nil recognizer-supplied-p)
+       (creator 'nil creator-supplied-p)
+       (clear 'nil clear-supplied-p)
+       (fixer 'nil fixer-supplied-p)
+       (equiv 'nil equiv-supplied-p)
+       (length 'nil length-supplied-p)
+       (resizer 'nil resizer-supplied-p)
+       (accessor 'nil accessor-supplied-p)
+       (updater 'nil updater-supplied-p)
+       (copy 'nil copy-supplied-p)
+       (export 'nil export-supplied-p)
+       (import 'nil import-supplied-p)
 
        (pkg-witness 'nil pkg-witness-supplied-p)
-       (debug 'nil))
+       (debug 'nil debug-supplied-p))
 
-  (declare (xargs :guard (and (symbolp vector)
-                              (or (and (consp dimensions)
-                                       (natp (car dimensions))
-                                       (null (cdr dimensions)))
-                                  (natp dimensions))
-                              (if (acl2-type-spec-p element-type)
-                                  (typep$ initial-element element-type)
-                                  (symbolp element-type))
-                              (booleanp specialize-element-type)
-                              (symbolp element-recognizer)
-                              (symbolp element-fixer)
-                              (symbolp element-equiv)
-                              (symbolp element)
-                              (booleanp resizable)
-                              (booleanp inline)
-                              (booleanp memoizable)
-                              (booleanp executable)
-                              (symbol-listp (list recognizer
-                                                  creator
-                                                  fixer
-                                                  length
-                                                  resizer
-                                                  accessor
-                                                  updater))
-                              (symbolp logic)
-                              (symbolp exec)
-                              ;; (pkg-witness-p pkg-witness)
-                              (booleanp debug))))
-
+  (declare (xargs :guard t))
   `(with-output
      ,@(and (not debug)
             *constructor-output*)
 
      (make-event
-       (let* ((vector ',vector)
-              (logic ',logic)
-              (exec ',exec)
-              (pkg-witness (pkg-witness-fix (if ',pkg-witness-supplied-p
-                                                ',pkg-witness
-                                                (current-package state))))
-              (dimensions ',dimensions)
-              (element-type ',element-type)
-              (stobj-property (and (symbolp element-type)
-                                   (getpropc element-type 'acl2::stobj)))
-              (specialize-element-type ',specialize-element-type)
-              (element-recognizer ',element-recognizer)
-              (element-fixer ',element-fixer)
-              (element-equiv ',element-equiv)
-              (element ',element)
-              (initial-element ',initial-element)
-              (resizable ',resizable)
+       (b* ((pkg-witness (pkg-witness-fix (if (and ',pkg-witness-supplied-p
+                                                   (symbolp ',pkg-witness))
+                                              ',pkg-witness
+                                              (current-package state))))
+            (name ',name)
+            (name$c (or ',exec
+                        (symbolicate$ pkg-witness name "$C")))
+            (name$a (or ',logic
+                        (symbolicate$ pkg-witness name "$A")))
+            (dimensions ',dimensions)
 
-              (inline ',inline)
-              (memoizable ',memoizable)
-              (executable ',executable)
+            (recognizer ',recognizer)
+            (creator ',creator)
+            (clear ',clear)
+            (fixer ',fixer)
+            (equiv ',equiv)
+            (length ',length)
+            (resizer ',resizer)
+            (accessor ',accessor)
+            (updater ',updater)
+            (copy ',copy)
+            (export ',export)
+            (import ',import)
 
-              (recognizer ',recognizer)
-              (creator ',creator)
-              (fixer ',fixer)
-              (length ',length)
-              (resizer ',resizer)
-              (accessor ',accessor)
-              (updater ',updater)
+            (resizable ',resizable)
+            (inline ',inline)
+            (memoizable ',memoizable)
+            (executable ',executable)
 
-              (debug ',debug)
+            (element-type ',element-type)
+            (element-type$a (and (symbolp element-type)
+                                 (getpropc element-type 'acl2::stobj)
+                                 (access stobj$abs-property element-type :name$a)))
+            (initial-element ',initial-element)
+            (weaken-element-type ',weaken-element-type)
+            (element-recognizer ',element-recognizer)
+            (element-fixer ',element-fixer)
+            (element-equiv ',element-equiv)
 
-              (vector$a (or logic
-                            (symbolicate$ pkg-witness vector "$A")))
-              (vector$c (or exec
-                            (symbolicate$ pkg-witness vector "$C")))
-              (recognizer (or recognizer
-                              (symbolicate$ pkg-witness vector (make-predicate-suffix vector))))
-              (creator (or creator
-                           (symbolicate$ pkg-witness "CREATE-" vector)))
-              (fixer (or fixer
-                         (symbolicate$ pkg-witness vector "-FIX")))
-              (length (or length
-                          (symbolicate$ pkg-witness vector "-LEN")))
-              (resizer (or resizer
-                           (symbolicate$ pkg-witness vector "-RSZ")))
-              (accessor (or accessor
-                            (symbolicate$ pkg-witness vector "-REF")))
-              (updater (or updater
-                           (symbolicate$ pkg-witness vector "-SET"))))
+            (debug ',debug))
 
          `(progn
-            (defvector$c ,vector$c ,dimensions
+            (defvector$c ,name$c ,dimensions
               ,@(and ,element-type-supplied-p
                      `(:element-type ,element-type))
-              ,@(and ,specialize-element-type-supplied-p
-                     `(:specialize-element-type ,specialize-element-type))
+              ,@(and ,weaken-element-type-supplied-p
+                     `(:weaken-element-type ,weaken-element-type))
               ,@(and ,initial-element-supplied-p
                      `(:initial-element ,initial-element))
               ,@(and ,resizable-supplied-p
@@ -169,63 +135,60 @@
                      `(:inline ,inline))
               ,@(and ,memoizable-supplied-p
                      `(:memoizable ,memoizable))
-              ,@(and ,executable-supplied-p
-                     `(:executable ,executable))
               ,@(and ,pkg-witness-supplied-p
                      `(:pkg-witness ,pkg-witness))
-              :debug ,debug)
+              ,@(and ,debug-supplied-p
+                     `(:debug ,debug)))
 
-            (defvector$a ,vector$a ,dimensions
+            (defvector$a ,name$a ,dimensions
+              ,@(and ,element-type-supplied-p
+                     element-type$a
+                     `(:element-type ,element-type$a))
+              ,@(and ,initial-element-supplied-p
+                     `(:initial-element ,initial-element))
               ,@(and ,element-recognizer-supplied-p
                      `(:element-recognizer ,element-recognizer))
               ,@(and ,element-fixer-supplied-p
                      `(:element-fixer ,element-fixer))
               ,@(and ,element-equiv-supplied-p
                      `(:element-equiv ,element-equiv))
-              ,@(and (or ,element-supplied-p
-                         stobj-property)
-                     `(:element ,(if stobj-property
-                                     element-type
-                                     element)))
-              ,@(and ,initial-element-supplied-p
-                     `(:initial-element ,initial-element))
               ,@(and ,resizable-supplied-p
                      `(:resizable ,resizable))
               ,@(and ,pkg-witness-supplied-p
                      `(:pkg-witness ,pkg-witness))
-              :debug ,debug)
+              ,@(and ,debug-supplied-p
+                     `(:debug ,debug)))
 
-            (defvector$corr ,vector
-              :logic ,vector$a
-              :exec ,vector$c
-              ,@(and ,pkg-witness-supplied-p
-                     `(:pkg-witness ,pkg-witness))
-              :debug ,debug)
-
-            (defvector$abs ,vector
-              :logic ,vector$a
-              :exec ,vector$c
-              :recognizer ,recognizer
-              :creator ,creator
-              :fixer ,fixer
-              :length ,length
-              :resizer ,resizer
-              :accessor ,accessor
-              :updater ,updater
+            (defvector$abs ,name
+              :logic ,name$a
+              :exec ,name$c
+              ,@(and ,recognizer-supplied-p
+                     `(:recognizer ,recognizer))
+              ,@(and ,creator-supplied-p
+                     `(:creator ,creator))
+              ,@(and ,clear-supplied-p
+                     `(:clear ,clear))
+              ,@(and ,fixer-supplied-p
+                     `(:fixer ,fixer))
+              ,@(and ,equiv-supplied-p
+                     `(:equiv ,equiv))
+              ,@(and ,length-supplied-p
+                     `(:length ,length))
+              ,@(and ,resizer-supplied-p
+                     `(:resizer ,resizer))
+              ,@(and ,accessor-supplied-p
+                     `(:accessor ,accessor))
+              ,@(and ,updater-supplied-p
+                     `(:updater ,updater))
+              ,@(and ,copy-supplied-p
+                     `(:copy ,copy))
+              ,@(and ,export-supplied-p
+                     `(:export ,export))
+              ,@(and ,import-supplied-p
+                     `(:import ,import))
               ,@(and ,executable-supplied-p
                      `(:executable ,executable))
               ,@(and ,pkg-witness-supplied-p
                      `(:pkg-witness ,pkg-witness))
-              :debug ,debug)
-
-            (defmacro ,(symbolicate$ pkg-witness "THE-" vector) (,vector)
-              (declare (xargs :guard (symbolp ,vector)))
-              `(mbe :logic ,(list ',fixer ,vector)
-                    :exec ,,vector))
-
-            (in-theory
-              (disable ,(symbolicate$ (if ,pkg-witness-supplied-p
-                                          pkg-witness
-                                          vector$c)
-                                      vector$c
-                                      "-THEORY"))))))))
+              ,@(and ,debug-supplied-p
+                     `(:debug ,debug))))))))
