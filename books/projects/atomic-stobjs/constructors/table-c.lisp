@@ -31,18 +31,18 @@
 (set-verify-guards-eagerness 2)
 
 #|
-(include-book "../lemmas/table-c")
+(include-book "../lemmas/table/c")
 |#
 
 (include-book "std/util/bstar" :dir :system)
 (include-book "projects/type-spec/top" :dir :system)
+(include-book "std/osets/top" :dir :system)
 
 (include-book "../utilities/top")
 
 
 ;;;; `DEFTABLE$C/PARSE-FORM'
 (defun deftable$c/parse-form (form state)
-; See comment at top of `DEFTABLE$C/PARSE-FORM'
   (declare (xargs :mode :program
                   :stobjs state
                   :guard (true-listp form)))
@@ -56,7 +56,7 @@
 
        (pkg-witness (let ((suppliedp (assoc-keyword :pkg-witness kvl)))
                       (pkg-witness-fix (if suppliedp
-                                           (cadr suppliedp)
+                                           (second suppliedp)
                                            (current-package state)))))
 
        ((unless (member test '#.*table-tests* :test 'eq))
@@ -65,154 +65,133 @@
 
        (contents (let ((contents (assoc-keyword :contents kvl)))
                    (if contents
-                       (cadr contents)
+                       (second contents)
                        (symbolicate$ pkg-witness name "-CONTENTS"))))
        ((unless (legal-variablep contents))
         (mv-er 2 hard 'deftable$c
                "~x0 is not a legal variable name." contents))
        (contents-recognizer (let ((contents-recognizer (assoc-keyword :contents-recognizer kvl)))
                               (if contents-recognizer
-                                  (cadr contents-recognizer)
+                                  (second contents-recognizer)
                                   (symbolicate$ pkg-witness contents (make-predicate-suffix contents)))))
        ((unless (legal-variablep contents-recognizer))
         (mv-er 2 hard 'deftable$c
                "~x0 is not a legal variable name." contents-recognizer))
        (recognizer (let ((recognizer (assoc-keyword :recognizer kvl)))
                      (if recognizer
-                         (cadr recognizer)
+                         (second recognizer)
                          (symbolicate$ pkg-witness name (make-predicate-suffix name)))))
        ((unless (legal-variablep recognizer))
         (mv-er 2 hard 'deftable$c
                "~x0 is not a legal variable name." recognizer))
        (creator (let ((creator (assoc-keyword :creator kvl)))
                   (if creator
-                      (cadr creator)
+                      (second creator)
                       (symbolicate$ pkg-witness "CREATE-" name))))
        ((unless (legal-variablep creator))
         (mv-er 2 hard 'deftable$c
                "~x0 is not a legal variable name." creator))
-       (fixer (let ((fixer (assoc-keyword :fixer kvl)))
-                (if fixer
-                    (cadr fixer)
-                    (symbolicate$ pkg-witness name "-FIX"))))
-       ((unless (legal-variablep fixer))
-        (mv-er 2 hard 'deftable$c
-               "~x0 is not a legal variable name." fixer))
        (accessor (let ((accessor (assoc-keyword :accessor kvl)))
                    (if accessor
-                       (cadr accessor)
+                       (second accessor)
                        (symbolicate$ pkg-witness name "-GET"))))
        ((unless (legal-variablep accessor))
         (mv-er 2 hard 'deftable$c
                "~x0 is not a legal variable name." accessor))
        (updater (let ((updater (assoc-keyword :updater kvl)))
                   (if updater
-                      (cadr updater)
+                      (second updater)
                       (symbolicate$ pkg-witness name "-PUT"))))
        ((unless (legal-variablep updater))
         (mv-er 2 hard 'deftable$c
                "~x0 is not a legal variable name." updater))
        (boundp (let ((boundp (assoc-keyword :boundp kvl)))
                  (if boundp
-                     (cadr boundp)
+                     (second boundp)
                      (symbolicate$ pkg-witness name "-BNDP"))))
        ((unless (legal-variablep boundp))
         (mv-er 2 hard 'deftable$c
                "~x0 is not a legal variable name." boundp))
        (getp (let ((getp (assoc-keyword :getp kvl)))
                (if getp
-                   (cadr getp)
+                   (second getp)
                    (symbolicate$ pkg-witness name "-GETP"))))
        ((unless (legal-variablep getp))
         (mv-er 2 hard 'deftable$c
                "~x0 is not a legal variable name." getp))
        (remover (let ((remover (assoc-keyword :remover kvl)))
                   (if remover
-                      (cadr remover)
+                      (second remover)
                       (symbolicate$ pkg-witness name "-REM"))))
        ((unless (legal-variablep remover))
         (mv-er 2 hard 'deftable$c
                "~x0 is not a legal variable name." remover))
        (count (let ((count (assoc-keyword :count kvl)))
                 (if count
-                    (cadr count)
+                    (second count)
                     (symbolicate$ pkg-witness name "-CNT"))))
        ((unless (legal-variablep count))
         (mv-er 2 hard 'deftable$c
                "~x0 is not a legal variable name." count))
+       (keys (let ((keys (assoc-keyword :keys kvl)))
+               (if keys
+                   (second keys)
+                   (symbolicate$ pkg-witness name "-KEYS"))))
+       ((unless (legal-variablep keys))
+        (mv-er 2 hard 'deftable$c
+               "~x0 is not a legal variable name." keys))
        (clear (let ((clear (assoc-keyword :clear kvl)))
                 (if clear
-                    (cadr clear)
+                    (second clear)
                     (symbolicate$ pkg-witness name "-CLR"))))
        ((unless (legal-variablep clear))
         (mv-er 2 hard 'deftable$c
                "~x0 is not a legal variable name." clear))
        (init (let ((init (assoc-keyword :init kvl)))
                (if init
-                   (cadr init)
+                   (second init)
                    (symbolicate$ pkg-witness name "-INIT"))))
        ((unless (legal-variablep init))
         (mv-er 2 hard 'deftable$c
                "~x0 is not a legal variable name." init))
-       (keys (let ((keys (assoc-keyword :keys kvl)))
-               (if keys
-                   (cadr keys)
-                   (symbolicate$ pkg-witness name "-KEYS"))))
-       ((unless (legal-variablep keys))
-        (mv-er 2 hard 'deftable$c
-               "~x0 is not a legal variable name." keys))
-       (keys-set (let ((keys-set (assoc-keyword :keys-set kvl)))
-                   (if keys-set
-                       (cadr keys-set)
-                       (symbolicate$ pkg-witness keys "-SET"))))
-       ((unless (legal-variablep keys-set))
-        (mv-er 2 hard 'deftable$c
-               "~x0 is not a legal variable name." keys-set))
 
        (debug (let ((debug (assoc-keyword :debug kvl)))
                 (and debug
-                     (cadr debug))))
+                     (second debug))))
        ((unless (booleanp debug))
         (mv-er 2 hard 'deftable$c
                "If provided, ~x0 must be boolean." :debug))
-       (copyable (let ((copyable (assoc-keyword :copyable kvl)))
-                   (if copyable
-                       (cadr copyable)
-                       t)))
-       ((unless (booleanp copyable))
-        (mv-er 2 hard 'deftable$c
-               "If provided, ~x0 must be boolean." :copyable))
        (size (let ((size (assoc-keyword :size kvl)))
                (and size
-                    (cadr size))))
+                    (second size))))
        ((unless (or (null size)
                     (natp size)))
         (mv-er 2 hard 'deftable$c
                "If provided, ~x0 must be NIL or satisfy NATP." :size))
        (inline (let ((inline (assoc-keyword :inline kvl)))
                  (if inline
-                     (cadr inline)
+                     (second inline)
                      t)))
        ((unless (booleanp inline))
         (mv-er 2 hard 'deftable$c
                "If provided, ~x0 must be boolean." :inline))
        (memoizable (let ((memoizable (assoc-keyword :memoizable kvl)))
                      (and memoizable
-                          (cadr memoizable))))
+                          (second memoizable))))
        ((unless (booleanp memoizable))
         (mv-er 2 hard 'deftable$c
                "If provided, ~x0 must be boolean." :memoizable))
        (executable (let ((executable (assoc-keyword :executable kvl)))
                      (and executable
-                          (cadr executable))))
+                          (second executable))))
        ((unless (booleanp executable))
         (mv-er 2 hard 'deftable$c
                "If provided, ~x0 must be boolean." :executable))
 
        (element-type (let ((element-type (assoc-keyword :element-type kvl)))
                        (if element-type
-                           (cadr element-type)
-                           't)))
+                           (second element-type)
+                           t)))
        (element-stobj-property (and (symbolp element-type)
                                     (getpropc element-type 'acl2::stobj)))
        ((unless (or (acl2-type-spec-p element-type)
@@ -222,17 +201,12 @@
                :element-type element-type))
        (default-value (let ((default-value (assoc-keyword :default-value kvl)))
                         (and default-value
-                             (cadr default-value))))
+                             (second default-value))))
        ((unless (if (acl2-type-spec-p element-type)
                     (or (typep$ default-value element-type)
                         (and (legal-constantp default-value)
-                             (let ((default-value (symbol-name default-value)))
-                               (and (not (= (acl2::length default-value) 0))
-                                    (eql (char default-value 0) #\*)
-                                    (eql (char default-value (1- (acl2::length default-value))) #\*)))
                              (let ((qval (getpropc default-value 'acl2::const)))
-                               (and (quotep qval)
-                                    (typep$ (cadr qval) element-type)))))
+                               (typep$ (unquote qval) element-type))))
                     (and element-stobj-property
                          (null default-value))))
         (mv-er 2 hard 'deftable$c
@@ -243,11 +217,7 @@
        ((mv default-value default-value-val)
         (if (acl2-type-spec-p element-type)
             (cond ; See comment in `DEFINE-VECTOR$C/PARSE-FORM'
-              ((and (legal-constantp default-value)
-                    (let ((default-value (symbol-name default-value)))
-                      (and (not (= (acl2::length default-value) 0))
-                           (eql (char default-value 0) #\*)
-                           (eql (char default-value (1- (acl2::length default-value))) #\*))))
+              ((legal-constantp default-value)
                (mv default-value
                    (getpropc default-value 'acl2::const)))
               ((typep$ default-value element-type)
@@ -261,51 +231,39 @@
                                    (getpropc element-type 'acl2::absstobj-info)))
        (element-stobj$a-property (and element-stobj-property
                                       (stobj$a-property element-type (w state))))
-       (element-recognizer (access stobj$a-property element-stobj$a-property :recognizer))
-       (element-creator (access stobj$a-property element-stobj$a-property :creator)))
+       (element-recognizer$a (access stobj$a-property element-stobj$a-property :recognizer))
+       (element-creator$a (access stobj$a-property element-stobj$a-property :creator)))
 
     (mv (list (cons :size size)
-              (cons :element-stobj-property element-stobj-property)
               (cons :default-value-val default-value-val)
+              (cons :element-stobj-property element-stobj-property)
               (cons :element-absstobj-info element-absstobj-info)
               (cons :element-stobj$a-property element-stobj$a-property)
-              (cons :element-recognizer element-recognizer)
-              (cons :element-creator element-creator)
+              (cons :element-recognizer$a element-recognizer$a)
+              (cons :element-creator$a element-creator$a)
               (cons :inline inline)
               (cons :executable executable)
-              (cons :debug debug)
-              (cons :begin-label (symbolicate$ pkg-witness name "-BEGIN"))
-              (cons :end-label (symbolicate$ pkg-witness name "-END")))
+              (cons :debug debug))
         (make table$c-property
               :name name
+              :test test
               :recognizer recognizer
               :creator creator
-              :fixer fixer
               :accessor accessor
               :updater updater
               :boundp boundp
               :getp getp
               :remover remover
               :count count
-              :%clear (if copyable
-                          (symbolicate$ pkg-witness name "-%CLEAR")
-                          clear)
-              :clear clear
-              :%init (if copyable
-                         (symbolicate$ pkg-witness name "-%INIT")
-                         init)
-              :init init
               :keys keys
-              :keys-set keys-set
+              :clear clear
+              :init init
               :contents contents
               :contents-recognizer contents-recognizer
               :element-type element-type
               :default-value default-value
-              :copyable copyable
-              :test test
               :memoizable memoizable
               :theory (symbolicate$ pkg-witness name "-THEORY")
-              :fi-constraints (symbolicate$ pkg-witness "*" name "-FI-CONSTRAINTS*")
               :pkg-witness pkg-witness))))
 
 
@@ -380,29 +338,26 @@
                      (cons (list count-stobj-default
                                  count)
                            doublets)))
-       (%clear (access table$c-property property :%clear))
+       (keys (access table$c-property property :keys))
+       (keys-stobj-default (symbolicate$ pkg-witness contents "-KEYS"))
+       (doublets (if (eq keys-stobj-default keys)
+                     doublets
+                     (cons (list keys-stobj-default
+                                 keys)
+                           doublets)))
+       (clear (access table$c-property property :clear))
        (clear-stobj-default (symbolicate$ pkg-witness contents "-CLEAR"))
-       (doublets (if (eq clear-stobj-default %clear)
+       (doublets (if (eq clear-stobj-default clear)
                      doublets
                      (cons (list clear-stobj-default
-                                 %clear)
+                                 clear)
                            doublets)))
-       (%init (access table$c-property property :%init))
+       (init (access table$c-property property :init))
        (init-stobj-default (symbolicate$ pkg-witness contents "-INIT"))
-       (doublets (if (eq init-stobj-default %init)
+       (doublets (if (eq init-stobj-default init)
                      doublets
                      (cons (list init-stobj-default
-                                 %init)
-                           doublets)))
-       ((unless (access table$c-property property :copyable))
-        doublets)
-       (keys (access table$c-property property :keys))
-       (keys-set (access table$c-property property :keys-set))
-       (keys-set-stobj-default (symbolicate$ pkg-witness "UPDATE-" keys))
-       (doublets (if (eq keys-set-stobj-default keys-set)
-                     doublets
-                     (cons (list keys-set-stobj-default
-                                 keys-set)
+                                 init)
                            doublets))))
     doublets))
 
@@ -412,53 +367,25 @@
   (declare (xargs :mode :program
                   :guard (and (alistp tmp)
                               (table$c-property-p property))))
-  (let ((contents (access table$c-property property :contents))
-        (keys (access table$c-property property :keys))
-        (element-type (access table$c-property property :element-type))
-        (test (access table$c-property property :test))
-        (size (cdr (assoc :size tmp)))
-        (element-stobj-property (cdr (assoc :element-stobj-property tmp)))
-        (default-value-val (cdr (assoc :default-value-val tmp)))
-        (copyable (access table$c-property property :copyable))
-        (doublets (deftable$c/make-defstobj-doublets property))
-        (inline (cdr (assoc :inline tmp)))
-        (memoizable (access table$c-property property :memoizable))
-        (executable (cdr (assoc :executable tmp))))
+  (b* ((contents (access table$c-property property :contents))
+       (element-type (access table$c-property property :element-type))
+       (test (access table$c-property property :test))
+       (size (cdr (assoc :size tmp)))
+       (element-stobj-property (cdr (assoc :element-stobj-property tmp)))
+       (default-value-val (cdr (assoc :default-value-val tmp)))
+       (doublets (deftable$c/make-defstobj-doublets property))
+       (inline (cdr (assoc :inline tmp)))
+       (memoizable (access table$c-property property :memoizable))
+       (executable (cdr (assoc :executable tmp))))
+
     `(defstobj ,(access table$c-property property :name)
-       (,contents :type (acl2::table ,test ,size ,element-type)
+       (,contents :type (acl2::hash-table ,test ,size ,element-type)
                   ,@(and (not element-stobj-property)
-                         `(:initially ,(cadr default-value-val))))
-       ,@(and copyable
-              `((,keys)))
+                         `(:initially ,(unquote default-value-val))))
        :renaming ,doublets
        :inline ,inline
        :non-memoizable ,(not memoizable)
        :non-executable ,(not executable))))
-
-
-;;;; `DEFTABLE$C/APPLY-FIXER-HACK'
-(defun deftable$c/apply-fixer-hack (property form)
-  (declare (xargs :mode :program))
-  (b* ((pkg-witness (access table$c-property property :pkg-witness))
-       (table (access table$c-property property :name))
-       (copyable (access table$c-property property :copyable))
-       (kvl (list* :congruent-to table
-                   :non-executable t
-                   (remove-keyword :renaming
-                                   (remove-keyword :non-executable
-                                                   (if copyable
-                                                       (cddddr form)
-                                                       (cdddr form))))))
-       (name (symbolicate$ pkg-witness table "/FIXER-HACK"))
-       (contents (access table$c-property property :contents))
-       (field-spec (cons (symbolicate$ pkg-witness contents "/FIXER-HACK")
-                         (cdaddr form)))
-       ((unless copyable)
-        (list* 'defstobj name field-spec kvl))
-       (keys (access table$c-property property :keys))
-       (keys-spec (cons (symbolicate$ pkg-witness keys "/FIXER-HACK")
-                        (cdr (cadddr form)))))
-    (list* 'defstobj name field-spec keys-spec kvl)))
 
 
 ;;;; `DEFTABLE$C/MAKE-FI-BINDINGS'
@@ -466,29 +393,25 @@
   (declare (xargs :mode :program
                   :guard (and (alistp tmp)
                               (table$c-property-p property))))
-  (let ((element-recognizer (cdr (assoc :element-recognizer tmp)))
-        (element-creator (cdr (assoc :element-creator tmp)))
-        (copyable (access table$c-property property :copyable))
-        (test (access table$c-property property :test))
-        (element-type (access table$c-property property :element-type))
-        (default-value-name (access table$c-property property :default-value))
-        (contents-recognizer (access table$c-property property :contents-recognizer))
-        (recognizer (access table$c-property property :recognizer))
-        (creator (access table$c-property property :creator))
-        (fixer (access table$c-property property :fixer))
-        (accessor (access table$c-property property :accessor))
-        (updater (access table$c-property property :updater))
-        (boundp (access table$c-property property :boundp))
-        (getp (access table$c-property property :getp))
-        (remover (access table$c-property property :remover))
-        (count (access table$c-property property :count))
-        (%clear (access table$c-property property :%clear))
-        (clear (access table$c-property property :clear))
-        (%init (access table$c-property property :%init))
-        (init (access table$c-property property :init))
-        (keys (access table$c-property property :keys))
-        (keys-set (access table$c-property property :keys-set)))
-    `((lem-table$c::key-guard ,(case test
+  (b* ((element-recognizer$a (cdr (assoc :element-recognizer$a tmp)))
+       (element-creator$a (cdr (assoc :element-creator$a tmp)))
+       (test (access table$c-property property :test))
+       (element-type (access table$c-property property :element-type))
+       (default-value (access table$c-property property :default-value))
+       (contents-recognizer (access table$c-property property :contents-recognizer))
+       (recognizer (access table$c-property property :recognizer))
+       (creator (access table$c-property property :creator))
+       (accessor (access table$c-property property :accessor))
+       (updater (access table$c-property property :updater))
+       (boundp (access table$c-property property :boundp))
+       (getp (access table$c-property property :getp))
+       (remover (access table$c-property property :remover))
+       (count (access table$c-property property :count))
+       (keys (access table$c-property property :keys))
+       (clear (access table$c-property property :clear))
+       (init (access table$c-property property :init)))
+
+    `((lem/table$c::key-guard ,(case test
                                  (eq
                                   'symbolp)
                                  (eql
@@ -496,35 +419,24 @@
                                  (t
                                   `(lambda (key)
                                      t))))
-      (lem-table$c::element-recognizer ,(or element-recognizer
+      (lem/table$c::element-recognizer ,(or element-recognizer$a
                                             `(lambda (value)
                                                ,(typep$expansion 'value element-type))))
-      (lem-table$c::default-value ,(or element-creator
+      (lem/table$c::default-value ,(or element-creator$a
                                        `(lambda ()
-                                          ,default-value-name)))
-      (lem-table$c::contents-recognizer ,contents-recognizer)
-      ,(if copyable
-           `(lem-table$c::recognizer/copyable ,recognizer)
-           `(lem-table$c::recognizer/unique ,recognizer))
-      ,(if copyable
-           `(lem-table$c::creator/copyable ,creator)
-           `(lem-table$c::creator/unique ,creator))
-      ,(if copyable
-           `(lem-table$c::fixer/copyable ,fixer)
-           `(lem-table$c::fixer/unique ,fixer))
-      (lem-table$c::accessor ,accessor)
-      (lem-table$c::updater ,updater)
-      (lem-table$c::boundp ,boundp)
-      (lem-table$c::getp ,getp)
-      (lem-table$c::remover ,remover)
-      (lem-table$c::count ,count)
-      (lem-table$c::%clear ,%clear)
-      (lem-table$c::clear ,clear)
-      (lem-table$c::%init ,%init)
-      (lem-table$c::init ,init)
-      ,@(and copyable
-             `((lem-table$c::keys ,keys)
-               (lem-table$c::keys-set ,keys-set))))))
+                                          ,default-value)))
+      (lem/table$c::contents-recognizer ,contents-recognizer)
+      (lem/table$c::recognizer ,recognizer)
+      (lem/table$c::creator ,creator)
+      (lem/table$c::accessor ,accessor)
+      (lem/table$c::updater ,updater)
+      (lem/table$c::boundp ,boundp)
+      (lem/table$c::getp ,getp)
+      (lem/table$c::remover ,remover)
+      (lem/table$c::count ,count)
+      (lem/table$c::keys ,keys)
+      (lem/table$c::clear ,clear)
+      (lem/table$c::init ,init))))
 
 
 ;;;; `DEFTABLE$C/MAKE-THEOREMS'
@@ -535,377 +447,238 @@
   (b* ((table (access table$c-property property :name))
        (recognizer (access table$c-property property :recognizer))
        (creator (access table$c-property property :creator))
-       (fixer (access table$c-property property :fixer))
        (accessor (access table$c-property property :accessor))
        (updater (access table$c-property property :updater))
        (boundp (access table$c-property property :boundp))
        (getp (access table$c-property property :getp))
        (remover (access table$c-property property :remover))
        (count (access table$c-property property :count))
-       (%clear (access table$c-property property :%clear))
-       (clear (access table$c-property property :clear))
-       (%init (access table$c-property property :%init))
-       (init (access table$c-property property :init))
        (keys (access table$c-property property :keys))
-       (keys-set (access table$c-property property :keys-set))
+       (clear (access table$c-property property :clear))
+       (init (access table$c-property property :init))
        (element-type (access table$c-property property :element-type))
-       (default-value-name (access table$c-property property :default-value))
-       (copyable (access table$c-property property :copyable))
-       (fi-bindings (access table$c-property property :fi-bindings))
-       (fi-constraints (access table$c-property property :fi-constraints))
+       (default-value (access table$c-property property :default-value))
        (pkg-witness (access table$c-property property :pkg-witness))
 
-       (element-recognizer (cdr (assoc :element-recognizer tmp)))
-       (element-creator (cdr (assoc :element-creator tmp)))
+       (element-recognizer$a (cdr (assoc :element-recognizer$a tmp)))
+       (element-creator$a (cdr (assoc :element-creator$a tmp)))
+       (fi-bindings (deftable$c/make-fi-bindings tmp property))
 
        ;; Theorem Names
        (recognizer-of-creator (symbolicate$ pkg-witness recognizer "-OF-" creator))
        (recognizer-of-updater (symbolicate$ pkg-witness recognizer "-OF-" updater))
        (recognizer-of-remover (symbolicate$ pkg-witness recognizer "-OF-" remover))
-       (recognizer-of-%clear (symbolicate$ pkg-witness recognizer "-OF-" %clear))
-       (recognizer-of-%init (symbolicate$ pkg-witness recognizer "-OF-" %init))
-       (recognizer-of-keys-set (symbolicate$ pkg-witness recognizer "-OF-" keys-set))
-
-       (accessor-of-creator (symbolicate$ pkg-witness accessor "-OF-" creator))
-       (accessor-of-updater (symbolicate$ pkg-witness accessor "-OF-" updater))
-       (accessor-of-updater-same (symbolicate$ pkg-witness accessor-of-updater "-SAME"))
-       (accessor-of-updater-diff (symbolicate$ pkg-witness accessor-of-updater "-DIFF"))
-       (accessor-of-remover (symbolicate$ pkg-witness accessor "-OF-" remover))
-       (accessor-of-remover-same (symbolicate$ pkg-witness accessor-of-remover "-SAME"))
-       (accessor-of-remover-diff (symbolicate$ pkg-witness accessor-of-remover "-DIFF"))
-       (accessor-of-keys-set (symbolicate$ pkg-witness accessor "-OF-" keys-set))
-
-       (boundp-of-creator (symbolicate$ pkg-witness boundp "-OF-" creator))
-       (boundp-of-updater (symbolicate$ pkg-witness boundp "-OF-" updater))
-       (boundp-of-updater-same (symbolicate$ pkg-witness boundp-of-updater "-SAME"))
-       (boundp-of-updater-diff (symbolicate$ pkg-witness boundp-of-updater "-DIFF"))
-       (boundp-of-remover (symbolicate$ pkg-witness boundp "-OF-" remover))
-       (boundp-of-remover-same (symbolicate$ pkg-witness boundp-of-remover "-SAME"))
-       (boundp-of-remover-diff (symbolicate$ pkg-witness boundp-of-remover "-DIFF"))
-       (boundp-of-keys-set (symbolicate$ pkg-witness boundp "-OF-" keys-set))
-
-       (getp-rw (symbolicate$ pkg-witness getp "-RW"))
-
-       (count-of-creator (symbolicate$ pkg-witness count "-OF-" creator))
-       (count-of-updater (symbolicate$ pkg-witness count "-OF-" updater))
-       (count-of-updater-when-boundp (symbolicate$ pkg-witness count-of-updater "-WHEN-" boundp))
-       (count-of-updater-when-not-boundp (symbolicate$ pkg-witness count-of-updater "-WHEN-NOT-" boundp))
-       (count-of-remover (symbolicate$ pkg-witness count "-OF-" remover))
-       (count-of-remover-when-boundp (symbolicate$ pkg-witness count-of-remover "-WHEN-" boundp))
-       (count-of-remover-when-not-boundp (symbolicate$ pkg-witness count-of-remover "-WHEN-NOT-" boundp))
-       (count-of-keys-set (symbolicate$ pkg-witness count "-OF-" keys-set))
-
-       (%clear-rw (symbolicate$ pkg-witness %clear "-RW"))
-
-       (%init-rw (symbolicate$ pkg-witness %init "-RW"))
 
        (keys-of-creator (symbolicate$ pkg-witness keys "-OF-" creator))
        (keys-of-updater (symbolicate$ pkg-witness keys "-OF-" updater))
        (keys-of-remover (symbolicate$ pkg-witness keys "-OF-" remover))
-       (keys-of-keys-set (symbolicate$ pkg-witness keys "-OF-" keys-set))
 
-       (fixer-def (symbolicate$ pkg-witness fixer "-DEF"))
-       (recognizer-of-fixer (symbolicate$ pkg-witness recognizer "-OF-" fixer))
+       (accessor-of-creator (symbolicate$ pkg-witness accessor "-OF-" creator))
+       (accessor-of-updater (symbolicate$ pkg-witness accessor "-OF-" updater))
+       (accessor-of-remover (symbolicate$ pkg-witness accessor "-OF-" remover))
 
+       (boundp-rw (symbolicate$ pkg-witness boundp "-RW"))
+       (getp-rw (symbolicate$ pkg-witness getp "-RW"))
+       (count-rw (symbolicate$ pkg-witness count "-RW"))
        (clear-rw (symbolicate$ pkg-witness clear "-RW"))
-
        (init-rw (symbolicate$ pkg-witness init "-RW")))
-    `(
-      (defthm ,fixer-def
-        (equal (,fixer ,table)
-               (if (,recognizer ,table)
-                   ,table
-                   (,creator)))
-        :rule-classes :definition)
+    `((set-ignore-ok t)
 
-      (make-event
-        `(encapsulate ()
-           (set-ignore-ok t)
+      (local
+        (defthm-fi key-guard-fi
+          t
+          :rule-classes ()
+          :theorem lem/table$c::default-value-constraint
+          :bindings ,fi-bindings))
 
-           ,@(loop$ :for name :in ,fi-constraints
-                   :as body :in (sublis ',(doublets-to-alist fi-bindings)
-                                        ,(if copyable
-                                             'lem-table$c::*constraints/copyable*
-                                             'lem-table$c::*constraints/unique*))
-                   :collect `(defthm ,name
-                               ,body
-                               :rule-classes ()))))
+      (local
+        (defthm-fi contents-recognizer-fi
+          t
+          :rule-classes ()
+          :theorem lem/table$c::contents-recognizer
+          :bindings ,fi-bindings))
+
+      (local
+        (defthm-fi recognizer-fi
+          t
+          :rule-classes ()
+          :theorem lem/table$c::recognizer
+          :bindings ,fi-bindings))
+
+      (local
+        (defthm-fi creator-fi
+          t
+          :rule-classes ()
+          :theorem lem/table$c::creator
+          :bindings ,fi-bindings))
+
+      (local
+        (defthm-fi accessor-fi
+          t
+          :rule-classes ()
+          :theorem lem/table$c::accessor
+          :bindings ,fi-bindings))
+
+
+      (local
+        (defthm-fi updater-fi
+          t
+          :rule-classes ()
+          :theorem lem/table$c::updater
+          :bindings ,fi-bindings))
+
+      (local
+        (defthm-fi boundp-fi
+          t
+          :rule-classes ()
+          :theorem lem/table$c::boundp
+          :bindings ,fi-bindings))
+
+      (local
+        (defthm-fi getp-fi
+          t
+          :rule-classes ()
+          :theorem lem/table$c::getp
+          :bindings ,fi-bindings))
+
+      (local
+        (defthm-fi remover-fi
+          t
+          :rule-classes ()
+          :theorem lem/table$c::remover
+          :bindings ,fi-bindings))
+
+      (local
+        (defthm-fi count-fi
+          t
+          :rule-classes ()
+          :theorem lem/table$c::count
+          :bindings ,fi-bindings))
+
+      (local
+        (defthm-fi keys-fi
+          t
+          :rule-classes ()
+          :theorem lem/table$c::keys
+          :bindings ,fi-bindings))
+
+      (local
+        (defthm-fi clear-fi
+          t
+          :rule-classes ()
+          :theorem lem/table$c::clear
+          :bindings ,fi-bindings))
+
+      (local
+        (defthm-fi init-fi
+          t
+          :rule-classes ()
+          :theorem lem/table$c::init
+          :bindings ,fi-bindings))
 
       (local
         (in-theory
-          (union-theories
-           (strip-theory (set-difference-theories
-                          (current-theory :here)
-                          (current-theory 'working-theory)))
-           (current-theory 'working-theory)
-           '((:d ,fixer-def)))))
+          (current-theory 'acl2::ground-zero)))
 
       (defthm-fi ,recognizer-of-creator
         (,recognizer (,creator))
-        :theorem ,(if copyable
-                      'lem-table$c::recognizer/copyable-of-creator/copyable
-                      'lem-table$c::recognizer/unique-of-creator/unique)
-        :bindings ,fi-bindings)
-
-      (defthm-fi ,recognizer-of-fixer
-        (,recognizer (,fixer ,table))
-        :theorem ,(if copyable
-                      'lem-table$c::recognizer/copyable-of-fixer/copyable
-                      'lem-table$c::recognizer/unique-of-fixer/unique)
+        :theorem lem/table$c::recognizer-of-creator
         :bindings ,fi-bindings)
 
       (defthm-fi ,recognizer-of-updater
         (implies ,(if (eq element-type t)
                       `(,recognizer ,table)
                       `(and (,recognizer ,table)
-                            ,(if element-recognizer
-                                 `(,element-recognizer value)
+                            ,(if element-recognizer$a
+                                 `(,element-recognizer$a value)
                                  (typep$expansion 'value element-type))))
                  (,recognizer (,updater key value ,table)))
-        :theorem ,(if copyable
-                      'lem-table$c::recognizer/copyable-of-updater
-                      'lem-table$c::recognizer/unique-of-updater)
+        :theorem lem/table$c::recognizer-of-updater
         :bindings ,fi-bindings)
 
       (defthm-fi ,recognizer-of-remover
         (implies (,recognizer ,table)
                  (,recognizer (,remover key ,table)))
-        :theorem ,(if copyable
-                      'lem-table$c::recognizer/copyable-of-remover
-                      'lem-table$c::recognizer/unique-of-remover)
+        :theorem lem/table$c::recognizer-of-remover
         :bindings ,fi-bindings)
 
-      (defthm-fi ,recognizer-of-%clear
-        (implies (,recognizer ,table)
-                 (,recognizer (,%clear ,table)))
-        :theorem ,(if copyable
-                      'lem-table$c::recognizer/copyable-of-%clear
-                      'lem-table$c::recognizer/unique-of-%clear)
+      (defthm-fi ,keys-of-creator
+        (equal (,keys (,creator))
+               nil)
+        :theorem lem/table$c::keys-of-creator
         :bindings ,fi-bindings)
 
-      (defthm-fi ,recognizer-of-%init
-        (implies (,recognizer ,table)
-                 (,recognizer (,%init ht-size rehash-size
-                                      rehash-threshold ,table)))
-        :theorem ,(if copyable
-                      'lem-table$c::recognizer/copyable-of-%init
-                      'lem-table$c::recognizer/unique-of-%init)
+      (defthm-fi ,keys-of-updater
+        (equal (,keys (,updater key value ,table))
+               (set::insert key (,keys ,table)))
+        :theorem lem/table$c::keys-of-updater
         :bindings ,fi-bindings)
 
-      ,@(and copyable
-             `((defthm-fi ,recognizer-of-keys-set
-                 (implies (,recognizer ,table)
-                          (,recognizer (,keys-set set ,table)))
-                 :theorem lem-table$c::recognizer/copyable-of-keys-set
-                 :bindings ,fi-bindings)))
+      (defthm-fi ,keys-of-remover
+        (equal (,keys (,remover key ,table))
+               (set::delete key (,keys ,table)))
+        :theorem lem/table$c::keys-of-remover
+        :bindings ,fi-bindings)
 
       (defthm-fi ,accessor-of-creator
         (equal (,accessor key (,creator))
-               ,(if element-creator
-                    `(,element-creator)
-                    default-value-name))
-        :theorem ,(if copyable
-                      'lem-table$c::accessor-of-creator/copyable
-                      'lem-table$c::accessor-of-creator/unique)
+               ,(if element-creator$a
+                    `(,element-creator$a)
+                    default-value))
+        :theorem lem/table$c::accessor-of-creator
         :bindings ,fi-bindings)
 
-      (defthm-fi ,accessor-of-updater-same
-        (implies (equal %key key)
-                 (equal (,accessor %key (,updater key value ,table))
-                        value))
-        :theorem lem-table$c::accessor-of-updater-same
+      (defthm-fi ,accessor-of-updater
+        (equal (,accessor key1 (,updater key2 value ,table))
+               (if (equal key1 key2)
+                   value
+                   (,accessor key1 ,table)))
+        :theorem lem/table$c::accessor-of-updater
         :bindings ,fi-bindings)
 
-      (defthm-fi ,accessor-of-updater-diff
-        (implies (not (equal %key key))
-                 (equal (,accessor %key (,updater key value ,table))
-                        (,accessor %key ,table)))
-        :theorem lem-table$c::accessor-of-updater-diff
+      (defthm-fi ,accessor-of-remover
+        (equal (,accessor key1 (,remover key2 ,table))
+               (if (equal key1 key2)
+                   ,(if element-creator$a
+                        `(,element-creator$a)
+                        default-value)
+                   (,accessor key1 ,table)))
+        :theorem lem/table$c::accessor-of-remover
         :bindings ,fi-bindings)
 
-      (defthm-fi ,accessor-of-remover-same
-        (implies (equal %key key)
-                 (equal (,accessor %key (,remover key ,table))
-                        ,(if element-creator
-                             `(,element-creator)
-                             default-value-name)))
-        :theorem lem-table$c::accessor-of-remover-same
+      (defthm-fi ,boundp-rw
+        (equal (,boundp key ,table)
+               (set::in key (,keys ,table)))
+        :theorem lem/table$c::boundp-rw
         :bindings ,fi-bindings)
-
-      (defthm-fi ,accessor-of-remover-diff
-        (implies (not (equal %key key))
-                 (equal (,accessor %key (,remover key ,table))
-                        (,accessor %key ,table)))
-        :theorem lem-table$c::accessor-of-remover-diff
-        :bindings ,fi-bindings)
-
-      ,@(and copyable
-             `((defthm-fi ,accessor-of-keys-set
-                 (equal (,accessor key (,keys-set set ,table))
-                        (,accessor key ,table))
-                 :theorem lem-table$c::accessor-of-keys-set
-                 :bindings ,fi-bindings)))
-
-      (defthm-fi ,boundp-of-creator
-        (not (,boundp key (,creator)))
-        :theorem ,(if copyable
-                      'lem-table$c::boundp-of-creator/copyable
-                      'lem-table$c::boundp-of-creator/unique)
-        :bindings ,fi-bindings)
-
-      (defthm-fi ,boundp-of-updater-same
-        (implies (equal %key key)
-                 (equal (,boundp %key (,updater key value ,table))
-                        t))
-        :theorem lem-table$c::boundp-of-updater-same
-        :bindings ,fi-bindings)
-
-      (defthm-fi ,boundp-of-updater-diff
-        (implies (not (equal %key key))
-                 (equal (,boundp %key (,updater key value ,table))
-                        (,boundp %key ,table)))
-        :theorem lem-table$c::boundp-of-updater-diff
-        :bindings ,fi-bindings)
-
-      (defthm-fi ,boundp-of-remover-same
-        (implies (equal %key key)
-                 (not (,boundp %key (,remover key ,table))))
-        :theorem lem-table$c::boundp-of-remover-same
-        :bindings ,fi-bindings)
-
-      (defthm-fi ,boundp-of-remover-diff
-        (implies (not (equal %key key))
-                 (equal (,boundp %key (,remover key ,table))
-                        (,boundp %key ,table)))
-        :theorem lem-table$c::boundp-of-remover-diff
-        :bindings ,fi-bindings)
-
-      ,@(and copyable
-             `((defthm-fi ,boundp-of-keys-set
-                 (equal (,boundp key (,keys-set set ,table))
-                        (,boundp key ,table))
-                 :theorem lem-table$c::boundp-of-keys-set
-                 :bindings ,fi-bindings)))
 
       (defthm-fi ,getp-rw
         (mv-let (v0 v1)
                 (,getp key ,table)
           (and (equal v0 (,accessor key ,table))
                (equal v1 (,boundp key ,table))))
-        :theorem lem-table$c::getp-rw
+        :theorem lem/table$c::getp-rw
         :bindings ,fi-bindings)
 
-      (defthm-fi ,count-of-creator
-        (equal (,count (,creator)) 0)
-        :theorem ,(if copyable
-                      'lem-table$c::count-of-creator/copyable
-                      'lem-table$c::count-of-creator/unique)
+      (defthm-fi ,count-rw
+        (equal (,count ,table)
+               (set::cardinality (,keys ,table)))
+        :theorem lem/table$c::count-rw
         :bindings ,fi-bindings)
 
-      (defthm-fi ,count-of-updater-when-boundp
-        (implies (,boundp key ,table)
-                 (equal (,count (,updater key value ,table))
-                        (,count ,table)))
-        :theorem lem-table$c::count-of-updater-when-boundp
-        :bindings ,fi-bindings)
-
-      (defthm-fi ,count-of-updater-when-not-boundp
-        (implies (not (,boundp key ,table))
-                 (equal (,count (,updater key value ,table))
-                        (1+ (,count ,table))))
-        :theorem lem-table$c::count-of-updater-when-not-boundp
-        :bindings ,fi-bindings)
-
-      (defthm-fi ,count-of-remover-when-boundp
-        (implies (,boundp key ,table)
-                 (equal (,count (,remover key ,table))
-                        (1- (,count ,table))))
-        :theorem lem-table$c::count-of-remover-when-boundp
-        :bindings ,fi-bindings)
-
-      (defthm-fi ,count-of-remover-when-not-boundp
-        (implies (not (,boundp key ,table))
-                 (equal (,count (,remover key ,table))
-                        (,count ,table)))
-        :theorem lem-table$c::count-of-remover-when-not-boundp
-        :bindings ,fi-bindings)
-
-      ,@(and copyable
-             `((defthm-fi ,count-of-keys-set
-                 (equal (,count (,keys-set set ,table))
-                        (,count ,table))
-                 :theorem lem-table$c::count-of-keys-set
-                 :bindings ,fi-bindings)))
-
-      (defthm-fi ,%clear-rw
+      (defthm-fi ,clear-rw
         (implies (,recognizer ,table)
-                 (equal (,%clear ,table)
-                        ,(if copyable
-                             `(,keys-set (,keys ,table) (,creator))
-                             `(,creator))))
-        :theorem ,(if copyable
-                      'lem-table$c::%clear/copyable-rw
-                      'lem-table$c::%clear/unique-rw)
+                 (equal (,clear ,table)
+                        (,creator)))
+        :theorem lem/table$c::clear-rw
         :bindings ,fi-bindings)
 
-      (defthm-fi ,%init-rw
+      (defthm-fi ,init-rw
         (implies (,recognizer ,table)
-                 (equal (,%init ht-size rehash-size rehash-threshold ,table)
-                        ,(if copyable
-                             `(,keys-set (,keys ,table) (,creator))
-                             `(,creator))))
-        :theorem ,(if copyable
-                      'lem-table$c::%init/copyable-rw
-                      'lem-table$c::%init/unique-rw)
-        :bindings ,fi-bindings)
-
-      ,@(and copyable
-             `((defthm-fi ,keys-of-creator
-                 (not (,keys (,creator)))
-                 :theorem lem-table$c::keys-of-creator/copyable
-                 :bindings ,fi-bindings)
-
-               (defthm-fi ,keys-of-updater
-                 (equal (,keys (,updater key value ,table))
-                        (,keys ,table))
-                 :theorem lem-table$c::keys-of-updater
-                 :bindings ,fi-bindings)
-
-               (defthm-fi ,keys-of-remover
-                 (equal (,keys (,remover key ,table))
-                        (,keys ,table))
-                 :theorem lem-table$c::keys-of-remover
-                 :bindings ,fi-bindings)
-
-               (defthm-fi ,keys-of-keys-set
-                 (equal (,keys (,keys-set set ,table))
-                        set)
-                 :theorem lem-table$c::keys-of-keys-set
-                 :bindings ,fi-bindings)))
-
-      ,@(and copyable
-             `((local
-                 (in-theory
-                   (enable (:d ,clear))))
-
-               (defthm-fi ,clear-rw
-                 (implies (,recognizer ,table)
-                          (equal (,clear ,table)
-                                 (,creator)))
-                 :theorem lem-table$c::clear-rw
-                 :bindings ,fi-bindings)))
-
-      ,@(and copyable
-             `((local
-                 (in-theory
-                   (enable (:d ,init))))
-
-               (defthm-fi ,init-rw
-                 (implies (,recognizer ,table)
-                          (equal (,init ht-size rehash-size rehash-threshold ,table)
-                                 (,creator)))
-                 :theorem lem-table$c::init-rw
-                 :bindings ,fi-bindings))))))
+                 (equal (,init ht-size rehash-size rehash-threshold ,table)
+                        (,creator)))
+        :theorem lem/table$c::init-rw
+        :bindings ,fi-bindings))))
 
 
 ;;;; `DEFTABLE$C-FN'
@@ -917,60 +690,44 @@
             *constructor-output*)
      (make-event
        (b* (((mv tmp property) (deftable$c/parse-form ',form state))
-            (fi-bindings (deftable$c/make-fi-bindings tmp property))
-            (property (change table$c-property property
-                              :fi-bindings fi-bindings))
-            (table (access table$c-property property :name))
 
-            (recognizer (access table$c-property property :recognizer))
-            (fixer (access table$c-property property :fixer))
+            (name (access table$c-property property :name))
             (element-stobj-property (cdr (assoc :element-stobj-property tmp)))
             (pkg-witness (access table$c-property property :pkg-witness))
 
-            (begin-label (symbolicate$ pkg-witness table "-BEGIN"))
-            (end-label (symbolicate$ pkg-witness table "-END"))
-            (theory (symbolicate$ pkg-witness table "-THEORY"))
-            (copyable (access table$c-property property :copyable))
+            (begin-label (symbolicate$ pkg-witness name "-BEGIN"))
+            (end-label (symbolicate$ pkg-witness name "-END"))
+            (theory (access table$c-property property :theory))
 
-            (%clear (access table$c-property property :%clear))
-            (clear (access table$c-property property :clear))
-            (%init (access table$c-property property :%init))
-            (init (access table$c-property property :init))
-            (keys-set (access table$c-property property :keys-set))
-
-            (defstobj-form (deftable$c/make-defstobj-form tmp property))
-            (fixer-hack-form (deftable$c/apply-fixer-hack property defstobj-form))
-            (fixer-hack (second fixer-hack-form)))
+            (defstobj-form (deftable$c/make-defstobj-form tmp property)))
 
          `(progn
             (deflabel ,begin-label)
 
-            ,@(let ((default-value-name (access table$c-property
-                                                property
-                                                :default-value))
-                    (default-value (cdr (assoc :default-value-val tmp))))
+            ,@(let ((default-value (access table$c-property
+                                           property
+                                           :default-value))
+                    (default-value-val (cdr (assoc :default-value-val tmp))))
                 (and (not element-stobj-property)
-                     (not (getpropc default-value-name 'acl2::const))
-                     `((defconst ,default-value-name ,default-value))))
+                     (not (getpropc default-value 'acl2::const))
+                     `((defconst ,default-value ,default-value-val))))
 
             ,defstobj-form
-
-            ,fixer-hack-form
 
             (encapsulate ()
 
               ,@(and element-stobj-property
-                     (let ((element-recognizer (cdr (assoc :element-recognizer tmp)))
-                           (element-creator (cdr (assoc :element-creator tmp))))
+                     (let ((element-recognizer$a (cdr (assoc :element-recognizer$a tmp)))
+                           (element-creator$a (cdr (assoc :element-creator$a tmp))))
                        `((local
                            (defthm element-constraints
-                             (,element-recognizer (,element-creator)))))))
+                             (,element-recognizer$a (,element-creator$a)))))))
 
               (local
                 (deflabel end-of-prologue))
 
               (local
-                (include-book "projects/atomic-stobjs/lemmas/table-c" :dir :system))
+                (include-book "projects/atomic-stobjs/lemmas/table/c" :dir :system))
 
               (local
                 (table acl2::theory-invariant-table nil nil :clear))
@@ -993,87 +750,31 @@
                   (e/d (type-spec::theory)
                        ())))
 
-              (local
-                (deflabel working-theory))
-
-              (make-event
-
-; The `FI-CONSTRAINTS' constant must be defined inside the local context where
-; `LEM-TABLE$C::*CONSTRAINTS/COPYABLE*' or
-; `LEM-TABLE$C::*CONSTRAINTS/UNIQUE*' is a defined constant.
-
-                (list 'defconst ',(access table$c-property
-                                          property
-                                          :fi-constraints)
-                      (list 'quote
-                            (loop$ :for n
-                                  :from 0
-                                  :to (1- (len ,(if copyable
-                                                    'lem-table$c::*constraints/copyable*
-                                                    'lem-table$c::*constraints/unique*)))
-                                  :collect (symbolicate$ ',pkg-witness ',table "-FIC-" n)))))
-
-              (defun-inline ,fixer (,table)
-                (declare (xargs :stobjs ,table))
-                (mbe :logic (if (,recognizer ,table)
-                                ,table
-                                (with-local-stobj ,fixer-hack
-                                  (mv-let (,table ,fixer-hack)
-                                          (swap-stobjs ,table ,fixer-hack)
-                                    ,table)))
-                     :exec ,table))
-
-              ,@(and copyable
-                     `((defun ,init (ht-size rehash-size rehash-threshold ,table)
-                         (declare (xargs :stobjs ,table
-                                         :guard (and (or (natp ht-size)
-                                                         (not ht-size))
-                                                     (or (and (rationalp rehash-size)
-                                                              (<= 1 rehash-size))
-                                                         (not rehash-size))
-                                                     (or (and (rationalp rehash-threshold)
-                                                              (<= 0 rehash-threshold)
-                                                              (<= rehash-threshold 1))
-                                                         (not rehash-threshold)))))
-                         (let* ((,table (,fixer ,table))
-                                (,table (,keys-set '() ,table)))
-                           (,%init ht-size rehash-size rehash-threshold
-                                   ,table)))
-
-                       (defun ,clear (,table)
-                         (declare (xargs :stobjs ,table))
-                         (let* ((,table (,fixer ,table))
-                                (,table (,keys-set '() ,table)))
-                           (,%clear ,table)))))
-
               ,@(deftable$c/make-theorems tmp property))
 
             (deflabel ,end-label)
 
             (deftheory-static ,theory
-              (union-theories
-               (strip-theory
-                (set-difference-theories
-                 (current-theory ',end-label)
-                 (current-theory ',begin-label)))
-               '((:d ,(symbolicate$ pkg-witness fixer "-DEF")))))
+              (strip-theory
+               (set-difference-theories
+                (current-theory ',end-label)
+                (current-theory ',begin-label))))
 
             (in-theory
               (union-theories (current-theory ',begin-label)
                               (theory ',theory)))
 
-            (table stobj$c ',table ',property))))))
+            (table stobj$c ',name ',property))))))
 
 
 ;;;; `DEFTABLE$C'
 (defmacro deftable$c
     (&whole form
-       table test
+       name test
      &key
        (size 'nil)
        (element-type 't)
        (default-value 'nil)
-       (copyable 't)
 
        (inline 't)
        (memoizable 'nil)
@@ -1083,24 +784,22 @@
        (contents-recognizer 'nil)
        (recognizer 'nil)
        (creator 'nil)
-       (fixer 'nil)
        (accessor 'nil)
        (updater 'nil)
        (boundp 'nil)
        (getp 'nil)
        (remover 'nil)
        (count 'nil)
+       (keys 'nil)
        (clear 'nil)
        (init 'nil)
-       (keys 'nil)
-       (keys-set 'nil)
 
        (pkg-witness 'nil)
        (debug 'nil))
   (declare (xargs :guard t)
-           (ignore table test
+           (ignore name test
                    size element-type
-                   default-value copyable
+                   default-value
 
                    inline memoizable executable
 
@@ -1108,17 +807,15 @@
                    contents-recognizer
                    recognizer
                    creator
-                   fixer
                    accessor
                    updater
                    boundp
                    getp
                    remover
                    count
+                   keys
                    clear
                    init
-                   keys
-                   keys-set
 
                    pkg-witness))
   (deftable$c-fn form debug))
