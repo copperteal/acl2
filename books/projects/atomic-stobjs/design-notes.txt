@@ -653,3 +653,25 @@ included in the atomic stobjs portcullis.
 
 * Conventions
 - constants are quoted
+
+* Architecture
+Executable and logical stobj interface theorems are functionally instantiated
+from lemma books.
+
+We have four high-level macros for the construction of each stobj.  ~DEFVECTOR~ is
+a wrapper around ~DEFVECTOR$C~, ~DEFVECTOR$A~, and ~DEFVECTOR$ABS~.  ~DEFVECTOR$C~ is
+responsible for defining an appropriate concrete vector stobj and proving
+sufficient theorems to support a call of ~DEFABSSTOBJ~.  ~DEFVECTOR$A~ is
+responsible for realizing the logical interface for a vector and proving
+sufficient theorems to completely characterize it.  ~DEFVECTOR$ABS~ is responsible
+for defining an appropriate abstract stobj and providing additional executable
+functions for that stobj, such as a fixer, equivalence relation, copier, an
+export function, and an import function.  The reason these events take place in
+~DEFVECTOR$ABS~ instead of ~DEFVECTOR~ is that we need both ~DEFVECTOR$C~ and
+~DEFVECTOR$A~ to be evaluated before the events in ~DEFVECTOR$ABS~ are constructed.
+The structure of ~DEFTABLE~ and ~DEFSTRUCT~ are analogous to ~DEFVECTOR~.
+
+If we were to use rulesets instead of theories, then user extensions to the
+ruleset for a stobj threaten the robustness of our constructor macros when
+trying to build parent stobjs.  For this reason we use theories for our stobjs
+and invite the user to include them in custom rulesets.

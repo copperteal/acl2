@@ -59,10 +59,6 @@
 (atomic-stobjs::defvector$a vec/0$a #xbabe
   :resizable nil)
 
-(atomic-stobjs::defvector$corr vec/0
-  :logic vec/0$a
-  :exec vec/0$c)
-
 (atomic-stobjs::defvector$abs vec/0
   :logic vec/0$a
   :exec vec/0$c)
@@ -73,10 +69,6 @@
 
 (atomic-stobjs::defvector$a vec/1$a #xbabe
   :resizable t)
-
-(atomic-stobjs::defvector$corr vec/1
-  :logic vec/1$a
-  :exec vec/1$c)
 
 (atomic-stobjs::defvector$abs vec/1
   :logic vec/1$a
@@ -95,10 +87,6 @@
   :initial-element t
   :resizable t)
 
-(atomic-stobjs::defvector$corr vec/2
-  :logic vec/2$a
-  :exec vec/2$c)
-
 (atomic-stobjs::defvector$abs vec/2
   :logic vec/2$a
   :exec vec/2$c)
@@ -116,10 +104,6 @@
   :initial-element t
   :resizable nil)
 
-(atomic-stobjs::defvector$corr vec/3
-  :logic vec/3$a
-  :exec vec/3$c)
-
 (atomic-stobjs::defvector$abs vec/3
   :logic vec/3$a
   :exec vec/3$c)
@@ -136,10 +120,6 @@
   :element-equiv nat-equiv
   :initial-element 0
   :resizable t)
-
-(atomic-stobjs::defvector$corr vec/4
-  :logic vec/4$a
-  :exec vec/4$c)
 
 (atomic-stobjs::defvector$abs vec/4
   :logic vec/4$a

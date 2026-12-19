@@ -29,6 +29,9 @@
 
 (in-package "ATOMIC-STOBJS")
 
+(defconst *table-tests*
+  '(eq eql equal hons-equal))
+
 (defconst *exports*
   '(defvector$c
     defvector$a

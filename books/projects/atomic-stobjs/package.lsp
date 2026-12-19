@@ -43,7 +43,9 @@
                mv-er
                collect-constraint-info
                defthm-fi
-               strip-theory)
+               strip-theory
+               legal-variable-listp
+               legal-constant-listp)
              '(<<
                nat-equiv
 
@@ -65,7 +67,9 @@
                inline
                memoizable
                executable
-               debug))
+               debug)
+             #!stobjs
+             '(defabsstobj-events))
 
    '(
      ;; VECTOR Construction Variables

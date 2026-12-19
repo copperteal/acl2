@@ -50,7 +50,11 @@
 (defun stobj$c-property-p (x)
   (declare (xargs :guard t))
   (and (weak-stobj$c-property-p x)
-       (legal-variablep (access stobj$c-property x :type))
+       (member (access stobj$c-property x :type)
+               '(vector$c-property
+                 table$c-property
+                 struct$c-property)
+               :test 'eq)
        (legal-variablep (access stobj$c-property x :name))
        (legal-variablep (access stobj$c-property x :recognizer))
        (legal-variablep (access stobj$c-property x :creator))))
@@ -80,7 +84,8 @@
        (legal-variablep (access vector$c-property x :contents-recognizer))
        (or (legal-variablep (access vector$c-property x :element-type))
            (acl2-type-spec-p (access vector$c-property x :element-type)))
-       (symbolp (access vector$c-property x :initial-element))
+       (or (legal-constantp (access vector$c-property x :initial-element))
+           (null (access vector$c-property x :initial-element)))
        (legal-constantp (access vector$c-property x :default-length))
        (booleanp (access vector$c-property x :resizable))
        (booleanp (access vector$c-property x :memoizable))
@@ -96,13 +101,11 @@
     getp
     remover
     count
-    (%clear . clear)
-    (%init . init))
-   ;; TODO: drop this pair, move keys to previous list
-   (keys . keys-set)
+    keys
+    clear
+    init)
    (contents . contents-recognizer)
-   ;; TODO: drop copyable
-   (element-type default-value . copyable)
+   (element-type . default-value)
    (test . memoizable)
    theory . pkg-witness)
   nil)
@@ -117,22 +120,18 @@
        (legal-variablep (access table$c-property x :getp))
        (legal-variablep (access table$c-property x :remover))
        (legal-variablep (access table$c-property x :count))
-       (legal-variablep (access table$c-property x :%clear))
-       (legal-variablep (access table$c-property x :clear))
-       (legal-variablep (access table$c-property x :%init))
-       (legal-variablep (access table$c-property x :init))
        (legal-variablep (access table$c-property x :keys))
-       (legal-variablep (access table$c-property x :keys-set))
+       (legal-variablep (access table$c-property x :clear))
+       (legal-variablep (access table$c-property x :init))
        (legal-variablep (access table$c-property x :contents))
        (legal-variablep (access table$c-property x :contents-recognizer))
        (or (legal-variablep (access table$c-property x :element-type))
            (acl2-type-spec-p (access table$c-property x :element-type)))
-       (symbolp (access table$c-property x :default-value))
-       ;; TODO: drop copyable
-       (booleanp (access table$c-property x :copyable))
+       (or (legal-constantp (access table$c-property x :default-value))
+           (null (access table$c-property x :default-value)))
        (member (access table$c-property x :test)
-               ;; TODO: replace with a defined constant
-               '(eq eql equal hons-equal))
+               '#.*table-tests*
+               :test 'eq)
        (booleanp (access table$c-property x :memoizable))
        (symbolp (access table$c-property x :theory))
        (pkg-witness-p (access table$c-property x :pkg-witness))))
@@ -143,29 +142,48 @@
    (recognizers
     accessors
     updaters)
-   (fields element-types initial-elements)
+   (fields field-types . initial-values)
    memoizable
    theory . pkg-witness)
   nil)
 
-(defun valid-element-types-p (element-types)
+(defun valid-field-types-p (field-types)
   (declare (xargs :guard t))
-  (if (consp element-types)
-      (and (or (legal-variablep (car element-types))
-               (acl2-type-spec-p (car element-types)))
-           (valid-element-types-p (cdr element-types)))
-      (eq element-types nil)))
+  (if (consp field-types)
+      (and (or (legal-variablep (car field-types))
+               (acl2-type-spec-p (car field-types)))
+           (valid-field-types-p (cdr field-types)))
+      (null field-types)))
+
+#!ACL2
+(defun legal-variable-listp (lst)
+  (declare (xargs :guard t))
+  (if (consp lst)
+      (and (legal-variablep (car lst))
+           (legal-variable-listp (cdr lst)))
+      (null lst)))
+
+#!ACL2
+(defun legal-constant-listp (lst)
+  (declare (xargs :guard t))
+  (if (consp lst)
+      (and (legal-constantp (car lst))
+           (legal-constant-listp (cdr lst)))
+      (null lst)))
 
 (defun struct$c-property-p (x)
   (declare (xargs :guard t))
   (and (weak-struct$c-property-p x)
        (stobj$c-property-p x)
-       (symbol-listp (access struct$c-property x :recognizers))
-       (symbol-listp (access struct$c-property x :accessors))
-       (symbol-listp (access struct$c-property x :updaters))
-       (symbol-listp (access struct$c-property x :fields))
-       (valid-element-types-p (access struct$c-property x :element-types))
-       (symbol-listp (access struct$c-property x :initial-elements))
+       (legal-variable-listp (access struct$c-property x :recognizers))
+       (legal-variable-listp (access struct$c-property x :accessors))
+       (legal-variable-listp (access struct$c-property x :updaters))
+       (legal-variable-listp (access struct$c-property x :fields))
+       (valid-field-types-p (access struct$c-property x :field-types))
+       (and (true-listp (access struct$c-property x :initial-values))
+            (legal-constant-listp (remove 'nil
+                                          (access struct$c-property x :initial-values)
+                                          :test 'eq)))
        (booleanp (access struct$c-property x :memoizable))
        (symbolp (access struct$c-property x :theory))
        (pkg-witness-p (access struct$c-property x :pkg-witness))
@@ -173,8 +191,8 @@
          (and (int= n (len (access struct$c-property x :recognizers)))
               (int= n (len (access struct$c-property x :accessors)))
               (int= n (len (access struct$c-property x :updaters)))
-              (int= n (len (access struct$c-property x :element-types)))
-              (int= n (len (access struct$c-property x :initial-elements)))))))
+              (int= n (len (access struct$c-property x :field-types)))
+              (int= n (len (access struct$c-property x :initial-values)))))))
 
 (local
   (defthm stobj$c-property-generalizes
@@ -212,7 +230,11 @@
 (defun stobj$a-property-p (x)
   (declare (xargs :guard t))
   (and (weak-stobj$a-property-p x)
-       (legal-variablep (access stobj$a-property x :type))
+       (member (access stobj$a-property x :type)
+               '(vector$a-property
+                 table$a-property
+                 struct$a-property)
+               :test 'eq)
        (legal-variablep (access stobj$a-property x :name))
        (legal-variablep (access stobj$a-property x :recognizer))
        (legal-variablep (access stobj$a-property x :creator))
@@ -270,28 +292,23 @@
    ((recognizer . creator)
     (fixer . equiv))
    (copy exportp export . import)
-   ((key
-     key-recognizer
-     default-key
+   ((key-recognizer
      key-fixer
      key-equiv)
-    (val
-     val-recognizer
+    (val-type
      default-val
+     val-recognizer
      val-fixer
      val-equiv)
-    ;; TODO: drop copyable
-    (test . copyable)
     (accessor
      updater
      boundp
      getp
      remover
      count
+     keys
      clear
-     init)
-    ;; TODO: drop `KEYS' field
-    keys)
+     init))
    theory . pkg-witness)
   nil)
 
@@ -299,48 +316,42 @@
   (declare (xargs :guard t))
   (and (weak-table$a-property-p x)
        (stobj$a-property-p x)
-       (legal-variablep (access table$a-property x :key))
        (or (null (access table$a-property x :key-recognizer))
            (legal-variablep (access table$a-property x :key-recognizer)))
        (or (null (access table$a-property x :key-fixer))
            (legal-variablep (access table$a-property x :key-fixer)))
-       (legal-variablep (access table$a-property x :key-equiv))
-       (legal-variablep (access table$a-property x :val))
+       (or (null (access table$a-property x :key-equiv))
+           (legal-variablep (access table$a-property x :key-equiv)))
+       (or (null (access table$a-property x :val-type))
+           (legal-variablep (access table$a-property x :val-type)))
        (or (null (access table$a-property x :val-recognizer))
            (legal-variablep (access table$a-property x :val-recognizer)))
        (or (null (access table$a-property x :val-fixer))
            (legal-variablep (access table$a-property x :val-fixer)))
-       (legal-variablep (access table$a-property x :val-equiv))
-       (member (access table$a-property x :test)
-               ;; TODO: replace with a defined constant
-               '(eq eql equal hons-equal))
-       ;; TODO: drop copyable
-       (booleanp (access table$a-property x :copyable))
+       (or (null (access table$a-property x :val-equiv))
+           (legal-variablep (access table$a-property x :val-equiv)))
        (legal-variablep (access table$a-property x :accessor))
        (legal-variablep (access table$a-property x :updater))
        (legal-variablep (access table$a-property x :boundp))
        (legal-variablep (access table$a-property x :getp))
        (legal-variablep (access table$a-property x :remover))
        (legal-variablep (access table$a-property x :count))
+       (legal-variablep (access table$a-property x :keys))
        (legal-variablep (access table$a-property x :clear))
        (legal-variablep (access table$a-property x :init))
-       (symbol-listp (access table$a-property x :keys))
-       (int= (len (access table$a-property x :keys))
-             (if (access table$a-property x :copyable)
-                 5
-                 0))))
+       (legal-variablep (access table$a-property x :theory))
+       (pkg-witness-p (access table$a-property x :pkg-witness))))
 
 (defrec struct$a-property
   (name
    ((recognizer . creator)
     (fixer . equiv))
    (copy exportp export . import)
-   (fields
+   (field-types
+    initial-values
     recognizers
-    initial-elements
     fixers
     equivs
-    stobjs
     accessors
     updaters
     view)
@@ -351,20 +362,18 @@
   (declare (xargs :guard t))
   (and (weak-struct$a-property-p x)
        (stobj$a-property-p x)
-       (symbol-listp (access struct$a-property x :fields))
+       (symbol-listp (access struct$a-property x :field-types))
        (symbol-listp (access struct$a-property x :recognizers))
        (symbol-listp (access struct$a-property x :fixers))
        (symbol-listp (access struct$a-property x :equivs))
-       (symbol-listp (access struct$a-property x :stobjs))
        (symbol-listp (access struct$a-property x :accessors))
        (symbol-listp (access struct$a-property x :updaters))
        (legal-variablep (access struct$a-property x :view))
-       (let ((n (len (access struct$a-property x :fields))))
+       (let ((n (len (access struct$a-property x :field-types))))
          (and (int= n (len (access struct$a-property x :recognizers)))
-              (int= n (len (access struct$a-property x :initial-elements)))
+              (int= n (len (access struct$a-property x :initial-values)))
               (int= n (len (access struct$a-property x :fixers)))
               (int= n (len (access struct$a-property x :equivs)))
-              (int= n (len (access struct$a-property x :stobjs)))
               (int= n (len (access struct$a-property x :accessors)))
               (int= n (len (access struct$a-property x :updaters)))))))
 
@@ -389,3 +398,84 @@
   (cdr (assoc name (table-alist 'stobj$a wrld))))
 
 (defbadge stobj$a-property)
+
+
+;;;; `STOBJ$ABS' Table
+(defrec stobj$abs-property
+  (type
+   name
+   ((recognizer . creator)
+    (clear fixer . equiv))
+   (name$c name$a . corr)
+   (copy export . import)
+   . extra)
+  t)
+
+(defun stobj$abs-property-p (x)
+  (declare (xargs :guard t))
+  (and (weak-stobj$abs-property-p x)
+       (member (access stobj$abs-property x :type)
+               '(vector$abs-property
+                 table$abs-property
+                 struct$abs-property)
+               :test 'eq)
+       (legal-variablep (access stobj$abs-property x :name))
+       (legal-variablep (access stobj$abs-property x :recognizer))
+       (legal-variablep (access stobj$abs-property x :creator))
+       (legal-variablep (access stobj$abs-property x :clear))
+       (legal-variablep (access stobj$abs-property x :fixer))
+       (legal-variablep (access stobj$abs-property x :equiv))
+       (legal-variablep (access stobj$abs-property x :name$c))
+       (legal-variablep (access stobj$abs-property x :name$a))
+       (legal-variablep (access stobj$abs-property x :corr))
+       (legal-variablep (access stobj$abs-property x :copy))
+       (legal-variablep (access stobj$abs-property x :export))
+       (legal-variablep (access stobj$abs-property x :import))))
+
+(defrec vector$abs-property
+  (name
+   ((recognizer . creator)
+    (clear fixer . equiv))
+   (name$c name$a . corr)
+   (copy export . import)
+   (length
+    resizer
+    accessor
+    updater)
+   theory . pkg-witness)
+  nil)
+
+(defun vector$abs-property-p (x)
+  (declare (xargs :guard t))
+  (and (weak-vector$abs-property-p x)
+       (stobj$abs-property-p x)
+       (legal-variablep (access vector$abs-property x :length))
+       (legal-variablep (access vector$abs-property x :resizer))
+       (legal-variablep (access vector$abs-property x :accessor))
+       (legal-variablep (access vector$abs-property x :updater))
+       (legal-variablep (access vector$abs-property x :theory))
+       (pkg-witness-p (access vector$abs-property x :pkg-witness))))
+
+(local
+  (defthm stobj$abs-property-generalizes
+    (implies (or (weak-vector$abs-property-p property)
+                 ;; (weak-table$abs-property-p property)
+                 ;; (weak-struct$abs-property-p property)
+                 )
+             (weak-stobj$abs-property-p property))))
+
+(table stobj$abs nil nil :guard (and (symbolp acl2::key)
+                                     (or (vector$abs-property-p acl2::val)
+                                         ;; (table$abs-property-p acl2::val)
+                                         ;; (struct$abs-property-p acl2::val)
+                                         )))
+
+(table stobj$abs nil nil :clear)
+
+(defun stobj$abs-property (name wrld)
+  (declare (xargs :mode :program
+                  :guard (and (symbolp name)
+                              (plist-worldp wrld))))
+  (cdr (assoc name (table-alist 'stobj$abs wrld))))
+
+(defbadge stobj$abs-property)

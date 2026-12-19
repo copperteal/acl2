@@ -59,7 +59,7 @@
                                            (cadr suppliedp)
                                            (current-package state)))))
 
-       ((unless (member test '(eq eql equal hons-equal) :test 'eq))
+       ((unless (member test '#.*table-tests* :test 'eq))
         (mv-er 2 hard 'deftable$c
                "Invalid stobj table test: ~x0." test))
 

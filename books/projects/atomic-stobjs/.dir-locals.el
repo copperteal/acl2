@@ -55,6 +55,7 @@
 ;;; Community Books
                (eval . (put 'b* 'common-lisp-indent-function 1))
                (eval . (put 'def-b*-binder 'common-lisp-indent-function 1))
+               (eval . (put 'defabsstobj-events 'common-lisp-indent-function 1))
                (eval . (put 'definition-free-theory 'common-lisp-indent-function '(1)))
                (eval . (put 'definition-theory 'common-lisp-indent-function '(1)))
                (eval . (put 'defredundant 'common-lisp-indent-function 0))
