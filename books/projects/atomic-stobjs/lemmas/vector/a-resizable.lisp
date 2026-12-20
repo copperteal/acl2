@@ -95,10 +95,6 @@
                (ignore x))
       t))
 
-  (defthm booleanp-of-element-recognizer
-    (booleanp (element-recognizer x))
-    :rule-classes :type-prescription)
-
   (defthm element-recognizer-of-initial-element
     (element-recognizer (initial-element))
     :rule-classes
@@ -376,7 +372,7 @@
 (defthm element-recognizer-of-accessor
   (element-recognizer (accessor index vector))
   :rule-classes
-  ((:rewrite :corollary (equal (element-recognizer (accessor index vector)) t))
+  (:rewrite
    (:forward-chaining :trigger-terms ((accessor index vector)))))
 
 (local
@@ -545,6 +541,11 @@
 (defthm length-of-creator
   (equal (length (creator))
          (default-length)))
+
+(defthm zp-of-length
+  (implies (zp (default-length))
+           (equal (zp (length vector))
+                  (equiv vector (creator)))))
 
 (local
   (defthm length-of-fixer
@@ -1319,10 +1320,6 @@
                       :verify-guards nil
                       :type-prescription :none))
       (element-recognizer x)))
-
-  (defthm booleanp-of-element-export-p
-    (booleanp (element-export-p x))
-    :rule-classes :type-prescription)
 
   (local
     (defun element-export (element)

@@ -295,9 +295,13 @@
    ((key-recognizer
      key-fixer
      key-equiv)
+    (keys-recognizer
+     keys-fixer
+     keys-equiv)
     (val-type
      default-val
      val-recognizer
+     val-creator
      val-fixer
      val-equiv)
     (accessor
@@ -322,10 +326,15 @@
            (legal-variablep (access table$a-property x :key-fixer)))
        (or (null (access table$a-property x :key-equiv))
            (legal-variablep (access table$a-property x :key-equiv)))
+       (legal-variablep (access table$a-property x :keys-recognizer))
+       (legal-variablep (access table$a-property x :keys-fixer))
+       (legal-variablep (access table$a-property x :keys-equiv))
        (or (null (access table$a-property x :val-type))
            (legal-variablep (access table$a-property x :val-type)))
        (or (null (access table$a-property x :val-recognizer))
            (legal-variablep (access table$a-property x :val-recognizer)))
+       (or (null (access table$a-property x :val-creator))
+           (legal-variablep (access table$a-property x :val-creator)))
        (or (null (access table$a-property x :val-fixer))
            (legal-variablep (access table$a-property x :val-fixer)))
        (or (null (access table$a-property x :val-equiv))

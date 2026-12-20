@@ -144,10 +144,6 @@
                (ignore x))
       t))
 
-  (defthm booleanp-of-key-recognizer
-    (booleanp (key-recognizer x))
-    :rule-classes :type-prescription)
-
   (local
     (defun key-fixer (key)
       (declare (xargs :guard t
@@ -192,10 +188,6 @@
                       :type-prescription :none)
                (ignore x))
       t))
-
-  (defthm booleanp-of-val-recognizer
-    (booleanp (val-recognizer x))
-    :rule-classes :type-prescription)
 
   (defthm val-recognizer-of-default-val
     (val-recognizer (default-val))
@@ -687,7 +679,7 @@
 (defthm val-recognizer-of-accessor
   (val-recognizer (accessor key table))
   :rule-classes
-  ((:rewrite :corollary (equal (val-recognizer (accessor key table)) t))
+  (:rewrite
    (:forward-chaining :trigger-terms ((accessor key table)))))
 
 (local
@@ -714,7 +706,7 @@
   ((:rewrite :corollary (equal (booleanp (boundp key table)) t))
    (:type-prescription :typed-term (boundp key table))))
 
-(defthm getp-ts
+(defthm getp-tp
   (and (consp (getp key table))
        (true-listp (getp key table)))
   :rule-classes :type-prescription)
@@ -1150,7 +1142,7 @@
                            set::tail
                            set::setp)))))
 
-  (defthm count-rw-keys
+  (defthm count-rw
     (equal (count table)
            (set::cardinality (keys table)))))
 
@@ -1606,23 +1598,34 @@
     :in-theory (enable table-equality))))
 
 (local
-  (defthm remover-of-updater-lemma
+  (defthm remover-of-updater-lemma-1
     (implies (key-equiv key1 key2)
              (equiv-rec keys
                         (remover key1 (updater key2 val table))
                         (remover key1 table)))))
 
+(local
+  (defthm remover-of-updater-lemma-2
+    (implies (not (key-equiv key1 key2))
+             (equiv-rec keys
+                        (remover key1 (updater key2 val table))
+                        (updater key2 val (remover key1 table))))))
+
 (defthm remover-of-updater
-  (implies (key-equiv key1 key2)
-           (equal (remover key1 (updater key2 val table))
-                  (remover key1 table)))
+  (equal (remover key1 (updater key2 val table))
+         (if (key-equiv key1 key2)
+             (remover key1 table)
+             (updater key2 val (remover key1 table))))
   :hints
   (("Goal"
-    :in-theory (enable table-equality))))
+    :in-theory (enable table-equality))
+   ("Subgoal 1"
+    :in-theory (enable set::double-containment
+                       set::pick-a-point-subset-strategy))))
 
 
 ;;;; Extensionality
-(defun-sk table-same-elements (table1 table2)
+(defun-sk same-vals (table1 table2)
   (declare (xargs :guard (and (recognizer table1)
                               (recognizer table2))
                   :type-prescription :none))
@@ -1633,52 +1636,52 @@
   :rewrite :direct
   :skolem-name table-key)
 
-(defthm booleanp-of-table-same-elements
-  (booleanp (table-same-elements table1 table2))
+(defthm booleanp-of-same-vals
+  (booleanp (same-vals table1 table2))
   :rule-classes :type-prescription)
 
 (local
   (in-theory
-    (disable table-same-elements
-             table-same-elements-necc)))
+    (disable same-vals
+             same-vals-necc)))
 
 (encapsulate ()
   (local
-    (defthm table-same-elements-reflexive
-      (table-same-elements x x)
+    (defthm same-vals-reflexive
+      (same-vals x x)
       :hints
       (("Goal"
-        :expand ((table-same-elements x x))))))
+        :expand ((same-vals x x))))))
 
   (local
-    (defthm table-same-elements-symmetric
-      (implies (table-same-elements x y)
-               (table-same-elements y x))
+    (defthm same-vals-symmetric
+      (implies (same-vals x y)
+               (same-vals y x))
       :hints
       (("Goal"
-        :in-theory (enable table-same-elements-necc)
-        :expand ((table-same-elements y x))))))
+        :in-theory (enable same-vals-necc)
+        :expand ((same-vals y x))))))
 
   (local
-    (defthm table-same-elements-transitive
-      (implies (and (table-same-elements x y)
-                    (table-same-elements y z))
-               (table-same-elements x z))
+    (defthm same-vals-transitive
+      (implies (and (same-vals x y)
+                    (same-vals y z))
+               (same-vals x z))
       :rule-classes ()
       :hints
       (("Goal"
-        :in-theory (enable table-same-elements-necc)
-        :expand ((table-same-elements x z))))))
+        :in-theory (enable same-vals-necc)
+        :expand ((same-vals x z))))))
 
-  (defequiv table-same-elements
+  (defequiv same-vals
     :hints
     (("Goal"
-      :use table-same-elements-transitive))))
+      :use same-vals-transitive))))
 
-(defrefinement equiv table-same-elements
+(defrefinement equiv same-vals
   :hints
   (("Goal"
-    :expand ((table-same-elements x y)))))
+    :expand ((same-vals x y)))))
 
 (encapsulate ()
   (local
@@ -1687,13 +1690,13 @@
                     (recognizer table2)
                     (equal (keys table1)
                            (keys table2))
-                    (table-same-elements table1 table2))
+                    (same-vals table1 table2))
                (equiv-rec keys
                           table1 table2))
       :rule-classes ()
       :hints
       (("Subgoal *1/2"
-        :use ((:instance table-same-elements-necc
+        :use ((:instance same-vals-necc
                          (key (set::head keys))))))))
 
   (local
@@ -1704,13 +1707,13 @@
                            (keys table2))
                     (equiv-rec (keys table1)
                                table1 table2))
-               (table-same-elements table1 table2))
+               (same-vals table1 table2))
       :rule-classes ()
       :hints
       (("Goal"
         :in-theory (disable equiv-def)
         :use equiv
-        :expand ((table-same-elements table1 table2))))))
+        :expand ((same-vals table1 table2))))))
 
   (local
     (defthm %table-extensionality-lemma-0
@@ -1720,7 +1723,7 @@
                            (keys table2)))
                (iff (equiv-rec (keys table1)
                                table1 table2)
-                    (table-same-elements  table1 table2)))
+                    (same-vals  table1 table2)))
       :rule-classes ()
       :hints
       (("Subgoal 2"
@@ -1752,7 +1755,7 @@
     :hints
     (("Goal"
       :do-not-induct t
-      :in-theory (enable table-same-elements
+      :in-theory (enable same-vals
                          table-equality)
       :use %table-extensionality-lemma-0))))
 
@@ -1808,17 +1811,14 @@
     :rule-classes
     ((:forward-chaining :trigger-terms ((copy-rec keys table1 table2))))))
 
-(local
-  (defcong keys-equiv equal (copy-rec keys table1 table2) 1
-    :hints
-    (("Goal"
-      :induct (double-tail-ind keys keys-equiv)))))
+(defcong keys-equiv equal (copy-rec keys table1 table2) 1
+  :hints
+  (("Goal"
+    :induct (double-tail-ind keys keys-equiv))))
 
-(local
-  (defcong equiv equal (copy-rec keys table1 table2) 2))
+(defcong equiv equal (copy-rec keys table1 table2) 2)
 
-(local
-  (defcong equiv equal (copy-rec keys table1 table2) 3))
+(defcong equiv equal (copy-rec keys table1 table2) 3)
 
 (local
   (defthm copy-rec-of-updater-2
@@ -1964,10 +1964,6 @@
                       :verify-guards nil
                       :type-prescription :none))
       (val-recognizer x)))
-
-  (defthm booleanp-of-val-export-p
-    (booleanp (val-export-p x))
-    :rule-classes :type-prescription)
 
   (local
     (defun val-export (val)
@@ -2720,8 +2716,7 @@
                       init
                       equiv-rec
                       equiv
-                      equiv-rec-induction
-                      table-same-elements
+                      same-vals
                       table-key
                       copy-rec
                       copy
@@ -2777,9 +2772,7 @@
            (equiv-rec)
            equiv
            (equiv)
-           equiv-rec-induction
-           (equiv-rec-induction)
-           table-same-elements
+           same-vals
            copy-rec
            (copy-rec)
            copy

@@ -352,11 +352,6 @@
           element-fixer
           element-equiv
           `((local
-              (defthm booleanp-of-element-recognizer
-                (booleanp (,element-recognizer x))
-                :rule-classes :type-prescription))
-
-            (local
               (defthm element-recognizer-of-initial-element
                 (,element-recognizer ,(if element-creator
                                           `(,element-creator)
@@ -400,11 +395,6 @@
           element-export
           element-import
           `((local
-              (defthm booleanp-of-element-export-p
-                (booleanp (,element-export-p x))
-                :rule-classes :type-prescription))
-
-            (local
               (defthm element-export-p-of-element-export
                 (,element-export-p (,element-export element))
                 :rule-classes
@@ -975,6 +965,7 @@
 
        (resizable (access vector$a-property property :resizable))
        (default-length (access vector$a-property property :default-length))
+       (default-length-val (cdr (assoc :default-length-val tmp)))
        (initial-element (access vector$a-property property :initial-element))
        (element-recognizer (access vector$a-property property :element-recognizer))
        (element-creator (access vector$a-property property :element-creator))
@@ -1011,6 +1002,7 @@
        (fixer-mod-equiv (symbolicate$ pkg-witness fixer "-MOD-" equiv))
 
        (length-of-creator (symbolicate$ pkg-witness length "-OF-" creator))
+       (zp-of-length (symbolicate$ pkg-witness "ZP-OF-" length))
        (length-of-resizer (symbolicate$ pkg-witness length "-OF-" resizer))
        (length-of-updater (symbolicate$ pkg-witness length "-OF-" updater))
        (length-rw (symbolicate$ pkg-witness length "-RW"))
@@ -1024,9 +1016,9 @@
        (accessor-of-updater (symbolicate$ pkg-witness accessor "-OF-" updater))
 
        (updater-oob (symbolicate$ pkg-witness updater "-OOB"))
+       (updater-of-accessor (symbolicate$ pkg-witness updater "-OF-" accessor))
        (updater-of-updater-same (symbolicate$ pkg-witness updater "-OF-" updater "-SAME"))
        (updater-of-updater-diff (symbolicate$ pkg-witness updater "-OF-" updater "-DIFF"))
-       (updater-of-accessor (symbolicate$ pkg-witness updater "-OF-" accessor))
 
        (extensionality (symbolicate$ pkg-witness name "-EXTENSIONALITY"))
 
@@ -1082,7 +1074,7 @@
                    `(:in-theory (enable ,element-recognizer
                                         ,element-fixer
                                         ,element-equiv)))
-            :by (:functional-instance lem/vector$a::booleanp-of-element-export-p
+            :by (:functional-instance lem/vector$a::element-export-p-of-element-export
                                       ,@fi-bindings)))))
 
       (local
@@ -1274,7 +1266,8 @@
           :rule-classes ()
           :hints
           (("Goal"
-            :in-theory (disable ,length
+            :in-theory (disable ,fixer
+                                ,length
                                 ,resizer
                                 ,copy-rec)
             :by (:functional-instance lem/vector$a::copy
@@ -1563,7 +1556,7 @@
              `((defthm-fi ,element-recognizer-of-accessor
                  (,element-recognizer (,accessor ,i ,name))
                  :rule-classes
-                 ((:rewrite :corollary (equal (,element-recognizer (,accessor ,i ,name)) t))
+                 (:rewrite
                   (:forward-chaining :trigger-terms ((,accessor ,i ,name))))
                  :theorem lem/vector$a::element-recognizer-of-accessor
                  :bindings ,fi-bindings)))
@@ -1776,8 +1769,22 @@
                 :theorem lem/vector$a::length-of-creator
                 :bindings ,fi-bindings)
 
+              ,@(and (zp default-length-val)
+                     `((defthm ,zp-of-length
+                         (equal (zp (,length ,name))
+                                (,equiv ,name (,creator)))
+                         :rule-classes
+                         (:rewrite
+                          (:forward-chaining :corollary (implies (zp (,length ,name))
+                                                                 (,equiv ,name (,creator)))))
+                         :hints
+                         (("Goal"
+                           :use ((:instance (:functional-instance lem/vector$a::zp-of-length
+                                                                  ,@fi-bindings)
+                                            (vector ,name))))))))
+
               (defthm-fi ,length-of-resizer
-                (equal (,length (,resizer ,l element))
+                (equal (,length (,resizer ,l ,name))
                        (nfix ,l))
                 :theorem lem/vector$a::length-of-resizer
                 :bindings ,fi-bindings)
@@ -1872,6 +1879,12 @@
         :theorem lem/vector$a::updater-oob
         :bindings ,fi-bindings)
 
+      (defthm-fi ,updater-of-accessor
+        (equal (,updater ,i (,accessor ,i ,name) ,name)
+               (,fixer ,name))
+        :theorem lem/vector$a::updater-of-accessor
+        :bindings ,fi-bindings)
+
       (defthm-fi ,updater-of-updater-same
         (implies (nat-equiv ,i1 ,i2)
                  (equal (,updater ,i1 ,e1 (,updater ,i2 ,e2 ,name))
@@ -1888,12 +1901,7 @@
         :theorem lem/vector$a::updater-of-updater-diff
         :bindings ,fi-bindings)
 
-      (defthm-fi ,updater-of-accessor
-        (equal (,updater ,i (,accessor ,i ,name) ,name)
-               (,fixer ,name))
-        :theorem lem/vector$a::updater-of-accessor
-        :bindings ,fi-bindings)
-
+      ;; Extensionality
       (defthmd ,extensionality
         (implies (and (,recognizer ,name1)
                       (,recognizer ,name2))
@@ -1901,13 +1909,11 @@
                         ,(if resizable
                              `(and (nat-equiv (,length ,name1) (,length ,name2))
                                    (let ((,i (,vector-index ,name1 ,name2)))
-                                     (,(or element-equiv
-                                           'equal)
+                                     (,(or element-equiv 'equal)
                                        (,accessor ,i ,name1)
                                        (,accessor ,i ,name2))))
                              `(let ((,i (,vector-index ,name1 ,name2)))
-                                (,(or element-equiv
-                                      'equal)
+                                (,(or element-equiv 'equal)
                                   (,accessor ,i ,name1)
                                   (,accessor ,i ,name2))))))
         :rule-classes

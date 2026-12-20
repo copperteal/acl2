@@ -5,7 +5,7 @@
                (eval . (put 'defthm-fi 'common-lisp-indent-function 1))
 
                (eval . (put 'deftable 'common-lisp-indent-function 2))
-               (eval . (put 'deftable$a 'common-lisp-indent-function 2))
+               (eval . (put 'deftable$a 'common-lisp-indent-function 1))
                (eval . (put 'deftable$c 'common-lisp-indent-function 2))
 
                (eval . (put 'defstruct 'common-lisp-indent-function 1))

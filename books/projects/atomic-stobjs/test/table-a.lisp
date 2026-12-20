@@ -54,6 +54,31 @@
 
 (defequiv null-symbol-equiv)
 
+(defun null-symbol-setp (x)
+  (declare (xargs :guard t))
+  (cond
+    ((atom x)
+     (null x))
+    ((atom (cdr x))
+     (and (symbolp (car x))
+          (null (cdr x))))
+    (t
+     (and (symbolp (car x))
+          (<< (car x) (cadr x))
+          (null-symbol-setp (cdr x))))))
+
+(defun null-symbol-sfix (x)
+  (declare (xargs :guard t))
+  (and (null-symbol-setp x)
+       x))
+
+(defun null-symbol-sequiv (x y)
+  (declare (xargs :guard t))
+  (equal (null-symbol-sfix x)
+         (null-symbol-sfix y)))
+
+(defequiv null-symbol-sequiv)
+
 (defthm nfix-when-natp
   (implies (natp key)
            (equal (nfix key) key)))
@@ -62,12 +87,62 @@
   (implies (not (natp key))
            (equal (nfix key) 0)))
 
+(defun nat-setp (x)
+  (declare (xargs :guard t))
+  (cond
+    ((atom x)
+     (null x))
+    ((atom (cdr x))
+     (and (natp (car x))
+          (null (cdr x))))
+    (t
+     (and (natp (car x))
+          (<< (car x) (cadr x))
+          (nat-setp (cdr x))))))
+
+(defun nat-sfix (x)
+  (declare (xargs :guard t))
+  (and (nat-setp x)
+       x))
+
+(defun nat-sequiv (x y)
+  (declare (xargs :guard t))
+  (equal (nat-sfix x)
+         (nat-sfix y)))
+
+(defequiv nat-sequiv)
+
 (defun char-equiv (x y)
   (declare (xargs :guard t))
   (equal (char-fix x)
          (char-fix y)))
 
 (defequiv char-equiv)
+
+(defun char-setp (x)
+  (declare (xargs :guard t))
+  (cond
+    ((atom x)
+     (null x))
+    ((atom (cdr x))
+     (and (characterp (car x))
+          (null (cdr x))))
+    (t
+     (and (characterp (car x))
+          (<< (car x) (cadr x))
+          (char-setp (cdr x))))))
+
+(defun char-sfix (x)
+  (declare (xargs :guard t))
+  (and (char-setp x)
+       x))
+
+(defun char-sequiv (x y)
+  (declare (xargs :guard t))
+  (equal (char-sfix x)
+         (char-sfix y)))
+
+(defequiv char-sequiv)
 
 (defun string-fix (x)
   (declare (xargs :guard t))
@@ -109,244 +184,133 @@
 
 
 ;;;; Concrete Tests
-(atomic-stobjs::deftable$a ht/0 eq
+(atomic-stobjs::deftable$a ht/0
   :key-recognizer symbolp
   :key-fixer null-symbol-fix
   :key-equiv null-symbol-equiv
-  :default-key nil)
+  :keys-recognizer null-symbol-setp
+  :keys-fixer null-symbol-sfix
+  :keys-equiv null-symbol-sequiv)
 
-(atomic-stobjs::deftable$a ht/0-nil eq
-  :key-recognizer symbolp
-  :key-fixer null-symbol-fix
-  :key-equiv null-symbol-equiv
-  :default-key nil
-  :copyable nil)
-
-(atomic-stobjs::deftable$a ht/1 eql
+(atomic-stobjs::deftable$a ht/1
   :key-recognizer natp
   :key-fixer nfix
   :key-equiv nat-equiv
-  :default-key 0)
+  :keys-recognizer nat-setp
+  :keys-fixer nat-sfix
+  :keys-equiv nat-sequiv)
 
-(atomic-stobjs::deftable$a ht/1-nil eql
-  :key-recognizer natp
-  :key-fixer nfix
-  :key-equiv nat-equiv
-  :default-key 0
-  :copyable nil)
-
-(atomic-stobjs::deftable$a ht/2 eql
+(atomic-stobjs::deftable$a ht/2
   :key-recognizer characterp
   :key-fixer char-fix
   :key-equiv char-equiv
-  :default-key #.acl2::*null-char*)
+  :keys-recognizer char-setp
+  :keys-fixer char-sfix
+  :keys-equiv char-sequiv)
 
-(atomic-stobjs::deftable$a ht/2-nil eql
-  :key-recognizer characterp
-  :key-fixer char-fix
-  :key-equiv char-equiv
-  :default-key #.acl2::*null-char*
-  :copyable nil)
+(local
+  (in-theory
+    (enable set::setp)))
 
-(atomic-stobjs::deftable$a ht/3 hons-equal)
-
-(atomic-stobjs::deftable$a ht/3-nil hons-equal
-  :copyable nil)
-
-(atomic-stobjs::deftable$a ht/4 equal)
-
-(atomic-stobjs::deftable$a ht/4-nil equal
-  :copyable nil)
+(atomic-stobjs::deftable$a ht/3)
 
 
 ;;;; `STRINGP' Values
-(atomic-stobjs::deftable$a ht/0-string eq
+(atomic-stobjs::deftable$a ht/0-string
   :key-recognizer symbolp
   :key-fixer null-symbol-fix
   :key-equiv null-symbol-equiv
-  :default-key nil
+  :keys-recognizer null-symbol-setp
+  :keys-fixer null-symbol-sfix
+  :keys-equiv null-symbol-sequiv
   :val-recognizer stringp
   :val-fixer string-fix
   :val-equiv string-equiv
   :default-val "")
 
-(atomic-stobjs::deftable$a ht/0-string-nil eq
-  :key-recognizer symbolp
-  :key-fixer null-symbol-fix
-  :key-equiv null-symbol-equiv
-  :default-key nil
-  :val-recognizer stringp
-  :val-fixer string-fix
-  :val-equiv string-equiv
-  :default-val ""
-  :copyable nil)
-
-(atomic-stobjs::deftable$a ht/1-string eql
+(atomic-stobjs::deftable$a ht/1-string
   :key-recognizer natp
   :key-fixer nfix
   :key-equiv nat-equiv
-  :default-key 0
+  :keys-recognizer nat-setp
+  :keys-fixer nat-sfix
+  :keys-equiv nat-sequiv
   :val-recognizer stringp
   :val-fixer string-fix
   :val-equiv string-equiv
   :default-val "")
 
-(atomic-stobjs::deftable$a ht/1-string-nil eql
-  :key-recognizer natp
-  :key-fixer nfix
-  :key-equiv nat-equiv
-  :default-key 0
-  :val-recognizer stringp
-  :val-fixer string-fix
-  :val-equiv string-equiv
-  :default-val ""
-  :copyable nil)
-
-(atomic-stobjs::deftable$a ht/2-string eql
+(atomic-stobjs::deftable$a ht/2-string
   :key-recognizer characterp
   :key-fixer char-fix
   :key-equiv char-equiv
-  :default-key #.acl2::*null-char*
+  :keys-recognizer char-setp
+  :keys-fixer char-sfix
+  :keys-equiv char-sequiv
   :val-recognizer stringp
   :val-fixer string-fix
   :val-equiv string-equiv
   :default-val "")
 
-(atomic-stobjs::deftable$a ht/2-string-nil eql
-  :key-recognizer characterp
-  :key-fixer char-fix
-  :key-equiv char-equiv
-  :default-key #.acl2::*null-char*
-  :val-recognizer stringp
-  :val-fixer string-fix
-  :val-equiv string-equiv
-  :default-val ""
-  :copyable nil)
-
-(atomic-stobjs::deftable$a ht/3-string hons-equal
+(atomic-stobjs::deftable$a ht/3-string
   :val-recognizer stringp
   :val-fixer string-fix
   :val-equiv string-equiv
   :default-val "")
-
-(atomic-stobjs::deftable$a ht/3-string-nil hons-equal
-  :val-recognizer stringp
-  :val-fixer string-fix
-  :val-equiv string-equiv
-  :default-val ""
-  :copyable nil)
-
-(atomic-stobjs::deftable$a ht/4-string equal
-  :val-recognizer stringp
-  :val-fixer string-fix
-  :val-equiv string-equiv
-  :default-val "")
-
-(atomic-stobjs::deftable$a ht/4-string-nil equal
-  :val-recognizer stringp
-  :val-fixer string-fix
-  :val-equiv string-equiv
-  :default-val ""
-  :copyable nil)
 
 
 ;;;; `BOOLEANP' Values
-(atomic-stobjs::deftable$a ht/0-boolean eq
+(atomic-stobjs::deftable$a ht/0-boolean
   :key-recognizer symbolp
   :key-fixer null-symbol-fix
   :key-equiv null-symbol-equiv
-  :default-key nil
+  :keys-recognizer null-symbol-setp
+  :keys-fixer null-symbol-sfix
+  :keys-equiv null-symbol-sequiv
   :val-recognizer booleanp
   :val-fixer if-bool-fix
   :val-equiv iff
   :default-val t)
 
-(atomic-stobjs::deftable$a ht/0-boolean-nil eq
-  :key-recognizer symbolp
-  :key-fixer null-symbol-fix
-  :key-equiv null-symbol-equiv
-  :default-key nil
-  :val-recognizer booleanp
-  :val-fixer if-bool-fix
-  :val-equiv iff
-  :default-val t
-  :copyable nil)
-
-(atomic-stobjs::deftable$a ht/1-boolean eql
+(atomic-stobjs::deftable$a ht/1-boolean
   :key-recognizer natp
   :key-fixer nfix
   :key-equiv nat-equiv
-  :default-key 0
+  :keys-recognizer nat-setp
+  :keys-fixer nat-sfix
+  :keys-equiv nat-sequiv
   :val-recognizer booleanp
   :val-fixer if-bool-fix
   :val-equiv iff
   :default-val t)
 
-(atomic-stobjs::deftable$a ht/1-boolean-nil eql
-  :key-recognizer natp
-  :key-fixer nfix
-  :key-equiv nat-equiv
-  :default-key 0
-  :val-recognizer booleanp
-  :val-fixer if-bool-fix
-  :val-equiv iff
-  :default-val t
-  :copyable nil)
-
-(atomic-stobjs::deftable$a ht/2-boolean eql
+(atomic-stobjs::deftable$a ht/2-boolean
   :key-recognizer characterp
   :key-fixer char-fix
   :key-equiv char-equiv
-  :default-key #.acl2::*null-char*
+  :keys-recognizer char-setp
+  :keys-fixer char-sfix
+  :keys-equiv char-sequiv
   :val-recognizer booleanp
   :val-fixer if-bool-fix
   :val-equiv iff
   :default-val t)
 
-(atomic-stobjs::deftable$a ht/2-boolean-nil eql
-  :key-recognizer characterp
-  :key-fixer char-fix
-  :key-equiv char-equiv
-  :default-key #.acl2::*null-char*
-  :val-recognizer booleanp
-  :val-fixer if-bool-fix
-  :val-equiv iff
-  :default-val t
-  :copyable nil)
-
-(atomic-stobjs::deftable$a ht/3-boolean hons-equal
+(atomic-stobjs::deftable$a ht/3-boolean
   :val-recognizer booleanp
   :val-fixer if-bool-fix
   :val-equiv iff
   :default-val t)
-
-(atomic-stobjs::deftable$a ht/3-boolean-nil hons-equal
-  :val-recognizer booleanp
-  :val-fixer if-bool-fix
-  :val-equiv iff
-  :default-val t
-  :copyable nil)
-
-(atomic-stobjs::deftable$a ht/4-boolean equal
-  :val-recognizer booleanp
-  :val-fixer if-bool-fix
-  :val-equiv iff
-  :default-val t)
-
-(atomic-stobjs::deftable$a ht/4-boolean-nil equal
-  :val-recognizer booleanp
-  :val-fixer if-bool-fix
-  :val-equiv iff
-  :default-val t
-  :copyable nil)
 
 
 ;;;; Colliding key/val recognizer/fixer
-(atomic-stobjs::deftable$a ht-sym-sym eq
+(atomic-stobjs::deftable$a ht-sym-sym
   :key-recognizer symbolp
   :key-fixer null-symbol-fix
   :key-equiv null-symbol-equiv
-  :default-key nil
+  :keys-recognizer null-symbol-setp
+  :keys-fixer null-symbol-sfix
+  :keys-equiv null-symbol-sequiv
   :val-recognizer symbolp
   :val-fixer null-symbol-fix
   :val-equiv null-symbol-equiv
