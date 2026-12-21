@@ -152,6 +152,12 @@
        ((unless (booleanp executable))
         (mv-er 2 hard 'defvector$abs
                "If provided, ~x0 must be boolean." :executable))
+       (attachable (let ((attachable (assoc-keyword :attachable kvl)))
+                     (and attachable
+                          (second attachable))))
+       ((unless (booleanp attachable))
+        (mv-er 2 hard 'defvector$abs
+               "If provided, ~x0 must be boolean." :attachable))
 
        (logic (let ((logic (assoc-keyword :logic kvl)))
                 (if logic
@@ -214,6 +220,7 @@
               (cons :element-export element-export)
               (cons :element-import element-import)
               (cons :executable executable)
+              (cons :attachable attachable)
               (cons :debug debug)
               (cons :property$a stobj$a-property)
               (cons :property$c stobj$c-property)
@@ -571,6 +578,7 @@
        (%accessor (cdr (assoc :%accessor tmp)))
        (%updater (cdr (assoc :%updater tmp)))
        (executable (cdr (assoc :executable tmp)))
+       (attachable (cdr (assoc :attachable tmp)))
        (element-stobj-property (cdr (assoc :element-stobj-property tmp))))
 
     `((defabsstobj-events ,name
@@ -581,6 +589,7 @@
                            :exec ,creator$c)
         :corr-fn ,corr
         :non-executable ,(not executable)
+        :attachable ,attachable
         :exports ((,length :logic ,length$a
                            :exec ,length$c)
                   (,resizer :logic ,resizer$a
@@ -1114,6 +1123,7 @@
        (import 'nil)
 
        (executable 'nil)
+       (attachable 'nil)
 
        (pkg-witness 'nil)
        (debug 'nil))
@@ -1137,6 +1147,7 @@
                    import
 
                    executable
+                   attachable
 
                    pkg-witness))
   (defvector$abs-fn form debug))

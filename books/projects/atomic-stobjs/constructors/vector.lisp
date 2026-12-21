@@ -57,6 +57,7 @@
        (inline 't inline-supplied-p)
        (memoizable 'nil memoizable-supplied-p)
        (executable 'nil executable-supplied-p)
+       (attachable 'nil attachable-supplied-p)
 
        (recognizer 'nil recognizer-supplied-p)
        (creator 'nil creator-supplied-p)
@@ -108,6 +109,7 @@
             (inline ',inline)
             (memoizable ',memoizable)
             (executable ',executable)
+            (attachable ',attachable)
 
             (element-type ',element-type)
             (element-type$a (and (symbolp element-type)
@@ -188,6 +190,8 @@
                      `(:import ,import))
               ,@(and ,executable-supplied-p
                      `(:executable ,executable))
+              ,@(and ,attachable-supplied-p
+                     `(:attachable ,attachable))
               ,@(and ,pkg-witness-supplied-p
                      `(:pkg-witness ,pkg-witness))
               ,@(and ,debug-supplied-p

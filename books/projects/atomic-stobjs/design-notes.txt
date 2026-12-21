@@ -77,6 +77,8 @@ Each stobj has an extensionality theorem.  In combination, equality tests for
 compositions of stobj functions (even with nested stobjs) from this library will
 automatically reduce to comparisons of their components.
 
+Each stobj has a ~CLEAR~ function of one parameter that returns its ~CREATOR~.
+
 Each stobj has a copier characterized by the theorem [[file:lemmas/vector/a-resizable.lisp::(defthm copy-rw][COPY-RW]]:
 #+BEGIN_SRC lisp
   (defthm copy-rw
