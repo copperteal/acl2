@@ -31,7 +31,7 @@
 (in-package "ATOMIC-STOBJS")
 (set-verify-guards-eagerness 2)
 
-(include-book "projects/type-spec/top" :dir :system)
+(include-book "std/util/bstar" :dir :system)
 
 (include-book "../utilities/top")
 (include-book "table-c")
@@ -41,267 +41,197 @@
 
 ;;;; `DEFTABLE'
 (defmacro deftable
-    (table test
+    (name test
      &key
+       (logic 'nil)
+       (exec 'nil)
+
        (size 'nil size-supplied-p)
-       (element-type 't element-type-supplied-p)
+
        (key-recognizer 'nil key-recognizer-supplied-p)
        (key-fixer 'nil key-fixer-supplied-p)
        (key-equiv 'nil key-equiv-supplied-p)
-       (key 'nil key-supplied-p)
-       (default-key 'nil default-key-supplied-p)
+
+       (keys-recognizer 'nil keys-recognizer-supplied-p)
+       (keys-fixer 'nil keys-fixer-supplied-p)
+       (keys-equiv 'nil keys-equiv-supplied-p)
+
+       (val-type 't val-type-supplied-p)
+       (default-val 'nil default-val-supplied-p)
        (val-recognizer 'nil val-recognizer-supplied-p)
        (val-fixer 'nil val-fixer-supplied-p)
        (val-equiv 'nil val-equiv-supplied-p)
-       (val 'nil val-supplied-p)
-       (default-val 'nil default-val-supplied-p)
-       (copyable 't copyable-supplied-p)
 
        (inline 't inline-supplied-p)
        (memoizable 'nil memoizable-supplied-p)
        (executable 'nil executable-supplied-p)
+       (attachable 'nil attachable-supplied-p)
 
-       (recognizer 'nil)
-       (creator 'nil)
-       (fixer 'nil)
-       (accessor 'nil)
-       (updater 'nil)
-       (boundp 'nil)
-       (getp 'nil)
-       (remover 'nil)
-       (count 'nil)
-       (clear 'nil)
-       (init 'nil)
-       (keys 'nil)
-       (keys-set 'nil)
-
-       (logic 'nil)
-       (exec 'nil)
+       (recognizer 'nil recognizer-supplied-p)
+       (creator 'nil creator-supplied-p)
+       (clear 'nil clear-supplied-p)
+       (fixer 'nil fixer-supplied-p)
+       (equiv 'nil equiv-supplied-p)
+       (accessor 'nil accessor-supplied-p)
+       (updater 'nil updater-supplied-p)
+       (boundp 'nil boundp-supplied-p)
+       (getp 'nil getp-supplied-p)
+       (remover 'nil remover-supplied-p)
+       (count 'nil count-supplied-p)
+       (keys 'nil keys-supplied-p)
+       (init 'nil init-supplied-p)
+       (copy 'nil copy-supplied-p)
+       (export 'nil export-supplied-p)
+       (import 'nil import-supplied-p)
 
        (pkg-witness 'nil pkg-witness-supplied-p)
-       (debug 'nil))
+       (debug 'nil debug-supplied-p))
 
-  (declare (xargs :guard (and (symbolp table)
-                              (symbolp test)
-                              (member test '(eq eql hons-equal equal) :test 'eq)
-                              (or (null size)
-                                  (natp size))
-                              (if (acl2-type-spec-p element-type)
-                                  (typep$ default-val element-type)
-                                  (symbolp element-type))
-                              (booleanp copyable)
-                              (symbol-listp (list key-recognizer
-                                                  key-fixer
-                                                  key-equiv
-                                                  key
-                                                  val-recognizer
-                                                  val-fixer
-                                                  val-equiv
-                                                  val))
-                              (or (and (not key-recognizer)
-                                       (not key-fixer)
-                                       (not (or (eq test 'eq)
-                                                (eq test 'eql))))
-                                  (and key-recognizer
-                                       key-fixer))
-                              (or (and (not val-recognizer)
-                                       (not val-fixer))
-                                  (and val-recognizer
-                                       val-fixer))
-                              (booleanp inline)
-                              (booleanp memoizable)
-                              (booleanp executable)
-                              (symbol-listp (list recognizer
-                                                  creator
-                                                  fixer
-                                                  accessor
-                                                  updater
-                                                  boundp
-                                                  getp
-                                                  remover
-                                                  count
-                                                  clear
-                                                  init
-                                                  keys
-                                                  keys-set))
-                              (or copyable
-                                  (and (not keys)
-                                       (not keys-set)))
-                              (symbolp logic)
-                              (symbolp exec)
-                              ;; (pkg-witness-p pkg-witness)
-                              (booleanp debug))))
-
+  (declare (xargs :guard t))
   `(with-output
      ,@(and (not debug)
             *constructor-output*)
 
      (make-event
-       (let* ((table ',table)
-              (logic ',logic)
-              (exec ',exec)
-              (pkg-witness (pkg-witness-fix (if ',pkg-witness-supplied-p
-                                                ',pkg-witness
-                                                (current-package state))))
-              (test ',test)
-              (size ',size)
-              (element-type ',element-type)
-              (stobj-property (and (symbolp element-type)
-                                   (getpropc element-type 'acl2::stobj)))
-              (key-recognizer ',key-recognizer)
-              (key-fixer ',key-fixer)
-              (key-equiv ',key-equiv)
-              (key ',key)
-              (default-key ',default-key)
-              (val-recognizer ',val-recognizer)
-              (val-fixer ',val-fixer)
-              (val-equiv ',val-equiv)
-              (val ',val)
-              (default-val ',default-val)
-              (copyable ',copyable)
+       (b* ((pkg-witness (pkg-witness-fix (if (and ',pkg-witness-supplied-p
+                                                   (symbolp ',pkg-witness))
+                                              ',pkg-witness
+                                              (current-package state))))
+            (name ',name)
+            (name$c (or ',exec
+                        (symbolicate$ pkg-witness name "$C")))
+            (name$a (or ',logic
+                        (symbolicate$ pkg-witness name "$A")))
+            (test ',test)
+            (size ',size)
 
-              (inline ',inline)
-              (memoizable ',memoizable)
-              (executable ',executable)
+            (recognizer ',recognizer)
+            (creator ',creator)
+            (clear ',clear)
+            (fixer ',fixer)
+            (equiv ',equiv)
+            (accessor ',accessor)
+            (updater ',updater)
+            (boundp ',boundp)
+            (getp ',getp)
+            (remover ',remover)
+            (count ',count)
+            (keys ',keys)
+            (init ',init)
+            (copy ',copy)
+            (export ',export)
+            (import ',import)
 
-              (recognizer ',recognizer)
-              (creator ',creator)
-              (fixer ',fixer)
-              (accessor ',accessor)
-              (updater ',updater)
-              (boundp ',boundp)
-              (getp ',getp)
-              (remover ',remover)
-              (count ',count)
-              (clear ',clear)
-              (init ',init)
-              (keys ',keys)
-              (keys-set ',keys-set)
+            (inline ',inline)
+            (memoizable ',memoizable)
+            (executable ',executable)
+            (attachable ',attachable)
 
-              (debug ',debug)
+            (key-recognizer ',key-recognizer)
+            (key-fixer ',key-fixer)
+            (key-equiv ',key-equiv)
 
-              (table$a (or logic
-                           (symbolicate$ pkg-witness table "$A")))
-              (table$c (or exec
-                           (symbolicate$ pkg-witness table "$C")))
-              (recognizer (or recognizer
-                              (symbolicate$ pkg-witness table (make-predicate-suffix table))))
-              (creator (or creator
-                           (symbolicate$ pkg-witness "CREATE-" table)))
-              (fixer (or fixer
-                         (symbolicate$ pkg-witness table "-FIX")))
-              (accessor (or accessor
-                            (symbolicate$ pkg-witness table "-GET")))
-              (updater (or updater
-                           (symbolicate$ pkg-witness table "-PUT")))
-              (boundp (or boundp
-                          (symbolicate$ pkg-witness table "-BNDP")))
-              (getp (or getp
-                        (symbolicate$ pkg-witness table "-GETP")))
-              (remover (or remover
-                           (symbolicate$ pkg-witness table "-REM")))
-              (count (or count
-                         (symbolicate$ pkg-witness table "-CNT")))
-              (clear (or clear
-                         (symbolicate$ pkg-witness table "-CLR")))
-              (init (or init
-                        (symbolicate$ pkg-witness table "-INIT")))
-              (keys (or keys
-                        (symbolicate$ pkg-witness table "-KEYS")))
-              (keys-set (or keys-set
-                            (symbolicate$ pkg-witness table "-KEYS-SET"))))
+            (keys-recognizer ',keys-recognizer)
+            (keys-fixer ',keys-fixer)
+            (keys-equiv ',keys-equiv)
+
+            (val-type ',val-type)
+            (val-type$a (and (symbolp val-type)
+                             (getpropc val-type 'acl2::stobj)
+                             (access stobj$abs-property val-type :name$a)))
+            (default-val ',default-val)
+            (val-recognizer ',val-recognizer)
+            (val-fixer ',val-fixer)
+            (val-equiv ',val-equiv)
+
+            (debug ',debug))
 
          `(progn
-            (deftable$c ,table$c ,test
+            (deftable$c ,name$c ,test
               ,@(and ,size-supplied-p
                      `(:size ,size))
-              ,@(and ,element-type-supplied-p
-                     `(:element-type ,element-type))
+              ,@(and ,val-type-supplied-p
+                     `(:element-type ,val-type))
               ,@(and ,default-val-supplied-p
                      `(:default-value ,default-val))
-              ,@(and ,copyable-supplied-p
-                     `(:copyable ,copyable))
               ,@(and ,inline-supplied-p
                      `(:inline ,inline))
               ,@(and ,memoizable-supplied-p
                      `(:memoizable ,memoizable))
-              ,@(and ,executable-supplied-p
-                     `(:executable ,executable))
               ,@(and ,pkg-witness-supplied-p
                      `(:pkg-witness ,pkg-witness))
-              :debug ,debug)
+              ,@(and ,debug-supplied-p
+                     `(:debug ,debug)))
 
-            (deftable$a ,table$a ,test
+            (deftable$a ,name$a
               ,@(and ,key-recognizer-supplied-p
                      `(:key-recognizer ,key-recognizer))
               ,@(and ,key-fixer-supplied-p
                      `(:key-fixer ,key-fixer))
               ,@(and ,key-equiv-supplied-p
                      `(:key-equiv ,key-equiv))
-              ,@(and ,key-supplied-p
-                     `(:key ,key))
-              ,@(and ,default-key-supplied-p
-                     `(:default-key ,default-key))
+              ,@(and ,keys-recognizer-supplied-p
+                     `(:keys-recognizer ,keys-recognizer))
+              ,@(and ,keys-fixer-supplied-p
+                     `(:keys-fixer ,keys-fixer))
+              ,@(and ,keys-equiv-supplied-p
+                     `(:keys-equiv ,keys-equiv))
+              ,@(and ,val-type-supplied-p
+                     val-type$a
+                     `(:val-type ,val-type$a))
+              ,@(and ,default-val-supplied-p
+                     `(:default-val ,default-val))
               ,@(and ,val-recognizer-supplied-p
                      `(:val-recognizer ,val-recognizer))
               ,@(and ,val-fixer-supplied-p
                      `(:val-fixer ,val-fixer))
               ,@(and ,val-equiv-supplied-p
                      `(:val-equiv ,val-equiv))
-              ,@(and (or ,val-supplied-p
-                         stobj-property)
-                     `(:val ,(if stobj-property
-                                 element-type
-                                 val)))
-              ,@(and ,default-val-supplied-p
-                     `(:default-val ,default-val))
-              ,@(and ,copyable-supplied-p
-                     `(:copyable ,copyable))
               ,@(and ,pkg-witness-supplied-p
                      `(:pkg-witness ,pkg-witness))
-              :debug ,debug)
+              ,@(and ,debug-supplied-p
+                     `(:debug ,debug)))
 
-            (deftable$corr ,table
-              :logic ,table$a
-              :exec ,table$c
-              ,@(and ,copyable-supplied-p
-                     `(:copyable ,copyable))
-              ,@(and ,pkg-witness-supplied-p
-                     `(:pkg-witness ,pkg-witness))
-              :debug ,debug)
-
-            (deftable$abs ,table
-              :logic ,table$a
-              :exec ,table$c
-              :copyable ,copyable
-              :recognizer ,recognizer
-              :creator ,creator
-              :fixer ,fixer
-              :accessor ,accessor
-              :updater ,updater
-              :boundp ,boundp
-              :getp ,getp
-              :remover ,remover
-              :count ,count
-              :clear ,clear
-              :init ,init
-              ,@(and copyable
-                     `(:keys ,keys
-                             :keys-set ,keys-set))
-              ,@(and ,executable-supplied-p
-                     `(:executable ,executable))
-              ,@(and ,pkg-witness-supplied-p
-                     `(:pkg-witness ,pkg-witness))
-              :debug ,debug)
-
-            (defmacro ,(symbolicate$ pkg-witness "THE-" table) (,table)
-              (declare (xargs :guard (symbolp ,table)))
-              `(mbe :logic ,(list ',fixer ,table)
-                    :exec ,,table))
-
-            (in-theory
-              (disable ,(symbolicate$ (if ,pkg-witness-supplied-p
-                                          pkg-witness
-                                          table$c)
-                                      table$c
-                                      "-THEORY"))))))))
+            (deftable$abs ,name
+                :logic ,name$a
+                :exec ,name$c
+                ,@(and ,recognizer-supplied-p
+                       `(:recognizer ,recognizer))
+                ,@(and ,creator-supplied-p
+                       `(:creator ,creator))
+                ,@(and ,clear-supplied-p
+                       `(:clear ,clear))
+                ,@(and ,fixer-supplied-p
+                       `(:fixer ,fixer))
+                ,@(and ,equiv-supplied-p
+                       `(:equiv ,equiv))
+                ,@(and ,accessor-supplied-p
+                       `(:accessor ,accessor))
+                ,@(and ,updater-supplied-p
+                       `(:updater ,updater))
+                ,@(and ,boundp-supplied-p
+                       `(:boundp ,boundp))
+                ,@(and ,getp-supplied-p
+                       `(:getp ,getp))
+                ,@(and ,remover-supplied-p
+                       `(:remover ,remover))
+                ,@(and ,count-supplied-p
+                       `(:count ,count))
+                ,@(and ,keys-supplied-p
+                       `(:keys ,keys))
+                ,@(and ,init-supplied-p
+                       `(:init ,init))
+                ,@(and ,copy-supplied-p
+                       `(:copy ,copy))
+                ,@(and ,export-supplied-p
+                       `(:export ,export))
+                ,@(and ,import-supplied-p
+                       `(:import ,import))
+                ,@(and ,executable-supplied-p
+                       `(:executable ,executable))
+                ,@(and ,attachable-supplied-p
+                       `(:attachable ,attachable))
+                ,@(and ,pkg-witness-supplied-p
+                       `(:pkg-witness ,pkg-witness))
+                ,@(and ,debug-supplied-p
+                       `(:debug ,debug))))))))
