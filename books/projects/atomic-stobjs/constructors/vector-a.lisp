@@ -2038,6 +2038,19 @@
                            (in-theory
                              (enable (:e ,element-recognizer)))))))
 
+              (local
+                (in-theory
+                  (e/d ()
+                       (,@(let ((element-recognizer (access vector$a-property property :element-recognizer))
+                                (element-fixer (access vector$a-property property :element-fixer))
+                                (element-equiv (access vector$a-property property :element-equiv)))
+                            (and element-recognizer
+                                 element-fixer
+                                 element-equiv
+                                 (list element-recognizer
+                                       element-fixer
+                                       element-equiv)))))))
+
               ,@(defvector$a/make-defuns tmp property)
 
               ,@(defvector$a/make-theorems tmp property))

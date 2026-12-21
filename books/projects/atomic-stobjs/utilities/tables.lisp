@@ -465,17 +465,49 @@
        (legal-variablep (access vector$abs-property x :theory))
        (pkg-witness-p (access vector$abs-property x :pkg-witness))))
 
+(defrec table$abs-property
+  (name
+   ((recognizer . creator)
+    (clear fixer . equiv))
+   (name$c name$a . corr)
+   (copy export . import)
+   (accessor
+    updater
+    boundp
+    getp
+    remover
+    count
+    keys
+    init)
+   theory . pkg-witness)
+  nil)
+
+(defun table$abs-property-p (x)
+  (declare (xargs :guard t))
+  (and (weak-table$abs-property-p x)
+       (stobj$abs-property-p x)
+       (legal-variablep (access table$abs-property x :accessor))
+       (legal-variablep (access table$abs-property x :updater))
+       (legal-variablep (access table$abs-property x :boundp))
+       (legal-variablep (access table$abs-property x :getp))
+       (legal-variablep (access table$abs-property x :remover))
+       (legal-variablep (access table$abs-property x :count))
+       (legal-variablep (access table$abs-property x :keys))
+       (legal-variablep (access table$abs-property x :init))
+       (legal-variablep (access table$abs-property x :theory))
+       (pkg-witness-p (access table$abs-property x :pkg-witness))))
+
 (local
   (defthm stobj$abs-property-generalizes
     (implies (or (weak-vector$abs-property-p property)
-                 ;; (weak-table$abs-property-p property)
+                 (weak-table$abs-property-p property)
                  ;; (weak-struct$abs-property-p property)
                  )
              (weak-stobj$abs-property-p property))))
 
 (table stobj$abs nil nil :guard (and (symbolp acl2::key)
                                      (or (vector$abs-property-p acl2::val)
-                                         ;; (table$abs-property-p acl2::val)
+                                         (table$abs-property-p acl2::val)
                                          ;; (struct$abs-property-p acl2::val)
                                          )))
 

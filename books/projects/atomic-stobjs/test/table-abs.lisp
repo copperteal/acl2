@@ -61,6 +61,110 @@
 
 (defequiv keyword-equiv)
 
+(defun keyword-setp (x)
+  (declare (xargs :guard t))
+  (cond
+    ((atom x)
+     (null x))
+    ((atom (cdr x))
+     (and (keywordp (car x))
+          (null (cdr x))))
+    (t
+     (and (keywordp (car x))
+          (<< (car x) (cadr x))
+          (keyword-setp (cdr x))))))
+
+(defun keyword-sfix (x)
+  (declare (xargs :guard t))
+  (and (keyword-setp x)
+       x))
+
+(defun keyword-sequiv (x y)
+  (declare (xargs :guard t))
+  (equal (keyword-sfix x)
+         (keyword-sfix y)))
+
+(defequiv keyword-sequiv)
+
+(defthm setp-when-keyword-setp
+    (implies (keyword-setp keys)
+             (set::setp keys))
+    :hints
+    (("Goal"
+      :in-theory (enable set::setp))))
+
+(defthm keywordp-of-head-when-keyword-setp
+    (implies (and (not (set::emptyp keys))
+                  (keyword-setp keys))
+             (keywordp (set::head keys)))
+    :hints
+    (("Goal"
+      :in-theory (enable set::setp
+                         set::head
+                         set::emptyp))))
+
+(defthm keyword-setp-of-tail
+    (implies (and (not (set::emptyp keys))
+                  (keyword-setp keys))
+             (keyword-setp (set::tail keys)))
+    :hints
+    (("Goal"
+      :in-theory (enable set::setp
+                         set::tail
+                         set::emptyp))))
+
+(defun nat-setp (x)
+  (declare (xargs :guard t))
+  (cond
+    ((atom x)
+     (null x))
+    ((atom (cdr x))
+     (and (natp (car x))
+          (null (cdr x))))
+    (t
+     (and (natp (car x))
+          (<< (car x) (cadr x))
+          (nat-setp (cdr x))))))
+
+(defun nat-sfix (x)
+  (declare (xargs :guard t))
+  (and (nat-setp x)
+       x))
+
+(defun nat-sequiv (x y)
+  (declare (xargs :guard t))
+  (equal (nat-sfix x)
+         (nat-sfix y)))
+
+(defequiv nat-sequiv)
+
+(defthm setp-when-nat-setp
+    (implies (nat-setp keys)
+             (set::setp keys))
+    :hints
+    (("Goal"
+      :in-theory (enable set::setp))))
+
+(defthm natp-of-head-when-nat-setp
+    (implies (and (not (set::emptyp keys))
+                  (nat-setp keys))
+             (natp (set::head keys)))
+    :hints
+    (("Goal"
+      :in-theory (enable set::setp
+                         set::head
+                         set::emptyp))))
+
+(defthm nat-setp-of-tail
+    (implies (and (not (set::emptyp keys))
+                  (nat-setp keys))
+             (nat-setp (set::tail keys)))
+    :hints
+    (("Goal"
+      :in-theory (enable set::setp
+                         set::tail
+                         set::emptyp))))
+
 (defun string-fix (x)
   (declare (xargs :guard t))
   (if (stringp x)
@@ -106,139 +210,114 @@
 
 (defequiv char-equiv)
 
+(defun char-setp (x)
+  (declare (xargs :guard t))
+  (cond
+    ((atom x)
+     (null x))
+    ((atom (cdr x))
+     (and (characterp (car x))
+          (null (cdr x))))
+    (t
+     (and (characterp (car x))
+          (<< (car x) (cadr x))
+          (char-setp (cdr x))))))
+
+(defun char-sfix (x)
+  (declare (xargs :guard t))
+  (and (char-setp x)
+       x))
+
+(defun char-sequiv (x y)
+  (declare (xargs :guard t))
+  (equal (char-sfix x)
+         (char-sfix y)))
+
+(defequiv char-sequiv)
+
+(defthm setp-when-char-setp
+    (implies (char-setp keys)
+             (set::setp keys))
+    :hints
+    (("Goal"
+      :in-theory (enable set::setp))))
+
+(defthm characterp-of-head-when-char-setp
+    (implies (and (not (set::emptyp keys))
+                  (char-setp keys))
+             (characterp (set::head keys)))
+    :hints
+    (("Goal"
+      :in-theory (enable set::setp
+                         set::head
+                         set::emptyp))))
+
+(defthm char-setp-of-tail
+    (implies (and (not (set::emptyp keys))
+                  (char-setp keys))
+             (char-setp (set::tail keys)))
+    :hints
+    (("Goal"
+      :in-theory (enable set::setp
+                         set::tail
+                         set::emptyp))))
+
 
 (atomic-stobjs::deftable$c ht/0$c equal)
 
-(atomic-stobjs::deftable$a ht/0$a equal)
+(local
+  (in-theory
+    (enable set::setp)))
 
-(atomic-stobjs::deftable$corr ht/0)
+(atomic-stobjs::deftable$a ht/0$a)
 
 (atomic-stobjs::deftable$abs ht/0)
 
 
-(atomic-stobjs::deftable$c htn/0$c equal
-  :copyable nil)
-
-(atomic-stobjs::deftable$a htn/0$a equal
-  :copyable nil)
-
-(atomic-stobjs::deftable$corr htn/0
-  :copyable nil)
-
-(atomic-stobjs::deftable$abs htn/0
-  :copyable nil)
-
-
 (atomic-stobjs::deftable$c ht/1$c hons-equal)
 
-(atomic-stobjs::deftable$a ht/1$a hons-equal)
-
-(atomic-stobjs::deftable$corr ht/1)
+(atomic-stobjs::deftable$a ht/1$a)
 
 (atomic-stobjs::deftable$abs ht/1)
 
 
-(atomic-stobjs::deftable$c htn/1$c hons-equal
-  :copyable nil)
-
-(atomic-stobjs::deftable$a htn/1$a hons-equal
-  :copyable nil)
-
-(atomic-stobjs::deftable$corr htn/1
-  :copyable nil)
-
-(atomic-stobjs::deftable$abs htn/1
-  :copyable nil)
-
-
 (atomic-stobjs::deftable$c ht/2$c eq)
 
-(atomic-stobjs::deftable$a ht/2$a eq
+(atomic-stobjs::deftable$a ht/2$a
   :key-recognizer keywordp
   :key-fixer keyword-fix
   :key-equiv keyword-equiv
-  :default-key :||)
-
-(atomic-stobjs::deftable$corr ht/2)
+  :keys-recognizer keyword-setp
+  :keys-fixer keyword-sfix
+  :keys-equiv keyword-sequiv)
 
 (atomic-stobjs::deftable$abs ht/2)
 
 
-(atomic-stobjs::deftable$c htn/2$c eq
-  :copyable nil)
-
-(atomic-stobjs::deftable$a htn/2$a eq
-  :key-recognizer keywordp
-  :key-fixer keyword-fix
-  :key-equiv keyword-equiv
-  :default-key :||
-  :copyable nil)
-
-(atomic-stobjs::deftable$corr htn/2
-  :copyable nil)
-
-(atomic-stobjs::deftable$abs htn/2
-  :copyable nil)
-
-
 (atomic-stobjs::deftable$c ht/3$c eql)
 
-(atomic-stobjs::deftable$a ht/3$a eql
+(atomic-stobjs::deftable$a ht/3$a
   :key-recognizer natp
   :key-fixer nfix
   :key-equiv nat-equiv
-  :default-key 0)
-
-(atomic-stobjs::deftable$corr ht/3)
+  :keys-recognizer nat-setp
+  :keys-fixer nat-sfix
+  :keys-equiv nat-sequiv)
 
 (atomic-stobjs::deftable$abs ht/3)
 
 
-(atomic-stobjs::deftable$c htn/3$c eql
-  :copyable nil)
-
-(atomic-stobjs::deftable$a htn/3$a eql
-  :key-recognizer natp
-  :key-fixer nfix
-  :key-equiv nat-equiv
-  :default-key 0
-  :copyable nil)
-
-(atomic-stobjs::deftable$corr htn/3
-  :copyable nil)
-
-(atomic-stobjs::deftable$abs htn/3
-  :copyable nil)
-
-
 (atomic-stobjs::deftable$c ht/4$c eql)
 
-(atomic-stobjs::deftable$a ht/4$a eql
+(atomic-stobjs::deftable$a ht/4$a
   :key-recognizer characterp
   :key-fixer char-fix
   :key-equiv char-equiv
-  :default-key #.acl2::*null-char*)
-
-(atomic-stobjs::deftable$corr ht/4)
+  :keys-recognizer char-setp
+  :keys-fixer char-sfix
+  :keys-equiv char-sequiv)
 
 (atomic-stobjs::deftable$abs ht/4)
-
-
-(atomic-stobjs::deftable$c htn/4$c eql
-  :copyable nil)
-
-(atomic-stobjs::deftable$a htn/4$a eql
-  :key-recognizer characterp
-  :key-fixer char-fix
-  :key-equiv char-equiv
-  :default-key #.acl2::*null-char*
-  :copyable nil)
-
-(atomic-stobjs::deftable$corr htn/4
-  :copyable nil)
-
-(atomic-stobjs::deftable$abs htn/4
-  :copyable nil)
 
 
 ;;;; `STRINGP' Values
@@ -246,195 +325,83 @@
   :element-type string
   :default-value "")
 
-(atomic-stobjs::deftable$a ht-string/0$a eq
+(atomic-stobjs::deftable$a ht-string/0$a
   :key-recognizer keywordp
   :key-fixer keyword-fix
   :key-equiv keyword-equiv
-  :default-key :||
+  :keys-recognizer keyword-setp
+  :keys-fixer keyword-sfix
+  :keys-equiv keyword-sequiv
   :val-recognizer stringp
   :val-fixer string-fix
   :val-equiv string-equiv
   :default-val "")
 
-(atomic-stobjs::deftable$corr ht-string/0)
-
 (atomic-stobjs::deftable$abs ht-string/0)
-
-
-;;;; `STRINGP' Values
-(atomic-stobjs::deftable$c htn-string/0$c eq
-  :element-type string
-  :default-value ""
-  :copyable nil)
-
-(atomic-stobjs::deftable$a htn-string/0$a eq
-  :key-recognizer keywordp
-  :key-fixer keyword-fix
-  :key-equiv keyword-equiv
-  :default-key :||
-  :val-recognizer stringp
-  :val-fixer string-fix
-  :val-equiv string-equiv
-  :default-val ""
-  :copyable nil)
-
-(atomic-stobjs::deftable$corr htn-string/0
-  :copyable nil)
-
-(atomic-stobjs::deftable$abs htn-string/0
-  :copyable nil)
 
 
 (atomic-stobjs::deftable$c ht-string/1$c eql
   :element-type string
   :default-value "")
 
-(atomic-stobjs::deftable$a ht-string/1$a eql
+(atomic-stobjs::deftable$a ht-string/1$a
   :key-recognizer natp
   :key-fixer nfix
   :key-equiv nat-equiv
-  :default-key 0
+  :keys-recognizer nat-setp
+  :keys-fixer nat-sfix
+  :keys-equiv nat-sequiv
   :val-recognizer stringp
   :val-fixer string-fix
   :val-equiv string-equiv
   :default-val "")
 
-(atomic-stobjs::deftable$corr ht-string/1)
-
 (atomic-stobjs::deftable$abs ht-string/1)
-
-
-(atomic-stobjs::deftable$c htn-string/1$c eql
-  :element-type string
-  :default-value ""
-  :copyable nil)
-
-(atomic-stobjs::deftable$a htn-string/1$a eql
-  :key-recognizer natp
-  :key-fixer nfix
-  :key-equiv nat-equiv
-  :default-key 0
-  :val-recognizer stringp
-  :val-fixer string-fix
-  :val-equiv string-equiv
-  :default-val ""
-  :copyable nil)
-
-(atomic-stobjs::deftable$corr htn-string/1
-  :copyable nil)
-
-(atomic-stobjs::deftable$abs htn-string/1
-  :copyable nil)
 
 
 (atomic-stobjs::deftable$c ht-string/2$c eql
   :element-type string
   :default-value "")
 
-(atomic-stobjs::deftable$a ht-string/2$a eql
+(atomic-stobjs::deftable$a ht-string/2$a
   :key-recognizer characterp
   :key-fixer char-fix
   :key-equiv char-equiv
-  :default-key #.acl2::*null-char*
+  :keys-recognizer char-setp
+  :keys-fixer char-sfix
+  :keys-equiv char-sequiv
   :val-recognizer stringp
   :val-fixer string-fix
   :val-equiv string-equiv
   :default-val "")
 
-(atomic-stobjs::deftable$corr ht-string/2)
-
 (atomic-stobjs::deftable$abs ht-string/2)
-
-
-(atomic-stobjs::deftable$c htn-string/2$c eql
-  :element-type string
-  :default-value ""
-  :copyable nil)
-
-(atomic-stobjs::deftable$a htn-string/2$a eql
-  :key-recognizer characterp
-  :key-fixer char-fix
-  :key-equiv char-equiv
-  :default-key #.acl2::*null-char*
-  :val-recognizer stringp
-  :val-fixer string-fix
-  :val-equiv string-equiv
-  :default-val ""
-  :copyable nil)
-
-(atomic-stobjs::deftable$corr htn-string/2
-  :copyable nil)
-
-(atomic-stobjs::deftable$abs htn-string/2
-  :copyable nil)
 
 
 (atomic-stobjs::deftable$c ht-string/3$c hons-equal
   :element-type string
   :default-value "")
 
-(atomic-stobjs::deftable$a ht-string/3$a hons-equal
+(atomic-stobjs::deftable$a ht-string/3$a
   :val-recognizer stringp
   :val-fixer string-fix
   :val-equiv string-equiv
   :default-val "")
 
-(atomic-stobjs::deftable$corr ht-string/3)
-
 (atomic-stobjs::deftable$abs ht-string/3)
-
-
-(atomic-stobjs::deftable$c htn-string/3$c hons-equal
-  :element-type string
-  :default-value ""
-  :copyable nil)
-
-(atomic-stobjs::deftable$a htn-string/3$a hons-equal
-  :val-recognizer stringp
-  :val-fixer string-fix
-  :val-equiv string-equiv
-  :default-val ""
-  :copyable nil)
-
-(atomic-stobjs::deftable$corr htn-string/3
-  :copyable nil)
-
-(atomic-stobjs::deftable$abs htn-string/3
-  :copyable nil)
 
 
 (atomic-stobjs::deftable$c ht-string/4$c equal
   :element-type string
   :default-value "")
 
-(atomic-stobjs::deftable$a ht-string/4$a equal
+(atomic-stobjs::deftable$a ht-string/4$a
   :val-recognizer stringp
   :val-fixer string-fix
   :val-equiv string-equiv
   :default-val "")
 
-(atomic-stobjs::deftable$corr ht-string/4)
-
 (atomic-stobjs::deftable$abs ht-string/4)
-
-
-(atomic-stobjs::deftable$c htn-string/4$c equal
-  :element-type string
-  :default-value ""
-  :copyable nil)
-
-(atomic-stobjs::deftable$a htn-string/4$a equal
-  :val-recognizer stringp
-  :val-fixer string-fix
-  :val-equiv string-equiv
-  :default-val ""
-  :copyable nil)
-
-(atomic-stobjs::deftable$corr htn-string/4
-  :copyable nil)
-
-(atomic-stobjs::deftable$abs htn-string/4
-  :copyable nil)
 
 
 ;;;; `BOOLEANP' Values
@@ -442,192 +409,80 @@
   :element-type (member nil t)
   :default-value t)
 
-(atomic-stobjs::deftable$a ht-boolean/0$a eq
+(atomic-stobjs::deftable$a ht-boolean/0$a
   :key-recognizer keywordp
   :key-fixer keyword-fix
   :key-equiv keyword-equiv
-  :default-key :||
+  :keys-recognizer keyword-setp
+  :keys-fixer keyword-sfix
+  :keys-equiv keyword-sequiv
   :val-recognizer booleanp
   :val-fixer if-bool-fix
   :val-equiv iff
   :default-val t)
 
-(atomic-stobjs::deftable$corr ht-boolean/0)
-
 (atomic-stobjs::deftable$abs ht-boolean/0)
-
-
-;;;; `BOOLEANP' Values
-(atomic-stobjs::deftable$c htn-boolean/0$c eq
-  :element-type (member nil t)
-  :default-value t
-  :copyable nil)
-
-(atomic-stobjs::deftable$a htn-boolean/0$a eq
-  :key-recognizer keywordp
-  :key-fixer keyword-fix
-  :key-equiv keyword-equiv
-  :default-key :||
-  :val-recognizer booleanp
-  :val-fixer if-bool-fix
-  :val-equiv iff
-  :default-val t
-  :copyable nil)
-
-(atomic-stobjs::deftable$corr htn-boolean/0
-  :copyable nil)
-
-(atomic-stobjs::deftable$abs htn-boolean/0
-  :copyable nil)
 
 
 (atomic-stobjs::deftable$c ht-boolean/1$c eql
   :element-type (member nil t)
   :default-value t)
 
-(atomic-stobjs::deftable$a ht-boolean/1$a eql
+(atomic-stobjs::deftable$a ht-boolean/1$a
   :key-recognizer natp
   :key-fixer nfix
   :key-equiv nat-equiv
-  :default-key 0
+  :keys-recognizer nat-setp
+  :keys-fixer nat-sfix
+  :keys-equiv nat-sequiv
   :val-recognizer booleanp
   :val-fixer if-bool-fix
   :val-equiv iff
   :default-val t)
 
-(atomic-stobjs::deftable$corr ht-boolean/1)
-
 (atomic-stobjs::deftable$abs ht-boolean/1)
-
-
-(atomic-stobjs::deftable$c htn-boolean/1$c eql
-  :element-type (member nil t)
-  :default-value t
-  :copyable nil)
-
-(atomic-stobjs::deftable$a htn-boolean/1$a eql
-  :key-recognizer natp
-  :key-fixer nfix
-  :key-equiv nat-equiv
-  :default-key 0
-  :val-recognizer booleanp
-  :val-fixer if-bool-fix
-  :val-equiv iff
-  :default-val t
-  :copyable nil)
-
-(atomic-stobjs::deftable$corr htn-boolean/1
-  :copyable nil)
-
-(atomic-stobjs::deftable$abs htn-boolean/1
-  :copyable nil)
 
 
 (atomic-stobjs::deftable$c ht-boolean/2$c eql
   :element-type (member nil t)
   :default-value t)
 
-(atomic-stobjs::deftable$a ht-boolean/2$a eql
+(atomic-stobjs::deftable$a ht-boolean/2$a
   :key-recognizer characterp
   :key-fixer char-fix
   :key-equiv char-equiv
-  :default-key #.acl2::*null-char*
+  :keys-recognizer char-setp
+  :keys-fixer char-sfix
+  :keys-equiv char-sequiv
   :val-recognizer booleanp
   :val-fixer if-bool-fix
   :val-equiv iff
   :default-val t)
 
-(atomic-stobjs::deftable$corr ht-boolean/2)
-
 (atomic-stobjs::deftable$abs ht-boolean/2)
-
-
-(atomic-stobjs::deftable$c htn-boolean/2$c eql
-  :element-type (member nil t)
-  :default-value t
-  :copyable nil)
-
-(atomic-stobjs::deftable$a htn-boolean/2$a eql
-  :key-recognizer characterp
-  :key-fixer char-fix
-  :key-equiv char-equiv
-  :default-key #.acl2::*null-char*
-  :val-recognizer booleanp
-  :val-fixer if-bool-fix
-  :val-equiv iff
-  :default-val t
-  :copyable nil)
-
-(atomic-stobjs::deftable$corr htn-boolean/2
-  :copyable nil)
-
-(atomic-stobjs::deftable$abs htn-boolean/2
-  :copyable nil)
 
 
 (atomic-stobjs::deftable$c ht-boolean/3$c hons-equal
   :element-type (member nil t)
   :default-value t)
 
-(atomic-stobjs::deftable$a ht-boolean/3$a hons-equal
+(atomic-stobjs::deftable$a ht-boolean/3$a
   :val-recognizer booleanp
   :val-fixer if-bool-fix
   :val-equiv iff
   :default-val t)
 
-(atomic-stobjs::deftable$corr ht-boolean/3)
-
 (atomic-stobjs::deftable$abs ht-boolean/3)
-
-
-(atomic-stobjs::deftable$c htn-boolean/3$c hons-equal
-  :element-type (member nil t)
-  :default-value t
-  :copyable nil)
-
-(atomic-stobjs::deftable$a htn-boolean/3$a hons-equal
-  :val-recognizer booleanp
-  :val-fixer if-bool-fix
-  :val-equiv iff
-  :default-val t
-  :copyable nil)
-
-(atomic-stobjs::deftable$corr htn-boolean/3
-  :copyable nil)
-
-(atomic-stobjs::deftable$abs htn-boolean/3
-  :copyable nil)
 
 
 (atomic-stobjs::deftable$c ht-boolean/4$c equal
   :element-type (member nil t)
   :default-value t)
 
-(atomic-stobjs::deftable$a ht-boolean/4$a equal
+(atomic-stobjs::deftable$a ht-boolean/4$a
   :val-recognizer booleanp
   :val-fixer if-bool-fix
   :val-equiv iff
   :default-val t)
 
-(atomic-stobjs::deftable$corr ht-boolean/4)
-
 (atomic-stobjs::deftable$abs ht-boolean/4)
-
-
-(atomic-stobjs::deftable$c htn-boolean/4$c equal
-  :element-type (member nil t)
-  :default-value t
-  :copyable nil)
-
-(atomic-stobjs::deftable$a htn-boolean/4$a equal
-  :val-recognizer booleanp
-  :val-fixer if-bool-fix
-  :val-equiv iff
-  :default-val t
-  :copyable nil)
-
-(atomic-stobjs::deftable$corr htn-boolean/4
-  :copyable nil)
-
-(atomic-stobjs::deftable$abs htn-boolean/4
-  :copyable nil)

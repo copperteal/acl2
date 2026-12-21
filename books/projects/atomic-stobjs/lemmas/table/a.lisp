@@ -2268,7 +2268,7 @@
         :use ((:instance assoc-when-exportp-rec
                          (key (mv-nth 0 (omap::head x)))))))))
 
-  (defthm keys-recognizer-of-keys/omap
+  (defthm keys-recognizer-of-keys-when-exportp-rec
     (implies (exportp-rec x)
              (keys-recognizer (omap::keys x)))
     :hints

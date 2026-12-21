@@ -1,4 +1,4 @@
-;;; Copyright 2025 J. David Taylor
+;;; Copyright 2026 J. David Taylor
 ;;;
 ;;; Redistribution and use in source and binary forms, with or without
 ;;; modification, are permitted provided that the following conditions are met:
@@ -30,668 +30,1243 @@
 (in-package "ATOMIC-STOBJS")
 (set-verify-guards-eagerness 2)
 
+(include-book "std/util/bstar" :dir :system)
+(include-book "std/stobjs/absstobjs" :dir :system)
 (include-book "std/osets/top" :dir :system)
+(include-book "std/omaps/top" :dir :system)
 
 (include-book "../utilities/top")
+(include-book "../lemmas/table/oset-defuns")
 
 
-;;;; `DEFTABLE$CORR'
-(defmacro deftable$corr (table
-                         &key
-                           (logic 'nil)
-                           (exec 'nil)
-                           (copyable 't)
+;;;; `DEFTABLE$ABS/PARSE-FORM'
+(defun deftable$abs/parse-form (form state)
+  (declare (xargs :mode :program
+                  :stobjs state
+                  :guard (true-listp form)))
+  (b* (((list* & name kvl) form)
+       ((unless (legal-variablep name))
+        (mv-er 2 hard 'deftable$abs
+               "Invalid stobj name: ~x0." name))
+       ((unless (keyword-value-listp kvl))
+        (mv-er 2 hard 'deftable$abs
+               "Invalid form: ~x0." form))
 
-                           (pkg-witness 'nil pkg-witness-supplied-p)
-                           (pkg-witness$a 'nil pkg-witness$a-supplied-p)
-                           (pkg-witness$c 'nil pkg-witness$c-supplied-p)
-                           (debug 'nil))
-  (declare (xargs :guard (and (symbolp table)
-                              (symbolp logic)
-                              (symbolp exec)
-                              (booleanp copyable)
-                              ;; (pkg-witness-p pkg-witness)
-                              ;; (pkg-witness-p pkg-witness$a)
-                              ;; (pkg-witness-p pkg-witness$c)
-                              (booleanp debug))))
+       (pkg-witness (let ((suppliedp (assoc-keyword :pkg-witness kvl)))
+                      (pkg-witness-fix (if suppliedp
+                                           (second suppliedp)
+                                           (current-package state)))))
 
+       (recognizer (let ((recognizer (assoc-keyword :recognizer kvl)))
+                     (if recognizer
+                         (second recognizer)
+                         (symbolicate$ pkg-witness name (make-predicate-suffix name)))))
+       ((unless (legal-variablep recognizer))
+        (mv-er 2 hard 'deftable$abs
+               "~x0 is not a legal variable name." recognizer))
+       (creator (let ((creator (assoc-keyword :creator kvl)))
+                  (if creator
+                      (second creator)
+                      (symbolicate$ pkg-witness "CREATE-" name))))
+       ((unless (legal-variablep creator))
+        (mv-er 2 hard 'deftable$abs
+               "~x0 is not a legal variable name." creator))
+       (clear (let ((clear (assoc-keyword :clear kvl)))
+                (if clear
+                    (second clear)
+                    (symbolicate$ pkg-witness name "-CLR"))))
+       ((unless (legal-variablep clear))
+        (mv-er 2 hard 'deftable$abs
+               "~x0 is not a legal variable name." clear))
+       (fixer (let ((fixer (assoc-keyword :fixer kvl)))
+                (if fixer
+                    (second fixer)
+                    (symbolicate$ pkg-witness name "-FIX"))))
+       ((unless (legal-variablep fixer))
+        (mv-er 2 hard 'deftable$abs
+               "~x0 is not a legal variable name." fixer))
+       (equiv (let ((equiv (assoc-keyword :equiv kvl)))
+                (if equiv
+                    (second equiv)
+                    (symbolicate$ pkg-witness name "-EQV"))))
+       ((unless (legal-variablep equiv))
+        (mv-er 2 hard 'deftable$abs
+               "~x0 is not a legal variable name." equiv))
+       (accessor (let ((accessor (assoc-keyword :accessor kvl)))
+                   (if accessor
+                       (second accessor)
+                       (symbolicate$ pkg-witness name "-GET"))))
+       ((unless (legal-variablep accessor))
+        (mv-er 2 hard 'deftable$abs
+               "~x0 is not a legal variable name." accessor))
+       (updater (let ((updater (assoc-keyword :updater kvl)))
+                  (if updater
+                      (second updater)
+                      (symbolicate$ pkg-witness name "-PUT"))))
+       ((unless (legal-variablep updater))
+        (mv-er 2 hard 'deftable$abs
+               "~x0 is not a legal variable name." updater))
+       (boundp (let ((boundp (assoc-keyword :boundp kvl)))
+                 (if boundp
+                     (second boundp)
+                     (symbolicate$ pkg-witness name "-BNDP"))))
+       ((unless (legal-variablep boundp))
+        (mv-er 2 hard 'deftable$abs
+               "~x0 is not a legal variable name." boundp))
+       (getp (let ((getp (assoc-keyword :getp kvl)))
+               (if getp
+                   (second getp)
+                   (symbolicate$ pkg-witness name "-GETP"))))
+       ((unless (legal-variablep getp))
+        (mv-er 2 hard 'deftable$abs
+               "~x0 is not a legal variable name." getp))
+       (remover (let ((remover (assoc-keyword :remover kvl)))
+                  (if remover
+                      (second remover)
+                      (symbolicate$ pkg-witness name "-REM"))))
+       ((unless (legal-variablep remover))
+        (mv-er 2 hard 'deftable$abs
+               "~x0 is not a legal variable name." remover))
+       (count (let ((count (assoc-keyword :count kvl)))
+                (if count
+                    (second count)
+                    (symbolicate$ pkg-witness name "-CNT"))))
+       ((unless (legal-variablep count))
+        (mv-er 2 hard 'deftable$abs
+               "~x0 is not a legal variable name." count))
+       (keys (let ((keys (assoc-keyword :keys kvl)))
+               (if keys
+                   (second keys)
+                   (symbolicate$ pkg-witness name "-KEYS"))))
+       ((unless (legal-variablep keys))
+        (mv-er 2 hard 'deftable$abs
+               "~x0 is not a legal variable name." keys))
+       (init (let ((init (assoc-keyword :init kvl)))
+               (if init
+                   (second init)
+                   (symbolicate$ pkg-witness name "-INIT"))))
+       ((unless (legal-variablep init))
+        (mv-er 2 hard 'deftable$abs
+               "~x0 is not a legal variable name." init))
+       (copy (let ((copy (assoc-keyword :copy kvl)))
+               (if copy
+                   (second copy)
+                   (symbolicate$ pkg-witness name "-COPY"))))
+       ((unless (legal-variablep copy))
+        (mv-er 2 hard 'deftable$abs
+               "~x0 is not a legal variable name." copy))
+       (export (let ((export (assoc-keyword :export kvl)))
+                 (if export
+                     (second export)
+                     (symbolicate$ pkg-witness name "-EXPORT"))))
+       ((unless (legal-variablep export))
+        (mv-er 2 hard 'deftable$abs
+               "~x0 is not a legal variable name." export))
+       (import (let ((import (assoc-keyword :import kvl)))
+                 (if import
+                     (second import)
+                     (symbolicate$ pkg-witness name "-IMPORT"))))
+       ((unless (legal-variablep import))
+        (mv-er 2 hard 'deftable$abs
+               "~x0 is not a legal variable name." import))
+
+       (debug (let ((debug (assoc-keyword :debug kvl)))
+                (and debug
+                     (second debug))))
+       ((unless (booleanp debug))
+        (mv-er 2 hard 'deftable$abs
+               "If provided, ~x0 must be boolean." :debug))
+       (executable (let ((executable (assoc-keyword :executable kvl)))
+                     (and executable
+                          (second executable))))
+       ((unless (booleanp executable))
+        (mv-er 2 hard 'deftable$abs
+               "If provided, ~x0 must be boolean." :executable))
+
+       (logic (let ((logic (assoc-keyword :logic kvl)))
+                (if logic
+                    (second logic)
+                    (symbolicate$ pkg-witness name "$A"))))
+       (stobj$a-property (stobj$a-property logic (w state)))
+       ((unless (and stobj$a-property
+                     (table$a-property-p stobj$a-property)))
+        (mv-er 2 hard 'deftable$abs
+               "~x0 is not the name of a known logical table interface."
+               logic))
+       (exec (let ((exec (assoc-keyword :exec kvl)))
+               (if exec
+                   (second exec)
+                   (symbolicate$ pkg-witness name "$C"))))
+       (stobj$c-property (stobj$c-property exec (w state)))
+       ((unless (and stobj$c-property
+                     (table$c-property-p stobj$c-property)))
+        (mv-er 2 hard 'deftable$abs
+               "~x0 is not the name of a known concrete table."
+               exec))
+
+       (val-type (access table$a-property stobj$a-property :val-type))
+       (val-stobj-property (and val-type
+                                (getpropc val-type 'acl2::stobj)))
+       (val-absstobj-info (and val-stobj-property
+                               (getpropc val-type 'acl2::absstobj-info)))
+       (val-stobj$abs-property (stobj$abs-property val-type (w state)))
+       (val$a (access stobj$abs-property val-stobj$abs-property :name$a))
+       (val-stobj$a-property (stobj$a-property val$a (w state)))
+       (val-recognizer (if val-stobj$abs-property
+                           (access stobj$abs-property val-stobj$abs-property :recognizer)
+                           (access table$a-property stobj$a-property :val-recognizer)))
+       (val-creator (and val-stobj$abs-property
+                         (access stobj$abs-property val-stobj$abs-property :creator)))
+       (val-fixer (if val-stobj$abs-property
+                      (access stobj$abs-property val-stobj$abs-property :fixer)
+                      (access table$a-property stobj$a-property :val-fixer)))
+       (val-equiv (if val-stobj$abs-property
+                      (access stobj$abs-property val-stobj$abs-property :equiv)
+                      (access table$a-property stobj$a-property :val-equiv)))
+       (val-copy (and val-stobj$abs-property
+                      (access stobj$abs-property val-stobj$abs-property :copy)))
+       (val-export (and val-stobj$abs-property
+                        (access stobj$abs-property val-stobj$abs-property :export)))
+       (val-import (and val-stobj$abs-property
+                        (access stobj$abs-property val-stobj$abs-property :import)))
+
+       (%name (symbolicate$ pkg-witness "%" name)))
+
+    (mv (list (cons :val-stobj-property val-stobj-property)
+              (cons :val-absstobj-info val-absstobj-info)
+              (cons :val-stobj$abs-property val-stobj$abs-property)
+              (cons :val-stobj$a-property val-stobj$a-property)
+              (cons :val-recognizer val-recognizer)
+              (cons :val-creator val-creator)
+              (cons :val-fixer val-fixer)
+              (cons :val-equiv val-equiv)
+              (cons :val-copy val-copy)
+              (cons :val-export val-export)
+              (cons :val-import val-import)
+              (cons :executable executable)
+              (cons :debug debug)
+              (cons :property$a stobj$a-property)
+              (cons :property$c stobj$c-property)
+              (cons :%name %name)
+              (cons :%recognizer (symbolicate$ pkg-witness %name (make-predicate-suffix %name)))
+              (cons :%creator (symbolicate$ pkg-witness "CREATE-" %name))
+              (cons :%accessor (symbolicate$ pkg-witness %name "-GET"))
+              (cons :%updater (symbolicate$ pkg-witness %name "-PUT"))
+              (cons :%boundp (symbolicate$ pkg-witness %name "-BNDP"))
+              (cons :%getp (symbolicate$ pkg-witness %name "-GETP"))
+              (cons :%remover (symbolicate$ pkg-witness %name "-REM"))
+              (cons :%count (symbolicate$ pkg-witness %name "-CNT"))
+              (cons :%keys (symbolicate$ pkg-witness %name "-KEYS"))
+              (cons :%clear (symbolicate$ pkg-witness %name "-CLR"))
+              (cons :%init (symbolicate$ pkg-witness %name "-INIT")))
+        (make table$abs-property
+              :name name
+              :name$a logic
+              :name$c exec
+              :corr (symbolicate$ pkg-witness name "$CORR")
+              :recognizer recognizer
+              :creator creator
+              :clear clear
+              :fixer fixer
+              :equiv equiv
+              :accessor accessor
+              :updater updater
+              :boundp boundp
+              :getp getp
+              :remover remover
+              :count count
+              :keys keys
+              :init init
+              :copy copy
+              :export export
+              :import import
+
+              :theory (symbolicate$ pkg-witness name "-THEORY")
+              :pkg-witness pkg-witness))))
+
+
+;;;; `DEFTABLE$ABS/KEY-VAL-CONSTRAINTS'
+(defun deftable$abs/key-val-constraints (tmp property$c property$a property$abs)
+  (declare (xargs :mode :program
+                  :guard (and (alistp tmp)
+                              (table$c-property-p property$c)
+                              (table$a-property-p property$a)
+                              (table$abs-property-p property$abs)))
+           (ignore property$c property$abs))
+  (b* ((key-recognizer$a (access table$a-property property$a :key-recognizer))
+       (key-fixer$a (access table$a-property property$a :key-fixer))
+       (key-equiv$a (access table$a-property property$a :key-equiv))
+
+       (keys-recognizer$a (access table$a-property property$a :keys-recognizer))
+       (keys-fixer$a (access table$a-property property$a :keys-fixer))
+       (keys-equiv$a (access table$a-property property$a :keys-equiv))
+
+       (default-val$a (access table$a-property property$a :default-val))
+       (val-recognizer$a (access table$a-property property$a :val-recognizer))
+       (val-creator$a (access table$a-property property$a :val-creator))
+       (val-fixer$a (access table$a-property property$a :val-fixer))
+       (val-equiv$a (access table$a-property property$a :val-equiv))
+       (val-stobj$a-property (cdr (assoc :val-stobj$a-property tmp)))
+       (val-copy$a (access stobj$a-property val-stobj$a-property :copy))
+       (val-export-p$a (access stobj$a-property val-stobj$a-property :exportp))
+       (val-export$a (access stobj$a-property val-stobj$a-property :export))
+       (val-import$a (access stobj$a-property val-stobj$a-property :import)))
+    (append
+     (and key-recognizer$a
+          key-fixer$a
+          key-equiv$a
+          `((local
+              (defthm key-recognizer$a-of-key-fixer$a
+                (,key-recognizer$a (,key-fixer$a key))
+                :rule-classes
+                ((:forward-chaining :trigger-terms ((,key-fixer$a key))))))
+
+            (local
+              (defthm key-fixer$a-when-key-recognizer$a
+                (implies (,key-recognizer$a key)
+                         (equal (,key-fixer$a key)
+                                key))))
+
+            (local
+              (defthm key-equiv$a-rw
+                (equal (,key-equiv$a key1 key2)
+                       (equal (,key-fixer$a key1)
+                              (,key-fixer$a key2)))))
+
+            (local
+              (defequiv ,key-equiv$a))))
+
+     (and keys-recognizer$a
+          keys-fixer$a
+          keys-equiv$a
+          `((local
+              (defthm keys-fixer$a-when-keys-recognizer$a
+                (equal (,keys-fixer$a keys)
+                       (if (,keys-recognizer$a keys)
+                           keys
+                           ()))))
+
+            (local
+              (defthm keys-equiv$a-rw
+                (equal (,keys-equiv$a keys1 keys2)
+                       (equal (,keys-fixer$a keys1)
+                              (,keys-fixer$a keys2)))))
+
+            (local
+              (defequiv ,keys-equiv$a))))
+
+     (and keys-recognizer$a
+          keys-fixer$a
+          keys-equiv$a
+          key-recognizer$a
+          key-fixer$a
+          key-equiv$a
+          `((local
+              (defthm setp-when-keys-recognizer$a
+                (implies (,keys-recognizer$a keys)
+                         (set::setp keys))))
+
+            (local
+              (defthm key-recognizer$a-of-head-when-keys-recognizer$a
+                (implies (and (not (set::emptyp keys))
+                              (,keys-recognizer$a keys))
+                         (,key-recognizer$a (set::head keys)))))
+
+            (local
+              (defthm keys-recognizer$a-of-tail
+                (implies (and (not (set::emptyp keys))
+                              (,keys-recognizer$a keys))
+                         (,keys-recognizer$a (set::tail keys)))))))
+
+     (and val-recognizer$a
+          val-fixer$a
+          val-equiv$a
+          `((local
+              (defthm val-recognizer$a-of-default-val$a
+                (,val-recognizer$a ,(if val-creator$a
+                                        `(,val-creator$a)
+                                        default-val$a))
+                :rule-classes
+                ,(and val-creator$a
+                      `((:forward-chaining :trigger-terms ((,val-creator$a)))))))
+
+            (local
+              (defthm val-recognizer$a-of-val-fixer$a
+                (,val-recognizer$a (,val-fixer$a val))
+                :rule-classes
+                ((:forward-chaining :trigger-terms ((,val-fixer$a val))))))
+
+            (local
+              (defthm val-fixer$a-when-val-recognizer$a
+                (implies (,val-recognizer$a val)
+                         (equal (,val-fixer$a val)
+                                val))))
+
+            (local
+              (defthm val-equiv$a-rw
+                (equal (,val-equiv$a val1 val2)
+                       (equal (,val-fixer$a val1)
+                              (,val-fixer$a val2)))))
+
+            (local
+              (defequiv ,val-equiv$a))))
+
+     (and val-copy$a
+          val-fixer$a
+          `((local
+              (defthm val-copy$a-rw
+                (equal (,val-copy$a val1 val2)
+                       (,val-fixer$a val2))))))
+
+     (and val-recognizer$a
+          val-fixer$a
+          val-equiv$a
+          val-export-p$a
+          val-export$a
+          val-import$a
+          `((local
+              (defthm val-export-p$a-of-val-export$a
+                (,val-export-p$a (,val-export$a val))
+                :rule-classes
+                ((:forward-chaining :trigger-terms ((,val-export$a val))))))
+
+            (local
+              (defcong ,val-equiv$a equal (,val-export$a val) 1))
+
+            (local
+              (defthm val-recognizer$a-of-val-import$a
+                (,val-recognizer$a (,val-import$a export val))
+                :rule-classes
+                ((:forward-chaining :trigger-terms ((,val-import$a export val))))))
+
+            (local
+              (defcong ,val-equiv$a equal (,val-import$a export val) 2))
+
+            (local
+              (defthm val-import$a-ignores-2
+                (equal (,val-import$a export val)
+                       (,val-import$a export :ignore))
+                :rule-classes
+                ((:rewrite :corollary (implies (syntaxp (not (equal val '':ignore)))
+                                               (equal (,val-import$a export val)
+                                                      (,val-import$a export :ignore)))))))
+
+            (local
+              (defthm val-export$a-of-val-import$a
+                (implies (,val-export-p$a export)
+                         (equal (,val-export$a (,val-import$a export val))
+                                export))))
+
+            (local
+              (defthm val-import$a-of-val-export$a
+                (equal (,val-import$a (,val-export$a val1) val2)
+                       (,val-fixer$a val1)))))))))
+
+
+;;;; `DEFTABLE$ABS/MAKE-CORR'
+(defun deftable$abs/make-corr (property$c property$a property$abs)
+  (declare (xargs :mode :program
+                  :guard (and (table$c-property-p property$c)
+                              (table$a-property-p property$a)
+                              (table$abs-property-p property$abs))))
+  (b* ((name$c (access table$c-property property$c :name))
+       (recognizer$c (access table$c-property property$c :recognizer))
+       (creator$c (access table$c-property property$c :creator))
+       (keys$c (access table$c-property property$c :keys))
+       (accessor$c (access table$c-property property$c :accessor))
+       (updater$c (access table$c-property property$c :updater))
+       (remover$c (access table$c-property property$c :remover))
+
+       (name$a (access table$a-property property$a :name))
+       (recognizer$a (access table$a-property property$a :recognizer))
+       (creator$a (access table$a-property property$a :creator))
+       (keys$a (access table$a-property property$a :keys))
+       (accessor$a (access table$a-property property$a :accessor))
+       (updater$a (access table$a-property property$a :updater))
+       (remover$a (access table$a-property property$a :remover))
+       (key-recognizer$a (access table$a-property property$a :key-recognizer))
+       (val-recognizer$a (access table$a-property property$a :val-recognizer))
+
+       (pkg-witness (access table$abs-property property$abs :pkg-witness))
+       (corr (access table$abs-property property$abs :corr))
+       (corr-contents (symbolicate$ pkg-witness corr "-CONTENTS"))
+       (corr-wit (symbolicate$ pkg-witness corr "-WIT"))
+       (corr-contents-necc (symbolicate$ pkg-witness corr-contents "-NECC"))
+
+       (key (symbolicate$ pkg-witness "KEY"))
+       (val (symbolicate$ pkg-witness "VAL")))
+
+    `((defun-sk ,corr-contents (,name$c ,name$a)
+        (declare (xargs :stobjs ,name$c
+                        :guard (,recognizer$a ,name$a)))
+        (forall ,key
+          ,(if key-recognizer$a
+               `(if (,key-recognizer$a ,key)
+                    (non-exec (equal (,accessor$c ,key ,name$c)
+                                     (,accessor$a ,key ,name$a)))
+                    t)
+               `(non-exec (equal (,accessor$c ,key ,name$c)
+                                 (,accessor$a ,key ,name$a)))))
+        :skolem-name ,corr-wit)
+
+      (local
+        (in-theory
+          (disable ,corr-contents
+                   ,corr-contents-necc)))
+
+      (local
+        (defun find-match$corr-contents (lval clause)
+          (declare (xargs :guard (pseudo-term-listp clause)))
+          (b* (((when (atom clause))
+                (mv t nil))
+               (term (car clause))
+               ((unless (and (consp term)
+                             (symbolp (car term))
+                             (eq (car term) 'not)))
+                (find-match$corr-contents lval (cdr clause)))
+               (subterm (cadr term))
+               ((when (and (consp subterm)
+                           (symbolp (car subterm))
+                           (eq (car subterm) ',corr-contents)
+                           (equal (cadr subterm) lval)))
+                (mv nil (caddr subterm))))
+            (find-match$corr-contents lval (cdr clause)))))
+
+      (local
+        (defun find-match$corr (lval mfc state)
+          (declare (xargs :stobjs state)
+                   (ignore state))
+          (b* ((clause (mfc-clause mfc))
+               ((mv erp rval)
+                (find-match$corr-contents lval clause))
+               ((when erp)
+                nil))
+            `((,',name$a . ,rval)))))
+
+      (local
+        (defthm corr-contents-free
+          (implies ,(if key-recognizer$a
+                        `(and (,key-recognizer$a ,key)
+                              (,corr-contents ,name$c ,name$a))
+                        `(,corr-contents ,name$c ,name$a))
+                   (equal (,accessor$c ,key ,name$c)
+                          (,accessor$a ,key ,name$a)))
+          :rule-classes
+          ((:rewrite :corollary (implies (and ,@(and key-recognizer$a
+                                                     `((,key-recognizer$a ,key)))
+                                              (bind-free (find-match$corr ,name$c mfc state)
+                                                         (,name$a))
+                                              (,corr-contents ,name$c ,name$a))
+                                         (equal (,accessor$c ,key ,name$c)
+                                                (,accessor$a (double-rewrite ,key)
+                                                             (double-rewrite ,name$a))))))
+          :hints
+          (("Goal"
+            :use ,corr-contents-necc))))
+
+      (defun ,corr (,name$c ,name$a)
+        (declare (xargs :stobjs ,name$c
+                        :guard (,recognizer$a ,name$a)))
+        (and (,recognizer$c ,name$c)
+             (,recognizer$a ,name$a)
+             (equal (,keys$c ,name$c)
+                    (,keys$a ,name$a))
+             (,corr-contents ,name$c ,name$a)))
+
+      (local
+        (defthm creator{correspondence}-lemma
+          (,corr-contents (,creator$c)
+                          (,creator$a))
+          :hints
+          (("Goal"
+            :expand ((,corr-contents (,creator$c)
+                                     (,creator$a)))))))
+
+      (local
+        (defthm updater{correspondence}-lemma
+          (implies (and (,recognizer$c ,name$c)
+                        (,recognizer$a ,name$a)
+                        (equal (,keys$c ,name$c)
+                               (,keys$a ,name$a))
+                        (,corr-contents ,name$c ,name$a)
+                        ,@(and key-recognizer$a
+                               `((,key-recognizer$a ,key)))
+                        ,@(and val-recognizer$a
+                               `((,val-recognizer$a ,val))))
+                   (,corr-contents (,updater$c ,key ,val ,name$c)
+                                   (,updater$a ,key ,val ,name$a)))
+          :hints
+          (("Goal"
+            :expand ((,corr-contents (,updater$c ,key ,val ,name$c)
+                                     (,updater$a ,key ,val ,name$a)))))))
+
+      (local
+        (defthm remover{correspondence}-lemma
+          (implies (and (,recognizer$c ,name$c)
+                        (,recognizer$a ,name$a)
+                        (equal (,keys$c ,name$c)
+                               (,keys$a ,name$a))
+                        (,corr-contents ,name$c ,name$a)
+                        ,@(and key-recognizer$a
+                               `((,key-recognizer$a ,key))))
+                   (,corr-contents (,remover$c ,key ,name$c)
+                                   (,remover$a ,key ,name$a)))
+          :hints
+          (("Goal"
+            :expand ((,corr-contents (,remover$c ,key ,name$c)
+                                     (,remover$a ,key ,name$a))))))))))
+
+
+;;;; `DEFTABLE$ABS/MAKE-DEFABSSTOBJ-FORM'
+(defun deftable$abs/make-defabsstobj-form (tmp property$c property$a property$abs)
+  (declare (xargs :mode :program
+                  :guard (and (alistp tmp)
+                              (table$c-property-p property$c)
+                              (table$a-property-p property$a)
+                              (table$abs-property-p property$abs))))
+  (b* ((name$c (access table$c-property property$c :name))
+       (recognizer$c (access table$c-property property$c :recognizer))
+       (creator$c (access table$c-property property$c :creator))
+       (accessor$c (access table$c-property property$c :accessor))
+       (updater$c (access table$c-property property$c :updater))
+       (boundp$c (access table$c-property property$c :boundp))
+       (getp$c (access table$c-property property$c :getp))
+       (remover$c (access table$c-property property$c :remover))
+       (count$c (access table$c-property property$c :count))
+       (keys$c (access table$c-property property$c :keys))
+       (clear$c (access table$c-property property$c :clear))
+       (init$c (access table$c-property property$c :init))
+
+       (recognizer$a (access table$a-property property$a :recognizer))
+       (creator$a (access table$a-property property$a :creator))
+       (accessor$a (access table$a-property property$a :accessor))
+       (updater$a (access table$a-property property$a :updater))
+       (boundp$a (access table$a-property property$a :boundp))
+       (getp$a (access table$a-property property$a :getp))
+       (remover$a (access table$a-property property$a :remover))
+       (count$a (access table$a-property property$a :count))
+       (keys$a (access table$a-property property$a :keys))
+       (clear$a (access table$a-property property$a :clear))
+       (init$a (access table$a-property property$a :init))
+
+       (name (access table$abs-property property$abs :name))
+       (corr (access table$abs-property property$abs :corr))
+       (recognizer (access table$abs-property property$abs :recognizer))
+       (creator (access table$abs-property property$abs :creator))
+       (accessor (access table$abs-property property$abs :accessor))
+       (updater (access table$abs-property property$abs :updater))
+       (boundp (access table$abs-property property$abs :boundp))
+       (getp (access table$abs-property property$abs :getp))
+       (remover (access table$abs-property property$abs :remover))
+       (count (access table$abs-property property$abs :count))
+       (keys (access table$abs-property property$abs :keys))
+       (clear (access table$abs-property property$abs :clear))
+       (init (access table$abs-property property$abs :init))
+
+       (%name (cdr (assoc :%name tmp)))
+       (%recognizer (cdr (assoc :%recognizer tmp)))
+       (%creator (cdr (assoc :%creator tmp)))
+       (%accessor (cdr (assoc :%accessor tmp)))
+       (%updater (cdr (assoc :%updater tmp)))
+       (%boundp (cdr (assoc :%boundp tmp)))
+       (%getp (cdr (assoc :%getp tmp)))
+       (%remover (cdr (assoc :%remover tmp)))
+       (%count (cdr (assoc :%count tmp)))
+       (%keys (cdr (assoc :%keys tmp)))
+       (%clear (cdr (assoc :%clear tmp)))
+       (%init (cdr (assoc :%init tmp)))
+       (executable (cdr (assoc :executable tmp)))
+       (val-stobj-property (cdr (assoc :val-stobj-property tmp))))
+
+    `((defabsstobj-events ,name
+        :foundation ,name$c
+        :recognizer (,recognizer :logic ,recognizer$a
+                                 :exec ,recognizer$c)
+        :creator (,creator :logic ,creator$a
+                           :exec ,creator$c)
+        :corr-fn ,corr
+        :non-executable ,(not executable)
+        :exports ((,accessor :logic ,accessor$a
+                             :exec ,accessor$c
+                             ,@(and val-stobj-property
+                                    `(:updater ,updater)))
+                  (,updater :logic ,updater$a
+                            :exec ,updater$c)
+                  (,boundp :logic ,boundp$a
+                           :exec ,boundp$c)
+                  (,getp :logic ,getp$a
+                         :exec ,getp$c)
+                  (,remover :logic ,remover$a
+                            :exec ,remover$c)
+                  (,count :logic ,count$a
+                          :exec ,count$c)
+                  (,keys :logic ,keys$a
+                         :exec ,keys$c)
+                  (,clear :logic ,clear$a
+                          :exec ,clear$c)
+                  (,init :logic ,init$a
+                         :exec ,init$c)))
+
+      (defabsstobj ,%name
+        :foundation ,name$c
+        :recognizer (,%recognizer :logic ,recognizer$a
+                                  :exec ,recognizer$c)
+        :creator (,%creator :logic ,creator$a
+                            :exec ,creator$c)
+        :corr-fn ,corr
+        :congruent-to ,name
+        :non-executable t
+        :exports ((,%accessor :logic ,accessor$a
+                              :exec ,accessor$c
+                              ,@(and val-stobj-property
+                                     `(:updater ,%updater)))
+                  (,%updater :logic ,updater$a
+                             :exec ,updater$c)
+                  (,%boundp :logic ,boundp$a
+                            :exec ,boundp$c)
+                  (,%getp :logic ,getp$a
+                          :exec ,getp$c)
+                  (,%remover :logic ,remover$a
+                             :exec ,remover$c)
+                  (,%count :logic ,count$a
+                           :exec ,count$c)
+                  (,%keys :logic ,keys$a
+                          :exec ,keys$c)
+                  (,%clear :logic ,clear$a
+                           :exec ,clear$c)
+                  (,%init :logic ,init$a
+                          :exec ,init$c))))))
+
+
+;;;; `DEFTABLE$ABS/MAKE-DEFUNS'
+(defun deftable$abs/make-defuns (tmp property$c property$a property$abs)
+  (declare (xargs :mode :program
+                  :guard (and (alistp tmp)
+                              (table$c-property-p property$c)
+                              (table$a-property-p property$a)
+                              (table$abs-property-p property$abs)))
+           (ignore property$c))
+  (b* ((pkg-witness (access table$abs-property property$abs :pkg-witness))
+       (name (access table$abs-property property$abs :name))
+       (name1 (symbolicate$ pkg-witness name 1))
+       (name2 (symbolicate$ pkg-witness name 2))
+       (recognizer (access table$abs-property property$abs :recognizer))
+       (accessor (access table$abs-property property$abs :accessor))
+       (updater (access table$abs-property property$abs :updater))
+       (count (access table$abs-property property$abs :count))
+       (keys (access table$abs-property property$abs :keys))
+       (init (access table$abs-property property$abs :init))
+
+       (clear (access table$abs-property property$abs :clear))
+       (fixer (access table$abs-property property$abs :fixer))
+       (equiv (access table$abs-property property$abs :equiv))
+       (equiv-rec (symbolicate$ pkg-witness equiv "-REC"))
+       (copy (access table$abs-property property$abs :copy))
+       (copy-rec (symbolicate$ pkg-witness copy "-REC"))
+       (export (access table$abs-property property$abs :export))
+       (export-acc (symbolicate$ pkg-witness export "-ACC"))
+       (import (access table$abs-property property$abs :import))
+       (import-rec (symbolicate$ pkg-witness import "-REC"))
+       (import$inline (symbolicate$ pkg-witness import "$INLINE"))
+
+       (%name (cdr (assoc :%name tmp)))
+
+       (pkg-witness$a (access table$a-property property$a :pkg-witness))
+       (name$a (access table$a-property property$a :name))
+       (name$a1 (symbolicate$ pkg-witness$a name$a 1))
+       (name$a2 (symbolicate$ pkg-witness$a name$a 2))
+       (fixer$a (access table$a-property property$a :fixer))
+       (equiv$a (access table$a-property property$a :equiv))
+       (equiv-rec$a (symbolicate$ pkg-witness$a equiv$a "-REC"))
+       (keys$a (access table$a-property property$a :keys))
+       (copy$a (access table$a-property property$a :copy))
+       (copy-rec$a (symbolicate$ pkg-witness$a copy$a "-REC"))
+       (exportp$a (access table$a-property property$a :exportp))
+       (exportp-rec$a (symbolicate$ pkg-witness$a exportp$a "-REC"))
+       (export$a (access table$a-property property$a :export))
+       (export-acc$a (symbolicate$ pkg-witness$a export$a "-ACC"))
+       (import$a (access table$a-property property$a :import))
+       (import-rec$a (symbolicate$ pkg-witness$a import$a "-REC"))
+
+       (keys-recognizer$a (access table$a-property property$a :keys-recognizer))
+
+       (val-stobj-property (cdr (assoc :val-stobj-property tmp)))
+       (val-fixer (cdr (assoc :val-fixer tmp)))
+       (val-equiv (cdr (assoc :val-equiv tmp)))
+       (val-copy (cdr (assoc :val-copy tmp)))
+       (val-export (cdr (assoc :val-export tmp)))
+       (val-import (cdr (assoc :val-import tmp)))
+
+       (import$a-ignores-2 (symbolicate$ pkg-witness$a import$a "-IGNORES-2"))
+
+       (fixer-rw (symbolicate$ pkg-witness fixer "-RW"))
+       (equiv-rec-rw (symbolicate$ pkg-witness equiv-rec "-RW"))
+       (equiv-rw (symbolicate$ pkg-witness equiv "-RW"))
+       (copy-rec-rw (symbolicate$ pkg-witness copy-rec "-RW"))
+       (copy-rw (symbolicate$ pkg-witness copy "-RW"))
+       (copy$a-rw (symbolicate$ pkg-witness$a copy$a "-RW"))
+       (export-acc-rw (symbolicate$ pkg-witness export-acc "-RW"))
+       (export-rw (symbolicate$ pkg-witness export "-RW"))
+       (import-rec-rw (symbolicate$ pkg-witness import-rec "-RW"))
+       (import-rw (symbolicate$ pkg-witness import "-RW"))
+
+       (key (symbolicate$ pkg-witness "KEY"))
+       (val (symbolicate$ pkg-witness "VAL"))
+       (val1 (symbolicate$ pkg-witness val 1))
+       (val2 (symbolicate$ pkg-witness val 2))
+       (x (symbolicate$ pkg-witness "X"))
+       (map (symbolicate$ pkg-witness "MAP"))
+       (acc (symbolicate$ pkg-witness "ACC")))
+
+    `((defun-inline ,fixer (,name)
+        (declare (xargs :stobjs ,name
+                        :type-prescription :none))
+        (mbe :logic (if (,recognizer ,name)
+                        ,name
+                        (,clear ,name))
+             :exec ,name))
+
+      (defthm ,fixer-rw
+        (equal (,fixer ,name)
+               (,fixer$a ,name))
+        :rule-classes
+        ((:rewrite :corollary (equal (,fixer ,name)
+                                     (,fixer$a (double-rewrite ,name))))))
+
+      (local
+        (in-theory
+          (disable ,fixer)))
+
+      (defun ,equiv-rec (,keys ,%name ,name)
+        (declare (xargs :stobjs (,%name ,name)
+                        :guard (,keys-recognizer$a ,keys)
+                        :verify-guards nil
+                        :type-prescription :none))
+        (if (mbe :logic (or (set::emptyp ,keys)
+                            (not (,keys-recognizer$a ,keys)))
+                 :exec (set::emptyp ,keys))
+            t
+            (let ((,key (set::head ,keys)))
+              (and (,(if val-stobj-property
+                         val-equiv
+                         'equal)
+                     (,accessor ,key ,%name)
+                     (,accessor ,key ,name))
+                   (,equiv-rec (set::tail ,keys) ,%name ,name)))))
+
+      (defthm ,equiv-rec-rw
+        (equal (,equiv-rec ,keys ,name1 ,name2)
+               (,equiv-rec$a ,keys ,name1 ,name2))
+        :hints
+        (("Goal"
+          :in-theory (enable ,equiv-rec$a))))
+
+      (verify-guards ,equiv-rec
+        :hints
+        (("Goal"
+          :use ((:instance (:functional-instance (:guard-theorem ,equiv-rec$a)
+                                                 (,equiv-rec$a ,equiv-rec))
+                           (,keys$a ,keys)
+                           (,name$a1 ,%name)
+                           (,name$a2 ,name))))))
+
+      (local
+        (in-theory
+          (disable ,equiv-rec)))
+
+      (defun-inline ,equiv (,%name ,name)
+        (declare (xargs :stobjs (,%name ,name)
+                        :type-prescription :none))
+        (and (equal (,keys ,%name) (,keys ,name))
+             (,equiv-rec (,keys ,%name) ,%name ,name)))
+
+      (defthm ,equiv-rw
+        (equal (,equiv ,name1 ,name2)
+               (,equiv$a ,name1 ,name2))
+        :rule-classes
+        ((:rewrite :corollary (equal (,equiv ,name1 ,name2)
+                                     (,equiv$a (double-rewrite ,name1)
+                                               (double-rewrite ,name2)))))
+        :hints
+        (("Goal"
+          :in-theory (enable ,equiv$a))))
+
+      (local
+        (in-theory
+          (disable ,equiv)))
+
+      (defun ,copy-rec (,keys ,%name ,name)
+        (declare (xargs :stobjs (,%name ,name)
+                        :guard (,keys-recognizer$a ,keys)
+                        :type-prescription :none))
+        (if (mbe :logic (or (set::emptyp ,keys)
+                            (not (,keys-recognizer$a ,keys)))
+                 :exec (set::emptyp ,keys))
+            (,fixer ,%name)
+            (let* ((,key (set::head ,keys))
+                   ,@(and val-copy
+                          `((,val1 (,accessor ,key ,%name))))
+                   (,val2 (,accessor ,key ,name))
+                   (,val1 ,(cond
+                             (val-copy
+                              `(,val-copy ,val1 ,val2))
+                             (val-fixer
+                              `(mbe :logic (,val-fixer ,val2)
+                                    :exec ,val2))
+                             (t
+                              val2)))
+                   (,%name (,updater ,key ,val1 ,%name)))
+              (,copy-rec (set::tail ,keys) ,%name ,name))))
+
+      (defthm ,copy-rec-rw
+        (implies (and (,keys-recognizer$a ,keys)
+                      (set::subset ,keys (,keys$a ,name2))
+                      (,recognizer ,name1))
+                 (equal (,copy-rec ,keys ,name1 ,name2)
+                        (,copy-rec$a ,keys ,name1 ,name2)))
+        :rule-classes
+        ((:rewrite :corollary (implies (and (,keys-recognizer$a ,keys)
+                                            (set::subset ,keys (,keys$a (double-rewrite ,name2)))
+                                            (,recognizer ,name1))
+                                       (equal (,copy-rec ,keys ,name1 ,name2)
+                                              (,copy-rec$a (double-rewrite ,keys)
+                                                           (double-rewrite ,name1)
+                                                           (double-rewrite ,name2))))))
+        :hints
+        (("Goal"
+          :induct (,copy-rec ,keys ,name1 ,name2)
+          :in-theory (enable ,copy-rec$a))
+         ("Subgoal *1/2"
+          :in-theory (enable set::subset
+                             ,copy-rec$a)
+          :expand ((,copy-rec$a ,keys ,name1 ,name2)))))
+
+      (local
+        (in-theory
+          (disable ,copy-rec)))
+
+      (defun-inline ,copy (,%name ,name)
+        (declare (xargs :stobjs (,%name ,name)
+                        :type-prescription :none))
+        (let* ((,keys (,keys ,name))
+               (,count (,count ,name))
+               (,%name (,init ,count nil nil ,%name)))
+          (,copy-rec ,keys ,%name ,name)))
+
+      (defthm ,copy-rw
+        (equal (,copy ,%name ,name)
+               (,copy$a ,%name ,name))
+        :rule-classes
+        ((:rewrite :corollary (equal (,copy ,%name ,name)
+                                     (,copy$a (double-rewrite ,%name)
+                                              (double-rewrite ,name)))))
+        :hints
+        (("Goal"
+          :in-theory (e/d (,copy$a)
+                          (,copy$a-rw)))))
+
+      (local
+        (in-theory
+          (disable ,copy)))
+
+      (defun ,export-acc (,keys ,acc ,name)
+        (declare (xargs :stobjs ,name
+                        :guard (and (,keys-recognizer$a ,keys)
+                                    (,exportp-rec$a ,acc))
+                        :verify-guards nil
+                        :type-prescription :none))
+        (if (mbe :logic (or (set::emptyp ,keys)
+                            (not (,keys-recognizer$a ,keys)))
+                 :exec (set::emptyp ,keys))
+            (mbe :logic (omap::mfix ,acc)
+                 :exec ,acc)
+            (let* ((,key (set::head ,keys))
+                   (,val (,accessor ,key ,name))
+                   (,x ,(cond
+                          (val-export
+                           `(,val-export ,val))
+                          (val-fixer
+                           `(mbe :logic (,val-fixer ,val)
+                                 :exec ,val))
+                          (t
+                           val))))
+              (,export-acc (set::tail ,keys)
+                           (omap::update ,key ,x ,acc)
+                           ,name))))
+
+      (defthm ,export-acc-rw
+        (equal (,export-acc ,keys ,acc ,name)
+               (,export-acc$a ,keys ,acc ,name))
+        :hints
+        (("Goal"
+          :in-theory (enable ,export-acc$a))))
+
+      (verify-guards ,export-acc
+        :hints
+        (("Goal"
+          :in-theory (enable ,exportp-rec$a)
+          :use ((:instance (:functional-instance (:guard-theorem ,export-acc$a)
+                                                 (,export-acc$a ,export-acc))
+                           (,keys$a ,keys)
+                           (,name$a ,name))))))
+
+      (local
+        (in-theory
+          (disable ,export-acc)))
+
+      (defun-inline ,export (,name)
+        (declare (xargs :stobjs ,name
+                        :type-prescription :none))
+        (cons ',name$a
+              (,export-acc (,keys ,name)
+                           ()
+                           ,name)))
+
+      (defthm ,export-rw
+        (equal (,export ,name)
+               (,export$a ,name))
+        :rule-classes
+        ((:rewrite :corollary (equal (,export ,name)
+                                     (,export$a (double-rewrite ,name)))))
+        :hints
+        (("Goal"
+          :in-theory (enable ,export$a))))
+
+      (local
+        (in-theory
+          (disable ,export)))
+
+      (defun ,import-rec (,map ,keys ,name)
+        (declare (xargs :stobjs ,name
+                        :guard (and (,exportp-rec$a ,map)
+                                    (,keys-recognizer$a ,keys)
+                                    (set::subset ,keys (omap::keys ,map)))
+                        :verify-guards nil
+                        :type-prescription :none))
+        (if (mbe :logic (or (set::emptyp ,keys)
+                            (not (,keys-recognizer$a ,keys)))
+                 :exec (set::emptyp ,keys))
+            (,fixer ,name)
+            (let* ((,key (set::head ,keys))
+                   ,@(and val-import
+                          `((,val (,accessor ,key ,name))))
+                   (,val ,(cond
+                            (val-import
+                             `(,val-import (omap::lookup ,key ,map) ,val))
+                            (val-fixer
+                             `(,val-fixer (omap::lookup ,key ,map)))
+                            (t
+                             `(omap::lookup ,key ,map))))
+                   (,name (,updater ,key ,val ,name)))
+              (,import-rec ,map (set::tail ,keys) ,name))))
+
+      (defthm ,import-rec-rw
+        (implies (and (,exportp-rec$a ,map)
+                      (,keys-recognizer$a ,keys)
+                      (,recognizer ,name))
+                 (equal (,import-rec ,map ,keys ,name)
+                        (,import-rec$a ,map ,keys ,name)))
+        :hints
+        (("Goal"
+          :in-theory (enable ,import-rec$a
+                             ,exportp-rec$a))))
+
+      (verify-guards ,import-rec
+        :hints
+        (("Goal"
+          :in-theory (enable ,exportp-rec$a)
+          :use ((:instance (:functional-instance (:guard-theorem ,import-rec$a)
+                                                 (,import-rec$a ,import-rec))
+                           (,map ,map)
+                           (,keys$a ,keys)
+                           (,name$a ,name))))))
+
+      (local
+        (in-theory
+          (disable ,import-rec)))
+
+      (defun-inline ,import (,x ,name)
+        (declare (xargs :stobjs ,name
+                        :guard (,exportp$a ,x)
+                        :verify-guards nil
+                        :type-prescription :none))
+        (if (mbt (,exportp$a ,x))
+            (let* ((,map (cdr ,x))
+                   (,keys (omap::keys ,map))
+                   (,name (,init (set::cardinality ,keys) nil nil ,name)))
+              (,import-rec ,map ,keys ,name))
+            (,clear ,name)))
+
+      (defthm ,import-rw
+        (equal (,import ,x ,name)
+               (,import$a ,x ,name))
+        :rule-classes
+        ((:rewrite :corollary (equal (,import ,x ,name)
+                                     (,import$a ,x (double-rewrite ,name)))))
+        :hints
+        (("Goal"
+          :in-theory (e/d (,import$a
+                           ,exportp$a)
+                          (,import$a-ignores-2)))))
+
+      (verify-guards ,import$inline
+        :hints
+        (("Goal"
+          :in-theory (enable ,exportp$a))))
+
+      (local
+        (in-theory
+          (disable ,import))))))
+
+
+;;;; `DEFTABLE$ABS-FN'
+(defun deftable$abs-fn (form debug)
+  (declare (xargs :mode :program
+                  :guard (true-listp form)))
   `(with-output
      ,@(and (not debug)
             *constructor-output*)
-
      (make-event
-       (let* ((table ',table)
-              (logic ',logic)
-              (exec ',exec)
-              (pkg-witness (pkg-witness-fix (if ',pkg-witness-supplied-p
-                                                ',pkg-witness
-                                                (current-package state))))
-              (pkg-witness$a (pkg-witness-fix (if ',pkg-witness$a-supplied-p
-                                                  ',pkg-witness$a
-                                                  pkg-witness)))
-              (pkg-witness$c (pkg-witness-fix (if ',pkg-witness$c-supplied-p
-                                                  ',pkg-witness$c
-                                                  pkg-witness)))
+       (b* (((mv tmp property$abs) (deftable$abs/parse-form ',form state))
+            (property$a (cdr (assoc :property$a tmp)))
+            (property$c (cdr (assoc :property$c tmp)))
 
-              (copyable ',copyable)
-              (table$corr (symbolicate$ pkg-witness table "$CORR"))
-              (table$corr-keys (symbolicate$ pkg-witness table$corr "-KEYS"))
-              (table$corr-vals (symbolicate$ pkg-witness table$corr "-VALS"))
+            (name (access table$abs-property property$abs :name))
+            (pkg-witness (access table$abs-property property$abs :pkg-witness))
 
-              (table$a (or logic
-                           (symbolicate$ pkg-witness$a table "$A")))
-              (table$c (or exec
-                           (symbolicate$ pkg-witness$c table "$C")))
-
-              (stobj$c-property (stobj$c-property table$c (w state)))
-              (recognizer$c (access table$c-property stobj$c-property :recognizer))
-              (accessor$c (access table$c-property stobj$c-property :accessor))
-              (boundp$c  (access table$c-property stobj$c-property :boundp))
-              (count$c (access table$c-property stobj$c-property :count))
-              (keys$c (and copyable
-                           (access table$c-property stobj$c-property :keys)))
-
-              (stobj$a-property (stobj$a-property table$a (w state)))
-              (recognizer$a (access table$a-property stobj$a-property :recognizer))
-              (key-recognizer (access table$a-property stobj$a-property :key-recognizer))
-              (accessor$a (access table$a-property stobj$a-property :accessor))
-              (boundp$a (access table$a-property stobj$a-property :boundp))
-              (count$a (access table$a-property stobj$a-property :count))
-              (keys$a (and copyable
-                           (first (access table$a-property stobj$a-property :keys)))))
+            (begin-label (symbolicate$ pkg-witness name "-BEGIN"))
+            (end-label (symbolicate$ pkg-witness name "-END"))
+            (theory (access table$abs-property property$abs :theory)))
 
          `(progn
-            (defun-sk ,table$corr-keys (,table$c ,table$a)
-              (declare (xargs :stobjs ,table$c
-                              :guard t
-                              :verify-guards nil))
-              (forall k
-                ,(let ((identity `(equal (,boundp$c k ,table$c)
-                                         (,boundp$a k ,table$a))))
-                   (if key-recognizer
-                       `(implies (,key-recognizer k)
-                                 ,identity)
-                       identity)))
-              :rewrite :direct)
+            (deflabel ,begin-label)
 
-            (defun-sk ,table$corr-vals (,table$c ,table$a)
-              (declare (xargs :stobjs ,table$c
-                              :guard t
-                              :verify-guards nil))
-              (forall k
-                ,(let ((identity `(equal (,accessor$c k ,table$c)
-                                         (,accessor$a k ,table$a))))
-                   (if key-recognizer
-                       `(implies (,key-recognizer k)
-                                 ,identity)
-                       identity)))
-              :rewrite :direct)
+            (encapsulate ()
 
-            (defun-nx ,table$corr (,table$c ,table$a)
-              (declare (xargs :stobjs ,table$c
-                              :guard (,recognizer$a ,table$a)
-                              :verify-guards nil))
-              (and (,recognizer$c ,table$c)
-                   (,recognizer$a ,table$a)
-                   ,@(and ,copyable
-                          `((equal (,keys$c ,table$c)
-                                   (,keys$a ,table$a))))
-                   (= (,count$c ,table$c)
-                      (,count$a ,table$a))
-                   (,table$corr-keys ,table$c ,table$a)
-                   (,table$corr-vals ,table$c ,table$a)))
+              ,@(deftable$abs/key-val-constraints tmp property$c property$a property$abs)
 
-            (table corr ',table ',(list table$corr-keys
-                                        table$corr-vals
-                                        table$corr)))))))
+              (local
+                (deflabel end-of-prologue))
+
+              (local
+                (table acl2::theory-invariant-table nil nil :clear))
+
+              (local
+                (in-theory
+                  (union-theories (current-theory 'acl2::ground-zero)
+                                  (set-difference-theories
+                                   (current-theory 'end-of-prologue)
+                                   (current-theory ',begin-label)))))
+
+              ,@(let ((val-absstobj-info (cdr (assoc :val-absstobj-info tmp))))
+                  (and val-absstobj-info
+                       `((local
+                           (in-theory
+                             (enable ,@(strip-cars (cdr val-absstobj-info))))))))
+
+              (local
+                (in-theory
+                  (enable ,(access table$a-property property$a :theory)
+                          ,(access table$c-property property$c :theory))))
+
+              (local
+                (in-theory
+                  (e/d (set::tail-count
+                        set::subset-reflexive
+                        omap::mfix-when-mapp)
+                       (,@(let ((key-recognizer (access table$a-property property$a :key-recognizer))
+                                (key-fixer (access table$a-property property$a :key-fixer))
+                                (key-equiv (access table$a-property property$a :key-equiv)))
+                            (and key-recognizer
+                                 key-fixer
+                                 key-equiv
+                                 (list key-recognizer
+                                       key-fixer
+                                       key-equiv)))
+                          ,@(let ((val-recognizer (access table$a-property property$a :val-recognizer))
+                                  (val-fixer (access table$a-property property$a :val-fixer))
+                                  (val-equiv (access table$a-property property$a :val-equiv)))
+                              (and val-recognizer
+                                   val-fixer
+                                   val-equiv
+                                   (list val-recognizer
+                                         val-fixer
+                                         val-equiv)))))))
+
+              ,@(deftable$abs/make-corr property$c property$a property$abs)
+
+              ,@(deftable$abs/make-defabsstobj-form tmp property$c property$a property$abs)
+
+              ,@(deftable$abs/make-defuns tmp property$c property$a property$abs))
+
+            (deflabel ,end-label)
+
+            (deftheory-static ,theory
+              (strip-theory
+               (set-difference-theories
+                (current-theory ',end-label)
+                (current-theory ',begin-label))))
+
+            (in-theory
+              (union-theories (current-theory ',begin-label)
+                              (theory ',theory)))
+
+            (table stobj$abs ',name ',property$abs))))))
 
 
 ;;;; `DEFTABLE$ABS'
 (defmacro deftable$abs
-    (table
+    (&whole form
+       name
      &key
        (logic 'nil)
        (exec 'nil)
-       (copyable 't)
 
        (recognizer 'nil)
        (creator 'nil)
+       (clear 'nil)
        (fixer 'nil)
+       (equiv 'nil)
        (accessor 'nil)
        (updater 'nil)
        (boundp 'nil)
        (getp 'nil)
        (remover 'nil)
        (count 'nil)
-       (clear 'nil)
-       (init 'nil)
        (keys 'nil)
-       (keys-set 'nil)
+       (init 'nil)
+       (copy 'nil)
+       (export 'nil)
+       (import 'nil)
 
        (executable 'nil)
 
-       (pkg-witness 'nil pkg-witness-supplied-p)
-       (pkg-witness$a 'nil pkg-witness$a-supplied-p)
-       (pkg-witness$c 'nil pkg-witness$c-supplied-p)
+       (pkg-witness 'nil)
        (debug 'nil))
 
-  (declare (xargs :guard (and (symbolp table)
-                              (symbolp logic)
-                              (symbolp exec)
-                              (booleanp copyable)
-                              (symbol-listp (list recognizer
-                                                  creator
-                                                  fixer
-                                                  accessor
-                                                  updater
-                                                  boundp
-                                                  getp
-                                                  remover
-                                                  count
-                                                  clear
-                                                  init
-                                                  keys
-                                                  keys-set))
-                              (or copyable
-                                  (and (not keys)
-                                       (not keys-set)))
-                              (booleanp executable)
-                              ;; (pkg-witness-p pkg-witness)
-                              ;; (pkg-witness-p pkg-witness$a)
-                              ;; (pkg-witness-p pkg-witness$c)
-                              (booleanp debug))))
+  (declare (xargs :guard t)
+           (ignore name
+                   logic
+                   exec
 
-  `(with-output
-     ,@(and (not debug)
-            *constructor-output*)
+                   recognizer
+                   creator
+                   clear
+                   fixer
+                   equiv
+                   accessor
+                   updater
+                   boundp
+                   getp
+                   remover
+                   count
+                   keys
+                   init
+                   copy
+                   export
+                   import
 
-     (make-event
-       (let* ((table ',table)
-              (logic ',logic)
-              (exec ',exec)
-              (copyable ',copyable)
-              (recognizer ',recognizer)
-              (creator ',creator)
-              (fixer ',fixer)
-              (accessor ',accessor)
-              (updater ',updater)
-              (boundp ',boundp)
-              (getp ',getp)
-              (remover ',remover)
-              (count ',count)
-              (clear ',clear)
-              (init ',init)
-              (keys ',keys)
-              (keys-set ',keys-set)
-              (executable ',executable)
-              (pkg-witness (pkg-witness-fix (if ',pkg-witness-supplied-p
-                                                ',pkg-witness
-                                                (current-package state))))
-              (pkg-witness$a (pkg-witness-fix (if ',pkg-witness$a-supplied-p
-                                                  ',pkg-witness$a
-                                                  pkg-witness)))
-              (pkg-witness$c (pkg-witness-fix (if ',pkg-witness$c-supplied-p
-                                                  ',pkg-witness$c
-                                                  pkg-witness)))
+                   executable
 
-              ;; Interface Symbols
-              (table$a (or logic
-                           (symbolicate$ pkg-witness$a table "$A")))
-              (table$c (or exec
-                           (symbolicate$ pkg-witness$c table "$C")))
-              (recognizer (or recognizer
-                              (symbolicate$ pkg-witness table (make-predicate-suffix table))))
-              (creator (or creator
-                           (symbolicate$ pkg-witness "CREATE-" table)))
-              (fixer (or fixer
-                         (symbolicate$ pkg-witness table "-FIX")))
-              (accessor (or accessor
-                            (symbolicate$ pkg-witness table "-GET")))
-              (updater (or updater
-                           (symbolicate$ pkg-witness table "-PUT")))
-              (boundp (or boundp
-                          (symbolicate$ pkg-witness table "-BNDP")))
-              (getp (or getp
-                        (symbolicate$ pkg-witness table "-GETP")))
-              (remover (or remover
-                           (symbolicate$ pkg-witness table "-REM")))
-              (count (or count
-                         (symbolicate$ pkg-witness table "-CNT")))
-              (clear (or clear
-                         (symbolicate$ pkg-witness table "-CLR")))
-              (init (or init
-                        (symbolicate$ pkg-witness table "-INIT")))
-              (keys (or keys
-                        (symbolicate$ pkg-witness table "-KEYS")))
-              (keys-set (or keys-set
-                            (symbolicate$ pkg-witness table "-KEYS-SET")))
-
-              (world (w state))
-              (table$corr-list (cdr (assoc table (table-alist 'corr world))))
-              (table$corr-keys (first table$corr-list))
-              (table$corr-vals (second table$corr-list))
-              (table$corr (third table$corr-list))
-
-              ;; `TABLE$A'
-              (stobj$a-property (stobj$a-property table$a world))
-              (recognizer$a (access table$a-property stobj$a-property :recognizer))
-              (creator$a (access table$a-property stobj$a-property :creator))
-              (fixer$a (access table$a-property stobj$a-property :fixer))
-              (accessor$a (access table$a-property stobj$a-property :accessor))
-              (updater$a (access table$a-property stobj$a-property :updater))
-              (boundp$a (access table$a-property stobj$a-property :boundp))
-              (getp$a (access table$a-property stobj$a-property :getp))
-              (remover$a (access table$a-property stobj$a-property :remover))
-              (count$a (access table$a-property stobj$a-property :count))
-              (clear$a (access table$a-property stobj$a-property :clear))
-              (init$a (access table$a-property stobj$a-property :init))
-              (keys$a (and copyable
-                           (first (access table$a-property stobj$a-property :keys))))
-              (keys-set$a (and copyable
-                               (second (access table$a-property stobj$a-property :keys))))
-              (keys$ap (and copyable
-                            (third (access table$a-property stobj$a-property :keys))))
-
-              (key-recognizer (access table$a-property stobj$a-property :key-recognizer))
-              (val (access table$a-property stobj$a-property :val))
-              (val-stobj-property (getpropc val 'acl2::stobj))
-              (val-recognizer (if val-stobj-property
-                                  (caadr val-stobj-property)
-                                  (access table$a-property stobj$a-property :val-recognizer)))
-              (test (access table$a-property stobj$a-property :test))
-
-              ;; `TABLE$C'
-              (stobj$c-property (stobj$c-property table$c (w state)))
-              (recognizer$c (access table$c-property stobj$c-property :recognizer))
-              (creator$c (access table$c-property stobj$c-property :creator))
-              (fixer$c (access table$c-property stobj$c-property :fixer))
-              (fixer$c$inline (or (cdr (assoc fixer$c (table-alist 'acl2::macro-aliases-table world)))
-                                  fixer$c))
-              (accessor$c (access table$c-property stobj$c-property :accessor))
-              (updater$c (access table$c-property stobj$c-property :updater))
-              (boundp$c (access table$c-property stobj$c-property :boundp))
-              (getp$c (access table$c-property stobj$c-property :getp))
-              (remover$c (access table$c-property stobj$c-property :remover))
-              (count$c (access table$c-property stobj$c-property :count))
-              (clear$c (access table$c-property stobj$c-property :clear))
-              (init$c (access table$c-property stobj$c-property :init))
-              (keys$c (and copyable
-                           (access table$c-property stobj$c-property :keys)))
-              (keys-set$c (and copyable
-                               (access table$c-property stobj$c-property :keys-set)))
-
-              ;; Theorem Names
-              (creator{correspondence} (symbolicate$ pkg-witness creator "{CORRESPONDENCE}"))
-              (creator{preserved} (symbolicate$ pkg-witness creator "{PRESERVED}"))
-              (fixer{correspondence} (symbolicate$ pkg-witness fixer "{CORRESPONDENCE}"))
-              (fixer{preserved} (symbolicate$ pkg-witness fixer "{PRESERVED}"))
-              (accessor{correspondence} (symbolicate$ pkg-witness accessor "{CORRESPONDENCE}"))
-              (accessor{guard-thm} (symbolicate$ pkg-witness accessor "{GUARD-THM}"))
-              (updater{correspondence} (symbolicate$ pkg-witness updater "{CORRESPONDENCE}"))
-              (updater{guard-thm} (symbolicate$ pkg-witness updater "{GUARD-THM}"))
-              (updater{preserved} (symbolicate$ pkg-witness updater "{PRESERVED}"))
-              (boundp{correspondence} (symbolicate$ pkg-witness boundp "{CORRESPONDENCE}"))
-              (boundp{guard-thm} (symbolicate$ pkg-witness boundp "{GUARD-THM}"))
-              (getp{correspondence} (symbolicate$ pkg-witness getp "{CORRESPONDENCE}"))
-              (getp{guard-thm} (symbolicate$ pkg-witness getp "{GUARD-THM}"))
-              (remover{correspondence} (symbolicate$ pkg-witness remover "{CORRESPONDENCE}"))
-              (remover{guard-thm} (symbolicate$ pkg-witness remover "{GUARD-THM}"))
-              (remover{preserved} (symbolicate$ pkg-witness remover "{PRESERVED}"))
-              (count{correspondence} (symbolicate$ pkg-witness count "{CORRESPONDENCE}"))
-              (clear{correspondence} (symbolicate$ pkg-witness clear "{CORRESPONDENCE}"))
-              (clear{preserved} (symbolicate$ pkg-witness clear "{PRESERVED}"))
-              (init{correspondence} (symbolicate$ pkg-witness init "{CORRESPONDENCE}"))
-              (init{guard-thm} (symbolicate$ pkg-witness init "{GUARD-THM}"))
-              (init{preserved} (symbolicate$ pkg-witness init "{PRESERVED}"))
-              (keys{correspondence} (symbolicate$ pkg-witness keys "{CORRESPONDENCE}"))
-              (keys-set{correspondence} (symbolicate$ pkg-witness keys-set "{CORRESPONDENCE}"))
-              (keys-set{preserved} (symbolicate$ pkg-witness keys-set "{PRESERVED}"))
-
-              ;; Exports
-              (exports `((,fixer :logic ,fixer$a
-                                 :exec ,fixer$c$inline)
-                         (,accessor :logic ,accessor$a
-                                    :exec ,accessor$c
-                                    ,@(and val-stobj-property
-                                           `(:updater ,updater)))
-                         (,updater :logic ,updater$a
-                                   :exec ,updater$c)
-                         (,boundp :logic ,boundp$a
-                                  :exec ,boundp$c)
-                         (,getp :logic ,getp$a
-                                :exec ,getp$c)
-                         (,remover :logic ,remover$a
-                                   :exec ,remover$c)
-                         (,count :logic ,count$a
-                                 :exec ,count$c)
-                         (,clear :logic ,clear$a
-                                 :exec ,clear$c
-                                 ,@(and ',copyable
-                                        `(:protect t)))
-                         (,init :logic ,init$a
-                                :exec ,init$c
-                                ,@(and ',copyable
-                                       `(:protect t)))
-                         ,@(and ,copyable
-                                `((,keys :logic ,keys$a
-                                         :exec ,keys$c)
-                                  (,keys-set :logic ,keys-set$a
-                                             :exec ,keys-set$c)))))
-
-              ;; Miscellaneous
-              (updater$c-guard
-               (cdr (untranslate (getpropc updater$c 'acl2::guard) nil world)))
-              (updater$c-guard (if val-stobj-property
-                                   (cddr updater$c-guard)
-                                   (cdr updater$c-guard)))
-
-              (aggressive$a (symbolicate$ pkg-witness$a table$a "-AGGRESSIVE"))
-              (accessor$c-key (car (getpropc accessor$c 'acl2::formals)))
-              (updater$c-key (car (getpropc updater$c 'acl2::formals)))
-              (updater$c-val (cadr (getpropc updater$c 'acl2::formals)))
-              (boundp$c-key (car (getpropc boundp$c 'acl2::formals)))
-              (getp$c-key (car (getpropc getp$c 'acl2::formals)))
-              (remover$c-key (car (getpropc remover$c 'acl2::formals)))
-              (keys-set$c-set (and keys-set$c
-                                   (car (getpropc keys-set$c 'acl2::formals)))))
-
-         `(encapsulate ()
-
-            (local
-              (progn
-                (defthm ,creator{correspondence}
-                  (,table$corr (,creator$c) (,creator$a))
-                  :rule-classes ())
-
-                (defthm ,creator{preserved}
-                  (,recognizer$a (,creator$a))
-                  :rule-classes ())
-
-                (defthm ,fixer{correspondence}
-                  (implies (and (,table$corr ,table$c ,table)
-                                (,recognizer$a ,table))
-                           (,table$corr (,fixer$c ,table$c)
-                                        (,fixer$a ,table)))
-                  :rule-classes ())
-
-                (defthm ,fixer{preserved}
-                  (implies (,recognizer$a ,table)
-                           (,recognizer$a (,fixer$a ,table)))
-                  :rule-classes ())
-
-                (defthm ,accessor{correspondence}
-                  (implies (and (,table$corr ,table$c ,table)
-                                ,@(and key-recognizer
-                                       `((,key-recognizer ,accessor$c-key)))
-                                (,recognizer$a ,table))
-                           (equal (,accessor$c ,accessor$c-key ,table$c)
-                                  (,accessor$a ,accessor$c-key ,table)))
-                  :rule-classes ()
-                  :hints
-                  (("Goal"
-                    :in-theory (disable ,table$corr-vals))))
-
-                ,@(and (or (eq test 'eq)
-                           (eq test 'eql))
-                       `((defthm ,accessor{guard-thm}
-                           (implies (and (,table$corr ,table$c ,table)
-                                         ,@(and key-recognizer
-                                                `((,key-recognizer ,accessor$c-key)))
-                                         (,recognizer$a ,table))
-                                    ,(if (eq test 'eq)
-                                         `(symbolp ,accessor$c-key)
-                                         `(eqlablep ,accessor$c-key)))
-                           :rule-classes ())))
-
-                (defthm ,updater{correspondence}
-                  (implies (and (,table$corr ,table$c ,table)
-                                ,@(and key-recognizer
-                                       `((,key-recognizer ,updater$c-key)))
-                                ,@(and val-recognizer
-                                       `((,val-recognizer ,updater$c-val)))
-                                (,recognizer$a ,table))
-                           (,table$corr (,updater$c ,updater$c-key ,updater$c-val ,table$c)
-                                        (,updater$a ,updater$c-key ,updater$c-val ,table)))
-                  :rule-classes ()
-                  :hints
-                  (("Goal"
-                    :in-theory (e/d (,aggressive$a)
-                                    (,table$corr-keys
-                                     ,table$corr-vals))
-                    :expand ((,table$corr-keys (,updater$c ,updater$c-key ,updater$c-val ,table$c)
-                                               (,updater$a ,updater$c-key ,updater$c-val ,table))
-                             (,table$corr-vals (,updater$c ,updater$c-key ,updater$c-val ,table$c)
-                                               (,updater$a ,updater$c-key ,updater$c-val ,table))))))
-
-                ,@(and updater$c-guard
-                       `((defthm ,updater{guard-thm}
-                           (implies (and (,table$corr ,table$c ,table)
-                                         ,@(and key-recognizer
-                                                `((,key-recognizer ,accessor$c-key)))
-                                         ,@(and val-recognizer
-                                                `((,val-recognizer ,updater$c-val)))
-                                         (,recognizer$a ,table))
-                                    ,(if (null (cdr updater$c-guard))
-                                         (car updater$c-guard)
-                                         (cons 'and updater$c-guard)))
-                           :rule-classes ())))
-
-                (defthm ,updater{preserved}
-                  (implies (and ,@(and key-recognizer
-                                       `((,key-recognizer ,accessor$c-key)))
-                                ,@(and val-recognizer
-                                       `((,val-recognizer ,updater$c-val)))
-                                (,recognizer$a ,table))
-                           (,recognizer$a (,updater$a ,accessor$c-key ,updater$c-val ,table)))
-                  :rule-classes ())
-
-                (defthm ,boundp{correspondence}
-                  (implies (and (,table$corr ,table$c ,table)
-                                ,@(and key-recognizer
-                                       `((,key-recognizer ,boundp$c-key)))
-                                (,recognizer$a ,table))
-                           (equal (,boundp$c ,boundp$c-key ,table$c)
-                                  (,boundp$a ,boundp$c-key ,table)))
-                  :rule-classes ()
-                  :hints
-                  (("Goal"
-                    :in-theory (disable ,table$corr-keys))))
-
-                ,@(and (or (eq test 'eq)
-                           (eq test 'eql))
-                       `((defthm ,boundp{guard-thm}
-                           (implies (and (,table$corr ,table$c ,table)
-                                         ,@(and key-recognizer
-                                                `((,key-recognizer ,boundp$c-key)))
-                                         (,recognizer$a ,table))
-                                    ,(if (eq test 'eq)
-                                         `(symbolp ,boundp$c-key)
-                                         `(eqlablep ,boundp$c-key)))
-                           :rule-classes ())))
-
-                (defthm ,getp{correspondence}
-                  (implies (and (,table$corr ,table$c ,table)
-                                ,@(and key-recognizer
-                                       `((,key-recognizer ,getp$c-key)))
-                                (,recognizer$a ,table))
-                           (let ((lhs (,getp$c ,getp$c-key ,table$c))
-                                 (rhs (,getp$a ,getp$c-key ,table)))
-                             (and (equal (mv-nth 0 lhs) (mv-nth 0 rhs))
-                                  (equal (mv-nth 1 lhs) (mv-nth 1 rhs)))))
-                  :rule-classes ()
-                  :hints
-                  (("Goal"
-                    :in-theory (disable ,table$corr-keys
-                                        ,table$corr-vals))))
-
-                ,@(and (or (eq test 'eq)
-                           (eq test 'eql))
-                       `((defthm ,getp{guard-thm}
-                           (implies (and (,table$corr ,table$c ,table)
-                                         ,@(and key-recognizer
-                                                `((,key-recognizer ,getp$c-key)))
-                                         (,recognizer$a ,table))
-                                    ,(if (eq test 'eq)
-                                         `(symbolp ,getp$c-key)
-                                         `(eqlablep ,getp$c-key)))
-                           :rule-classes ())))
-
-                (defthm ,remover{correspondence}
-                  (implies (and (,table$corr ,table$c ,table)
-                                ,@(and key-recognizer
-                                       `((,key-recognizer ,remover$c-key)))
-                                (,recognizer$a ,table))
-                           (,table$corr (,remover$c ,remover$c-key ,table$c)
-                                        (,remover$a ,remover$c-key ,table)))
-                  :rule-classes ()
-                  :hints
-                  (("Goal"
-                    :in-theory (e/d (,aggressive$a)
-                                    (,table$corr-keys
-                                     ,table$corr-vals))
-                    :expand ((,table$corr-keys (,remover$c ,remover$c-key ,table$c)
-                                               (,remover$a ,remover$c-key ,table))
-                             (,table$corr-vals (,remover$c ,remover$c-key ,table$c)
-                                               (,remover$a ,remover$c-key ,table))))))
-
-                ,@(and (or (eq test 'eq)
-                           (eq test 'eql))
-                       `((defthm ,remover{guard-thm}
-                           (implies (and (,table$corr ,table$c ,table)
-                                         ,@(and key-recognizer
-                                                `((,key-recognizer ,remover$c-key)))
-                                         (,recognizer$a ,table))
-                                    ,(if (eq test 'eq)
-                                         `(symbolp ,remover$c-key)
-                                         `(eqlablep ,remover$c-key)))
-                           :rule-classes ())))
-
-                (defthm ,remover{preserved}
-                  (implies (and ,@(and key-recognizer
-                                       `((,key-recognizer ,remover$c-key)))
-                                (,recognizer$a ,table))
-                           (,recognizer$a (,remover$a ,remover$c-key ,table)))
-                  :rule-classes ())
-
-                (defthm ,count{correspondence}
-                  (implies (and (,table$corr ,table$c ,table)
-                                (,recognizer$a ,table))
-                           (equal (,count$c ,table$c)
-                                  (,count$a ,table)))
-                  :rule-classes ())
-
-                (defthm ,clear{correspondence}
-                  (implies (and (,table$corr ,table$c ,table)
-                                (,recognizer$a ,table))
-                           (,table$corr (,clear$c ,table$c)
-                                        (,clear$a ,table)))
-                  :rule-classes ())
-
-                (defthm ,clear{preserved}
-                  (implies (,recognizer$a ,table)
-                           (,recognizer$a (,clear$a ,table)))
-                  :rule-classes ())
-
-                (defthm ,init{correspondence}
-                  (implies (and (,table$corr ,table$c ,table)
-                                (,recognizer$a ,table)
-                                (or (natp ht-size)
-                                    (not ht-size))
-                                (or (and (rationalp rehash-size)
-                                         (<= 1 rehash-size))
-                                    (not rehash-size))
-                                (or (and (rationalp rehash-threshold)
-                                         (<= 0 rehash-threshold)
-                                         (<= rehash-threshold 1))
-                                    (not rehash-threshold)))
-                           (,table$corr (,init$c ht-size
-                                                 rehash-size
-                                                 rehash-threshold
-                                                 ,table$c)
-                                        (,init$a ht-size
-                                                 rehash-size
-                                                 rehash-threshold
-                                                 ,table)))
-                  :rule-classes ())
-
-                (defthm ,init{guard-thm}
-                  (implies (and (,table$corr ,table$c ,table)
-                                (,recognizer$a ,table)
-                                (or (natp ht-size)
-                                    (not ht-size))
-                                (or (and (rationalp rehash-size)
-                                         (<= 1 rehash-size))
-                                    (not rehash-size))
-                                (or (and (rationalp rehash-threshold)
-                                         (<= 0 rehash-threshold)
-                                         (<= rehash-threshold 1))
-                                    (not rehash-threshold)))
-                           (and (or (natp ht-size) (not ht-size))
-                                (or (and (rationalp rehash-size)
-                                         (<= 1 rehash-size))
-                                    (not rehash-size))
-                                (or (and (rationalp rehash-threshold)
-                                         (<= 0 rehash-threshold)
-                                         (<= rehash-threshold 1))
-                                    (not rehash-threshold))))
-                  :rule-classes ())
-
-                (defthm ,init{preserved}
-                  (implies (and (,recognizer$a ,table)
-                                (or (natp ht-size)
-                                    (not ht-size))
-                                (or (and (rationalp rehash-size)
-                                         (<= 1 rehash-size))
-                                    (not rehash-size))
-                                (or (and (rationalp rehash-threshold)
-                                         (<= 0 rehash-threshold)
-                                         (<= rehash-threshold 1))
-                                    (not rehash-threshold)))
-                           (,recognizer$a (,init$a ht-size
-                                                   rehash-size
-                                                   rehash-threshold
-                                                   ,table)))
-                  :rule-classes ())
-
-                ,@(and copyable
-                       `((defthm ,keys{correspondence}
-                           (implies (and (,table$corr ,table$c,table)
-                                         (,recognizer$a ,table))
-                                    (equal (,keys$c ,table$c)
-                                           (,keys$a ,table)))
-                           :rule-classes ())
-
-                         (defthm ,keys-set{correspondence}
-                           (implies (and (,table$corr ,table$c,table)
-                                         (,keys$ap ,keys-set$c-set)
-                                         (,recognizer$a ,table))
-                                    (,table$corr (,keys-set$c ,keys-set$c-set ,table$c)
-                                                 (,keys-set$a ,keys-set$c-set ,table)))
-                           :rule-classes ()
-                           :hints
-                           (("Goal"
-                             :in-theory (e/d (,aggressive$a)
-                                             (,table$corr-keys
-                                              ,table$corr-vals))
-                             :expand ((,table$corr-keys (,keys-set$c ,keys-set$c-set ,table$c)
-                                                        (,keys-set$a ,keys-set$c-set ,table))
-                                      (,table$corr-vals (,keys-set$c ,keys-set$c-set ,table$c)
-                                                        (,keys-set$a ,keys-set$c-set ,table))))))
-
-                         (defthm ,keys-set{preserved}
-                           (implies (and (,keys$ap v)
-                                         (,recognizer$a ,table))
-                                    (,recognizer$a (,keys-set$a v ,table)))
-                           :rule-classes ())))))
-
-            (defabsstobj ,table
-              :foundation ,table$c
-              :recognizer (,recognizer :logic ,recognizer$a
-                                       :exec ,recognizer$c)
-              :creator (,creator :logic ,creator$a
-                                 :exec ,creator$c)
-              :corr-fn ,table$corr
-              :non-executable ,(not executable)
-              :exports ,exports)
-
-            (table stobj$a ',table ',stobj$a-property))))))
+                   pkg-witness))
+  (deftable$abs-fn form debug))

@@ -1222,10 +1222,15 @@
        (recognizer-of-remover (symbolicate$ pkg-witness recognizer "-OF-" remover))
        (natp-of-count (symbolicate$ pkg-witness "NATP-OF-" count))
        (keys-recognizer-of-keys (symbolicate$ pkg-witness keys-recognizer "-OF-" keys))
+       (keys-recognizer-of-keys-when-exportp-rec (symbolicate$ pkg-witness
+                                                               keys-recognizer-of-keys
+                                                               "-WHEN-"
+                                                               exportp-rec))
        (recognizer-of-clear (symbolicate$ pkg-witness recognizer "-OF-" clear))
        (recognizer-of-init (symbolicate$ pkg-witness recognizer "-OF-" init))
        (booleanp-of-equiv (symbolicate$ pkg-witness "BOOLEANP-OF-" equiv))
        (recognizer-of-copy (symbolicate$ pkg-witness recognizer "-OF-" copy))
+       (mapp-when-exportp-rec (symbolicate$ pkg-witness "MAPP-WHEN-" exportp-rec))
        (exportp-tp (symbolicate$ pkg-witness exportp "-TP"))
        (exportp-cr (symbolicate$ pkg-witness exportp "-CR"))
        (exportp-of-export (symbolicate$ pkg-witness exportp "-OF-" export))
@@ -1290,6 +1295,7 @@
        (val (symbolicate$ pkg-witness "VAL"))
        (val1 (symbolicate$ pkg-witness val 1))
        (val2 (symbolicate$ pkg-witness val 2))
+       (map (symbolicate$ pkg-witness "MAP"))
        (acc (symbolicate$ pkg-witness "ACC")))
 
     `((set-ignore-ok t)
@@ -1300,6 +1306,13 @@
           :rule-classes ()
           :hints
           (("Goal"
+            ,@(and key-recognizer
+                   key-fixer
+                   key-equiv
+                   (member key-equiv '(iff))
+                   `(:in-theory (enable ,key-recognizer
+                                        ,key-fixer
+                                        ,key-equiv)))
             ,@(and val-recognizer
                    val-fixer
                    val-equiv
@@ -1930,6 +1943,12 @@
         :theorem lem/table$a::keys-recognizer-of-keys
         :bindings ,fi-bindings)
 
+      (defthm-fi ,keys-recognizer-of-keys-when-exportp-rec
+        (implies (,exportp-rec ,map)
+                 (,keys-recognizer (omap::keys ,map)))
+        :theorem lem/table$a::keys-recognizer-of-keys-when-exportp-rec
+        :bindings ,fi-bindings)
+
       (defthm-fi ,recognizer-of-clear
         (,recognizer (,clear ,name))
         :rule-classes
@@ -1960,6 +1979,12 @@
         ((:rewrite :corollary (equal (,recognizer (,copy ,name1 ,name2)) t))
          (:forward-chaining :trigger-terms ((,copy ,name1 ,name2))))
         :theorem lem/table$a::recognizer-of-copy
+        :bindings ,fi-bindings)
+
+      (defthm-fi ,mapp-when-exportp-rec
+        (implies (,exportp-rec ,map)
+                 (omap::mapp ,map))
+        :theorem lem/table$a::mapp-when-exportp-rec
         :bindings ,fi-bindings)
 
       (defthm-fi ,exportp-tp
@@ -2559,11 +2584,11 @@
                                    (current-theory 'end-of-prologue)
                                    (current-theory ',begin-label)))))
 
-              ,@(let ((element-absstobj-info (cdr (assoc :element-absstobj-info tmp))))
-                  (and element-absstobj-info
+              ,@(let ((val-absstobj-info (cdr (assoc :val-absstobj-info tmp))))
+                  (and val-absstobj-info
                        `((local
                            (in-theory
-                             (enable ,@(strip-cars (cdr element-absstobj-info))))))))
+                             (enable ,@(strip-cars (cdr val-absstobj-info))))))))
 
               ,@(let ((val-recognizer (access table$a-property property :val-recognizer)))
                   (and val-recognizer
@@ -2573,7 +2598,25 @@
 
               (local
                 (in-theory
-                  (enable set::tail-count)))
+                  (e/d (set::tail-count)
+                       (,@(let ((key-recognizer (access table$a-property property :key-recognizer))
+                                (key-fixer (access table$a-property property :key-fixer))
+                                (key-equiv (access table$a-property property :key-equiv)))
+                            (and key-recognizer
+                                 key-fixer
+                                 key-equiv
+                                 (list key-recognizer
+                                       key-fixer
+                                       key-equiv)))
+                          ,@(let ((val-recognizer (access table$a-property property :val-recognizer))
+                                  (val-fixer (access table$a-property property :val-fixer))
+                                  (val-equiv (access table$a-property property :val-equiv)))
+                              (and val-recognizer
+                                   val-fixer
+                                   val-equiv
+                                   (list val-recognizer
+                                         val-fixer
+                                         val-equiv)))))))
 
               ,@(deftable$a/make-defuns tmp property)
 

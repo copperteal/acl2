@@ -295,11 +295,6 @@
           element-fixer$a
           element-equiv$a
           `((local
-              (defthm booleanp-of-element-recognizer$a
-                (booleanp (,element-recognizer$a x))
-                :rule-classes :type-prescription))
-
-            (local
               (defthm element-recognizer$a-of-initial-element$a
                 (,element-recognizer$a ,(if element-creator$a
                                             `(,element-creator$a)
@@ -343,11 +338,6 @@
           element-export$a
           element-import$a
           `((local
-              (defthm booleanp-of-element-export-p$a
-                (booleanp (,element-export-p$a x))
-                :rule-classes :type-prescription))
-
-            (local
               (defthm element-export-p$a-of-element-export$a
                 (,element-export-p$a (,element-export$a element$a))
                 :rule-classes
@@ -651,6 +641,7 @@
        (export-acc (symbolicate$ pkg-witness export "-ACC"))
        (import (access vector$abs-property property$abs :import))
        (import-rec (symbolicate$ pkg-witness import "-REC"))
+       (import$inline (symbolicate$ pkg-witness import "$INLINE"))
 
        (%name (cdr (assoc :%name tmp)))
 
@@ -876,9 +867,7 @@
                                     (<= ,b ,(if resizable
                                                 `(,length ,name)
                                                 default-length)))
-                        :guard-hints
-                        (("Goal"
-                          :in-theory (enable ,exportp-rec$a)))
+                        :verify-guards nil
                         :type-prescription :none))
         (if (zp ,b)
             (mbe :logic (true-list-fix ,acc)
@@ -903,6 +892,11 @@
         :hints
         (("Goal"
           :in-theory (enable ,export-acc$a))))
+
+      (verify-guards ,export-acc
+        :hints
+        (("Goal"
+          :in-theory (enable ,exportp-rec$a))))
 
       (local
         (in-theory
@@ -939,9 +933,7 @@
                                     (<= (+ (len ,l) ,i) ,(if resizable
                                                              `(,length ,name)
                                                              default-length)))
-                        :guard-hints
-                        (("Goal"
-                          :in-theory (enable ,exportp-rec$a)))
+                        :verify-guards nil
                         :type-prescription :none))
         (if (atom ,l)
             (,fixer ,name)
@@ -972,6 +964,11 @@
           :in-theory (enable ,import-rec$a
                              ,exportp-rec$a))))
 
+      (verify-guards ,import-rec
+        :hints
+        (("Goal"
+          :in-theory (enable ,exportp-rec$a))))
+
       (local
         (in-theory
           (disable ,import-rec)))
@@ -979,9 +976,7 @@
       (defun-inline ,import (,x ,name)
         (declare (xargs :stobjs ,name
                         :guard (,exportp$a ,x)
-                        :guard-hints
-                        (("Goal"
-                          :in-theory (enable ,exportp$a)))
+                        :verify-guards nil
                         :type-prescription :none))
         (if (mbt (,exportp$a ,x))
             (let* ((,l (cdr ,x))
@@ -1002,6 +997,11 @@
           :in-theory (e/d (,import$a
                            ,exportp$a)
                           (,import$a-ignores-2)))))
+
+      (verify-guards ,import$inline
+        :hints
+        (("Goal"
+          :in-theory (enable ,exportp$a))))
 
       (local
         (in-theory
@@ -1057,6 +1057,19 @@
                 (in-theory
                   (enable ,(access vector$a-property property$a :theory)
                           ,(access vector$c-property property$c :theory))))
+
+              (local
+                (in-theory
+                  (e/d ()
+                       (,@(let ((element-recognizer (access vector$a-property property$a :element-recognizer))
+                                (element-fixer (access vector$a-property property$a :element-fixer))
+                                (element-equiv (access vector$a-property property$a :element-equiv)))
+                            (and element-recognizer
+                                 element-fixer
+                                 element-equiv
+                                 (list element-recognizer
+                                       element-fixer
+                                       element-equiv)))))))
 
               ,@(defvector$abs/make-corr property$c property$a property$abs)
 
