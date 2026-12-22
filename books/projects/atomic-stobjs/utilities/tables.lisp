@@ -141,19 +141,20 @@
    (recognizer . creator)
    (recognizers
     accessors
-    updaters)
-   (fields field-types . initial-values)
+    updaters
+    view)
+   (fields element-types . initial-values)
    memoizable
    theory . pkg-witness)
   nil)
 
-(defun valid-field-types-p (field-types)
+(defun valid-element-types-p (element-types)
   (declare (xargs :guard t))
-  (if (consp field-types)
-      (and (or (legal-variablep (car field-types))
-               (acl2-type-spec-p (car field-types)))
-           (valid-field-types-p (cdr field-types)))
-      (null field-types)))
+  (if (consp element-types)
+      (and (or (legal-variablep (car element-types))
+               (acl2-type-spec-p (car element-types)))
+           (valid-element-types-p (cdr element-types)))
+      (null element-types)))
 
 #!ACL2
 (defun legal-variable-listp (lst)
@@ -178,8 +179,9 @@
        (legal-variable-listp (access struct$c-property x :recognizers))
        (legal-variable-listp (access struct$c-property x :accessors))
        (legal-variable-listp (access struct$c-property x :updaters))
+       (legal-variablep (access struct$c-property x :view))
        (legal-variable-listp (access struct$c-property x :fields))
-       (valid-field-types-p (access struct$c-property x :field-types))
+       (valid-element-types-p (access struct$c-property x :element-types))
        (and (true-listp (access struct$c-property x :initial-values))
             (legal-constant-listp (remove 'nil
                                           (access struct$c-property x :initial-values)
@@ -191,7 +193,7 @@
          (and (int= n (len (access struct$c-property x :recognizers)))
               (int= n (len (access struct$c-property x :accessors)))
               (int= n (len (access struct$c-property x :updaters)))
-              (int= n (len (access struct$c-property x :field-types)))
+              (int= n (len (access struct$c-property x :element-types)))
               (int= n (len (access struct$c-property x :initial-values)))))))
 
 (local

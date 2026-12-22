@@ -27,7 +27,7 @@
 ;;; POSSIBILITY OF SUCH DAMAGE.
 
 
-(in-package "LEM/VECTOR$C")
+(in-package "LEM/STRUCT$C")
 (set-verify-guards-eagerness 2)
 
 
