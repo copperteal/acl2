@@ -766,19 +766,22 @@
                                     (fields (list ,@fields))))))))
 
       (local
-        (in-theory
-          (e/d (,@accessors
-                ,@updaters
-                ,recognizer
-                ,view)
-               (update-nth))))
-
-      (local
         (defthm nth-of-cons
           (equal (nth i (cons a d))
                  (if (zp i)
                      a
                      (nth (1- i) d)))))
+
+      (local
+        (in-theory
+          (e/d (,@accessors
+                ,@updaters
+                (:t ,recognizer)
+                (:d ,recognizer)
+                ,view)
+               (nth
+                update-nth
+                (:i len)))))
 
       ,@(let ((accessors-applied (loop$ :for accessor :in accessors
                                        :collect `(,accessor ,name))))
