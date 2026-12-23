@@ -742,7 +742,6 @@
 
       (defun ,export-acc (,b ,acc ,name)
         (declare (xargs :guard (and (natp ,b)
-                                    (true-listp ,acc)
                                     (,exportp-rec ,acc)
                                     (,recognizer ,name)
                                     (<= ,b ,(if resizable

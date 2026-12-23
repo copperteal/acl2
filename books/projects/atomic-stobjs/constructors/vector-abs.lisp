@@ -871,7 +871,6 @@
       (defun ,export-acc (,b ,acc ,name)
         (declare (xargs :stobjs ,name
                         :guard (and (natp ,b)
-                                    (true-listp ,acc)
                                     (,exportp-rec$a ,acc)
                                     (<= ,b ,(if resizable
                                                 `(,length ,name)

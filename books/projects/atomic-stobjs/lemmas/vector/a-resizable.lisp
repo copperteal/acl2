@@ -1281,22 +1281,12 @@
 
 (defcong equiv equal (copy vector1 vector2) 2)
 
-(encapsulate ()
-  (local
-    (defthm %copy-rw-lemma
-      (equiv-rec b
-                 (copy-rec (length vector2)
-                           (resizer (length vector2) vector1)
-                           vector2)
-                 vector2)))
-
-  (local
-    (in-theory
-      (enable vector-extensionality)))
-
-  (defthm copy-rw
-    (equal (copy vector1 vector2)
-           (fixer vector2))))
+(defthm copy-rw
+  (equal (copy vector1 vector2)
+         (fixer vector2))
+  :hints
+  (("Goal"
+    :in-theory (enable vector-extensionality))))
 
 (local
   (in-theory
@@ -1348,7 +1338,8 @@
     :rule-classes
     ((:forward-chaining :trigger-terms ((element-import export element)))))
 
-  (defcong element-equiv equal (element-import export element) 2)
+  (local
+    (defcong element-equiv equal (element-import export element) 2))
 
   (defthm element-import-ignores-2
     (equal (element-import export element)
@@ -1366,6 +1357,8 @@
   (defthm element-import-of-element-export
     (equal (element-import (element-export element1) element2)
            (element-fixer element1))))
+
+(defcong element-equiv equal (element-import export element) 2)
 
 
 ;;;; `EXPORTP-REC'
@@ -1417,7 +1410,6 @@
 ;;;; `EXPORT-ACC'
 (defun export-acc (bound acc vector)
   (declare (xargs :guard (and (natp bound)
-                              (true-listp acc)
                               (exportp-rec acc)
                               (recognizer vector)
                               (<= bound (length vector)))
@@ -1611,31 +1603,16 @@
 
 (defcong equiv equal (import export vector) 2)
 
-(encapsulate ()
-  (local
-    (defthm import-ignores-2-lemma
-      (implies (exportp-rec list)
-               (equiv-rec b
-                          (import-rec list
-                                      0 (resizer (len list) vector))
-                          (import-rec list
-                                      0
-                                      (resizer (len list) :ignore))))
-      :hints
-      (("Goal"
-        :induct (equiv-rec-induction b vector :ignore)))))
-
-  (local
-    (in-theory
-      (enable vector-extensionality)))
-
-  (defthm import-ignores-2
-    (equal (import export vector)
-           (import export :ignore))
-    :rule-classes
-    ((:rewrite :corollary (implies (syntaxp (not (equal vector '':ignore)))
-                                   (equal (import export vector)
-                                          (import export :ignore)))))))
+(defthm import-ignores-2
+  (equal (import export vector)
+         (import export :ignore))
+  :rule-classes
+  ((:rewrite :corollary (implies (syntaxp (not (equal vector '':ignore)))
+                                 (equal (import export vector)
+                                        (import export :ignore)))))
+  :hints
+  (("Goal"
+    :in-theory (enable vector-extensionality))))
 
 
 ;;;; `EXPORT' and `IMPORT' Compositions
@@ -1657,22 +1634,12 @@
     :hints
     ((acl2::equal-by-nths-hint))))
 
-(encapsulate ()
-  (local
-    (defthm import-of-export-lemma
-      (equiv-rec b
-                 (import-rec (export-acc (length vector1)
-                                         () vector1)
-                             0 (resizer (length vector1) :ignore))
-                 vector1)))
-
-  (local
-    (in-theory
-      (enable vector-extensionality)))
-
-  (defthm import-of-export
-    (equal (import (export vector1) vector2)
-           (fixer vector1))))
+(defthm import-of-export
+  (equal (import (export vector1) vector2)
+         (fixer vector1))
+  :hints
+  (("Goal"
+    :in-theory (enable vector-extensionality))))
 
 
 ;;;; Constraints

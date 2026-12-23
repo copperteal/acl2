@@ -30,7 +30,6 @@
 (in-package "LEM/TABLE$A")
 (set-verify-guards-eagerness 2)
 
-
 (include-book "oset-defuns")
 (local
   (include-book "oset-types"))
@@ -1925,22 +1924,12 @@
 
 (defcong equiv equal (copy table1 table2) 2)
 
-(encapsulate ()
-  (local
-    (defthm copy-rw-lemma
-      (equiv-rec keys
-                 (copy-rec (keys table2)
-                           (creator)
-                           table2)
-                 table2)))
-
-  (local
-    (in-theory
-      (enable table-extensionality)))
-
-  (defthm copy-rw
-    (equal (copy table1 table2)
-           (fixer table2))))
+(defthm copy-rw
+  (equal (copy table1 table2)
+         (fixer table2))
+  :hints
+  (("Goal"
+    :in-theory (enable table-extensionality))))
 
 (local
   (in-theory
@@ -1992,7 +1981,8 @@
     :rule-classes
     ((:forward-chaining :trigger-terms ((val-import export val)))))
 
-  (defcong val-equiv equal (val-import export val) 2)
+  (local
+    (defcong val-equiv equal (val-import export val) 2))
 
   (defthm val-import-ignores-2
     (equal (val-import export val)
@@ -2010,6 +2000,8 @@
   (defthm val-import-of-val-export
     (equal (val-import (val-export val1) val2)
            (val-fixer val1))))
+
+(defcong val-equiv equal (val-import export val) 2)
 
 
 ;;;; `EXPORTP-REC'
@@ -2669,15 +2661,13 @@
              (equal (export (import export table))
                     export))))
 
-(encapsulate ()
-  (local
-    (in-theory
-      (enable table-extensionality
-              omap::lookup)))
-
-  (defthm import-of-export
-    (equal (import (export table1) table2)
-           (fixer table1))))
+(defthm import-of-export
+  (equal (import (export table1) table2)
+         (fixer table1))
+  :hints
+  (("Goal"
+    :in-theory (enable table-extensionality
+                       omap::lookup))))
 
 
 ;;;; Constraints

@@ -298,7 +298,7 @@
     (defun rem-ind (x y)
       (declare (xargs :guard t
                       :verify-guards nil
-                      :measure (len y)))
+                      :measure (acl2-count y)))
       (if (or (atom x)
               (atom y))
           (list x y)
