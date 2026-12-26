@@ -77,7 +77,8 @@ Each stobj has an extensionality theorem.  In combination, equality tests for
 compositions of stobj functions (even with nested stobjs) from this library will
 automatically reduce to comparisons of their components.
 
-Each stobj has a ~CLEAR~ function of one parameter that returns its ~CREATOR~.
+Each stobj has an executable ~CLEAR~ function of one parameter that returns its
+~CREATOR~.
 
 Each stobj has a copier characterized by the theorem [[file:lemmas/vector/a-resizable.lisp::(defthm copy-rw][COPY-RW]]:
 #+BEGIN_SRC lisp
@@ -294,15 +295,15 @@ arbitrary good elements.
 
 * Theorem Conventions
 
-** Predicates, Fixers, and Equivalence Relations
+** Recognizers, Fixers, and Equivalence Relations
 We follow the FTY discipline in our design.  We are not currently using FTY
 macros for the implementation of this library.  A future design goal is provide
 a user flag in the top-level atomic stobj constructors so that they
 appropriately update the FTY tables.
 
 *** Common Background
-As is commonly known, a predicate ~P~ is a boolean-valued function of arity ~1~.  A
-fixer ~F~ for ~P~ is a function of arity ~1~ satisfying the following two theorems:
+We say that ~P~ is a /recognizer/ if it is a unary boolean-valued function.  A /fixer/
+~F~ for ~P~ is a unary function satisfying the following two theorems:
 #+BEGIN_SRC lisp
   (defthm p-of-f
     (p (f x)))
@@ -323,8 +324,8 @@ There are two central corollaries:
     :rule-classes ())
 #+END_SRC
 
-Conversely, suppose that ~G~ is a projection of arity ~1~ and we define a predicate
-~Q~ that recognizes ~G~'s fixed points:
+Conversely, suppose that ~G~ is a unary projection and we define a predicate ~Q~
+that recognizes ~G~'s fixed points:
 #+BEGIN_SRC lisp
   (defthm g-is-a-projection
     (equal (g (g x)) (g x)))
@@ -343,16 +344,16 @@ Then we have the following two theorems:
     (implies (q x)
              (equal (g x) x)))
 #+END_SRC
-Consequently, ~G~ is a fixer for ~P~.
+Consequently, ~G~ is a fixer for ~Q~.
 
-The theorem ~P-IS-F-FIXED-POINTS~ indicates that there is a unique predicate for a
-given fixer.  In contrast, all fixers for a given predicate are only required to
+The theorem ~P-IS-F-FIXED-POINTS~ implies there is a unique recognizer for a given
+fixer.  In contrast, all fixers for a given recognizer are only required to
 agree on their common fixed points.  We distinguish a special class of fixers
-that project all points not satisfying their predicate to a distinguished point.
-We call this point a /base point/ and call these fixers /base point fixers/.  ~NFIX~
-is an example of a base point fixer with base point ~0~, ~SET::SFIX~ is a base point
-fixer with base point ~()~ and ~TRUE-LIST-FIX~ is an example of a non-base point
-fixer.
+that project all points not satisfying their recognizer to a distinguished
+point.  We call this point a /base point/ and call these fixers /base point fixers/.
+~NFIX~ is an example of a base point fixer with base point ~0~, ~SET::SFIX~ is a base
+point fixer with base point ~()~, and ~TRUE-LIST-FIX~ is an example of a non-base
+point fixer.
 
 If ~F~ is a base point fixer with base point ~B~ then we have two additional
 theorems:
@@ -412,8 +413,8 @@ Then, as is well-known, those two theorems completely characterize ~E~:
 #+END_SRC
 
 *** Canonicalization
-Let ~P~ be a predicate, ~F~ a fixer, and ~E~ an equivalence relation, and let them all
-be compatible as above.
+Let ~P~ be a recognizer, ~F~ a fixer, and ~E~ an equivalence relation, and let them
+all be compatible as above.
 
 With ~E-DEF~ disabled, the prover knows to apply congruence rules as needed.  When
 ~E-DEF~ is enabled, this information may be discarded by the prover.  So we keep
@@ -440,8 +441,8 @@ not satisfy ~P~, we ensure that the event ~F-MOD-E~ takes place after ~E-WHEN-P~
 since the prover attempts to apply theorems in reverse order.
 
 Additionally, suppose that ~F~ has a base point ~B~ and base point recognizer ~R~.  In
-this case, we keep ~R-DEF~ disabled and add three additional theorems concerning
-~E~ and ~R~:
+this case, we keep ~R-DEF~ disabled and add three additional theorems concerning ~E~
+and ~R~:
 #+BEGIN_SRC lisp
   (defthm r-when-not-p
     (implies (not (p x))
@@ -485,7 +486,7 @@ we want the prover to know it can use these substitutions.  Combining those two
 theorems with ~R-WHEN-NOT-P~ completely characterizes ~R~.
 
 When the base point is a known constant, we use that in our theorem statements
-instead of a arity zero function wrapper.
+instead of an arity-zero wrapper function.
 
 *** Stobj Fixers
 Let ~ST~ be a stobj with recognizer ~P~.  We need to decide on a fixer ~F~.
@@ -544,7 +545,7 @@ In conclusion, the fixer of each stobj is an inlined identity in execution and a
 base point fixer with creator base point in the logic.
 
 *** Stobj Equivalence Relations
-Let ~P~ and ~F~ be the predicate and fixer for a stobj ~ST~.  We need an equivalence
+Let ~P~ and ~F~ be the recognizer and fixer for a stobj ~ST~.  We need an equivalence
 relation ~E~ on ~ST~.  By ~E-DEF~, ~E~ is completely characterized in the logic.
 However, we cannot define an executable ~E~ using that characterization because
 ~EQUAL~ does not take stobj parameters.  In contrast to our discussion of ~ST~'s
@@ -580,7 +581,7 @@ must take typed guards for each of their parameters.
 We have set FREE warnings as errors.  It is preferable to not have free
 variables rules guiding the prover.  If a free variable must be used, it is
 preferable to have a ~BIND-FREE~ hypothesis to instruct the prover how to bind
-that variable than to let the prover guess.
+that variable rather than to let the prover guess.
 
 ** Double Rewrites
 We have set DOUBLE-REWRITE warnings as errors.  These warnings most commonly
