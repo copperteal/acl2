@@ -1295,7 +1295,7 @@
            (true-listp x))
   :rule-classes :compound-recognizer)
 
-(defthm element-export-p-of-nth
+(defthm element-export-p-of-nth-when-exportp-rec
   (implies (and (natp n)
                 (< n (len x))
                 (exportp-rec x))

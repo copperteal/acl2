@@ -988,6 +988,11 @@
        (recognizer-of-updater (symbolicate$ pkg-witness recognizer "-OF-" updater))
        (booleanp-of-equiv (symbolicate$ pkg-witness "BOOLEANP-OF-" equiv))
        (recognizer-of-copy (symbolicate$ pkg-witness recognizer "-OF-" copy))
+       (exportp-rec-tp (symbolicate$ pkg-witness exportp "-REC-TP"))
+       (exportp-rec-cr (symbolicate$ pkg-witness exportp "-REC-CR"))
+       (element-export-p-of-nth-when-exportp-rec
+        (symbolicate$ pkg-witness (or element-export-p element-recognizer)
+                      "-OF-NTH-WHEN" exportp "-REC"))
        (exportp-tp (symbolicate$ pkg-witness exportp "-TP"))
        (exportp-cr (symbolicate$ pkg-witness exportp "-CR"))
        (exportp-of-export (symbolicate$ pkg-witness exportp "-OF-" export))
@@ -1584,18 +1589,45 @@
         :theorem lem/vector$a::recognizer-of-copy
         :bindings ,fi-bindings)
 
-      (defthm-fi ,exportp-tp
-        (booleanp (,exportp ,export))
+      (defthm-fi ,exportp-rec-tp
+        (booleanp (,exportp-rec ,x))
         :rule-classes
-        ((:rewrite :corollary (equal (booleanp (,exportp ,export)) t))
-         (:type-prescription :typed-term (,exportp ,export)))
+        ((:rewrite :corollary (equal (booleanp (,exportp-rec ,x)) t))
+         (:type-prescription :typed-term (,exportp-rec ,x)))
+        :theorem lem/vector$a::exportp-rec-tp
+        :bindings ,fi-bindings)
+
+      (defthm-fi ,exportp-rec-cr
+        (implies (,exportp-rec ,x)
+                 (true-listp ,x))
+        :rule-classes :compound-recognizer
+        :theorem lem/vector$a::exportp-rec-cr
+        :bindings ,fi-bindings)
+
+      ,@(and (or element-export-p
+                 element-recognizer)
+             `((defthm-fi ,element-export-p-of-nth-when-exportp-rec
+                 (implies (and (natp ,i)
+                               (< ,i (len ,x))
+                               (,exportp-rec ,x))
+                          (,(or element-export-p
+                                element-recognizer)
+                            (nth ,i ,x)))
+                 :theorem lem/vector$a::element-export-p-of-nth-when-exportp-rec
+                 :bindings ,fi-bindings)))
+
+      (defthm-fi ,exportp-tp
+        (booleanp (,exportp ,x))
+        :rule-classes
+        ((:rewrite :corollary (equal (booleanp (,exportp ,x)) t))
+         (:type-prescription :typed-term (,exportp ,x)))
         :theorem lem/vector$a::exportp-tp
         :bindings ,fi-bindings)
 
       (defthm-fi ,exportp-cr
-        (implies (,exportp ,export)
-                 (and (consp ,export)
-                      (true-listp ,export)))
+        (implies (,exportp ,x)
+                 (and (consp ,x)
+                      (true-listp ,x)))
         :rule-classes :compound-recognizer
         :theorem lem/vector$a::exportp-cr
         :bindings ,fi-bindings)
