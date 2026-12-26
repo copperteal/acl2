@@ -1222,15 +1222,18 @@
        (recognizer-of-remover (symbolicate$ pkg-witness recognizer "-OF-" remover))
        (natp-of-count (symbolicate$ pkg-witness "NATP-OF-" count))
        (keys-recognizer-of-keys (symbolicate$ pkg-witness keys-recognizer "-OF-" keys))
-       (keys-recognizer-of-keys-when-exportp-rec (symbolicate$ pkg-witness
-                                                               keys-recognizer-of-keys
-                                                               "-WHEN-"
-                                                               exportp-rec))
        (recognizer-of-clear (symbolicate$ pkg-witness recognizer "-OF-" clear))
        (recognizer-of-init (symbolicate$ pkg-witness recognizer "-OF-" init))
        (booleanp-of-equiv (symbolicate$ pkg-witness "BOOLEANP-OF-" equiv))
        (recognizer-of-copy (symbolicate$ pkg-witness recognizer "-OF-" copy))
+       (exportp-rec-tp (symbolicate$ pkg-witness exportp "-REC-TP"))
+       (exportp-rec-cr (symbolicate$ pkg-witness exportp "-REC-CR"))
        (mapp-when-exportp-rec (symbolicate$ pkg-witness "MAPP-WHEN-" exportp-rec))
+       (assoc-when-exportp-rec (symbolicate$ pkg-witness "ASSOC-WHEN-" exportp "-REC"))
+       (keys-recognizer-of-keys-when-exportp-rec (symbolicate$ pkg-witness
+                                                               keys-recognizer-of-keys
+                                                               "-WHEN-"
+                                                               exportp-rec))
        (exportp-tp (symbolicate$ pkg-witness exportp "-TP"))
        (exportp-cr (symbolicate$ pkg-witness exportp "-CR"))
        (exportp-of-export (symbolicate$ pkg-witness exportp "-OF-" export))
@@ -1295,7 +1298,6 @@
        (val (symbolicate$ pkg-witness "VAL"))
        (val1 (symbolicate$ pkg-witness val 1))
        (val2 (symbolicate$ pkg-witness val 2))
-       (map (symbolicate$ pkg-witness "MAP"))
        (acc (symbolicate$ pkg-witness "ACC")))
 
     `((set-ignore-ok t)
@@ -1943,12 +1945,6 @@
         :theorem lem/table$a::keys-recognizer-of-keys
         :bindings ,fi-bindings)
 
-      (defthm-fi ,keys-recognizer-of-keys-when-exportp-rec
-        (implies (,exportp-rec ,map)
-                 (,keys-recognizer (omap::keys ,map)))
-        :theorem lem/table$a::keys-recognizer-of-keys-when-exportp-rec
-        :bindings ,fi-bindings)
-
       (defthm-fi ,recognizer-of-clear
         (,recognizer (,clear ,name))
         :rule-classes
@@ -1981,10 +1977,79 @@
         :theorem lem/table$a::recognizer-of-copy
         :bindings ,fi-bindings)
 
+      (defthm-fi ,exportp-rec-tp
+        (booleanp (,exportp-rec ,x))
+        :rule-classes
+        ((:rewrite :corollary (equal (booleanp (,exportp-rec ,x)) t))
+         (:type-prescription :typed-term (,exportp-rec ,x)))
+        :theorem lem/table$a::exportp-rec-tp
+        :bindings ,fi-bindings)
+
+      (defthm-fi ,exportp-rec-cr
+        (implies (,exportp-rec ,x)
+                 (true-listp ,x))
+        :rule-classes :compound-recognizer
+        :theorem lem/table$a::exportp-rec-cr
+        :bindings ,fi-bindings)
+
       (defthm-fi ,mapp-when-exportp-rec
-        (implies (,exportp-rec ,map)
-                 (omap::mapp ,map))
+        (implies (,exportp-rec ,x)
+                 (omap::mapp ,x))
+        :rule-classes
+        ((:rewrite :corollary (implies (,exportp-rec ,x)
+                                       (equal (omap::mapp ,x) t)))
+         (:forward-chaining :trigger-terms ((,exportp-rec ,x))))
         :theorem lem/table$a::mapp-when-exportp-rec
+        :bindings ,fi-bindings)
+
+      ,@(and (or key-recognizer
+                 val-recognizer
+                 val-export-p)
+             `((defthm ,assoc-when-exportp-rec
+                 (implies (,exportp-rec ,x)
+                          (iff (omap::assoc ,key ,x)
+                               (let ((,x (omap::assoc ,key ,x)))
+                                 (and (consp ,x)
+                                      ,@(and key-recognizer
+                                             `((,key-recognizer ,key)))
+                                      ,@(and (or val-export-p
+                                                 val-recognizer)
+                                             `((,(or val-export-p
+                                                     val-recognizer)
+                                                 (cdr ,x))))))))
+                 :rule-classes
+                 ((:rewrite :corollary (implies (and (,exportp-rec ,x)
+                                                     ,(cond
+                                                        ((and key-recognizer
+                                                              (or val-recognizer
+                                                                  val-export-p))
+                                                         `(or (not (,key-recognizer ,key))
+                                                              (not (,(or val-export-p
+                                                                         val-recognizer)
+                                                                     (cdr (omap::assoc ,key ,x))))))
+                                                        (key-recognizer
+                                                         `(not (,key-recognizer
+                                                                ,key)))
+                                                        (t ; (or val-export-p val-recognizer)
+                                                         `(not (,(or val-export-p val-recognizer)
+                                                                 (cdr (omap::assoc ,key ,x)))))))
+                                                (not (omap::assoc ,key ,x)))))
+                 :hints
+                 (("Goal"
+                   :use ((:instance (:functional-instance lem/table$a::assoc-when-exportp-rec
+                                                          ,@fi-bindings)
+                                    (x ,x)
+                                    (key ,key))))))))
+
+      (defthm-fi ,keys-recognizer-of-keys-when-exportp-rec
+        (implies (,exportp-rec ,x)
+                 (,keys-recognizer (omap::keys ,x)))
+        :rule-classes
+        ((:rewrite :corollary (implies (,exportp-rec ,x)
+                                       (equal (,keys-recognizer (omap::keys ,x))
+                                              t)))
+         (:forward-chaining :trigger-terms ((,exportp-rec ,x))))
+        :theorem lem/table$a::keys-recognizer-of-keys-when-exportp-rec
         :bindings ,fi-bindings)
 
       (defthm-fi ,exportp-tp
