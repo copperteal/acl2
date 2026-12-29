@@ -776,7 +776,6 @@
        (export-acc (symbolicate$ pkg-witness export "-ACC"))
        (import (access table$abs-property property$abs :import))
        (import-rec (symbolicate$ pkg-witness import "-REC"))
-       (import$inline (symbolicate$ pkg-witness import "$INLINE"))
 
        (%name (cdr (assoc :%name tmp)))
 
@@ -807,6 +806,7 @@
        (val-import (cdr (assoc :val-import tmp)))
 
        (import$a-ignores-2 (symbolicate$ pkg-witness$a import$a "-IGNORES-2"))
+       (val-fixer$a (access table$a-property property$a :val-fixer))
 
        (fixer-rw (symbolicate$ pkg-witness fixer "-RW"))
        (equiv-rec-rw (symbolicate$ pkg-witness equiv-rec "-RW"))
@@ -846,7 +846,7 @@
         (in-theory
           (disable ,fixer)))
 
-      (defun ,equiv-rec (,keys ,%name ,name)
+      (defun-inline ,equiv-rec (,keys ,%name ,name)
         (declare (xargs :stobjs (,%name ,name)
                         :guard (,keys-recognizer$a ,keys)
                         :verify-guards nil
@@ -870,7 +870,7 @@
         (("Goal"
           :in-theory (enable ,equiv-rec$a))))
 
-      (verify-guards ,equiv-rec
+      (verify-guards ,(symbolicate$ pkg-witness equiv-rec "$INLINE")
         :hints
         (("Goal"
           :use ((:instance (:functional-instance (:guard-theorem ,equiv-rec$a)
@@ -883,7 +883,7 @@
         (in-theory
           (disable ,equiv-rec)))
 
-      (defun-inline ,equiv (,%name ,name)
+      (defun ,equiv (,%name ,name)
         (declare (xargs :stobjs (,%name ,name)
                         :type-prescription :none))
         (and (equal (,keys ,%name) (,keys ,name))
@@ -904,7 +904,7 @@
         (in-theory
           (disable ,equiv)))
 
-      (defun ,copy-rec (,keys ,%name ,name)
+      (defun-inline ,copy-rec (,keys ,%name ,name)
         (declare (xargs :stobjs (,%name ,name)
                         :guard (,keys-recognizer$a ,keys)
                         :type-prescription :none))
@@ -954,7 +954,7 @@
         (in-theory
           (disable ,copy-rec)))
 
-      (defun-inline ,copy (,%name ,name)
+      (defun ,copy (,%name ,name)
         (declare (xargs :stobjs (,%name ,name)
                         :type-prescription :none))
         (let* ((,keys (,keys ,name))
@@ -978,7 +978,7 @@
         (in-theory
           (disable ,copy)))
 
-      (defun ,export-acc (,keys ,acc ,name)
+      (defun-inline ,export-acc (,keys ,acc ,name)
         (declare (xargs :stobjs ,name
                         :guard (and (,keys-recognizer$a ,keys)
                                     (,exportp-rec$a ,acc))
@@ -1010,7 +1010,7 @@
         (("Goal"
           :in-theory (enable ,export-acc$a))))
 
-      (verify-guards ,export-acc
+      (verify-guards ,(symbolicate$ pkg-witness export-acc "$INLINE")
         :hints
         (("Goal"
           :in-theory (enable ,exportp-rec$a)
@@ -1023,7 +1023,7 @@
         (in-theory
           (disable ,export-acc)))
 
-      (defun-inline ,export (,name)
+      (defun ,export (,name)
         (declare (xargs :stobjs ,name
                         :type-prescription :none))
         (cons ',name$a
@@ -1045,7 +1045,7 @@
         (in-theory
           (disable ,export)))
 
-      (defun ,import-rec (,map ,keys ,name)
+      (defun-inline ,import-rec (,map ,keys ,name)
         (declare (xargs :stobjs ,name
                         :guard (and (,exportp-rec$a ,map)
                                     (,keys-recognizer$a ,keys)
@@ -1063,7 +1063,8 @@
                             (val-import
                              `(,val-import (omap::lookup ,key ,map) ,val))
                             (val-fixer
-                             `(,val-fixer (omap::lookup ,key ,map)))
+                             `(mbe :logic (,val-fixer (omap::lookup ,key ,map))
+                                   :exec (omap::lookup ,key ,map)))
                             (t
                              `(omap::lookup ,key ,map))))
                    (,name (,updater ,key ,val ,name)))
@@ -1080,21 +1081,27 @@
           :in-theory (enable ,import-rec$a
                              ,exportp-rec$a))))
 
-      (verify-guards ,import-rec
+      (verify-guards ,(symbolicate$ pkg-witness import-rec "$INLINE")
         :hints
         (("Goal"
-          :in-theory (enable ,exportp-rec$a)
+          :in-theory (enable omap::lookup
+                             ,@(and val-fixer$a
+                                    `(val-fixer$a-when-val-recognizer$a)))
           :use ((:instance (:functional-instance (:guard-theorem ,import-rec$a)
                                                  (,import-rec$a ,import-rec))
                            (,map ,map)
                            (,keys$a ,keys)
-                           (,name$a ,name))))))
+                           (,name$a ,name))
+                ,@(and val-fixer$a
+                       `((:instance ,(symbolicate$ pkg-witness$a "ASSOC-WHEN-" exportp-rec$a)
+                                    (x ,map)
+                                    (key (set::head ,keys)))))))))
 
       (local
         (in-theory
           (disable ,import-rec)))
 
-      (defun-inline ,import (,x ,name)
+      (defun ,import (,x ,name)
         (declare (xargs :stobjs ,name
                         :guard (,exportp$a ,x)
                         :verify-guards nil
@@ -1118,7 +1125,7 @@
                            ,exportp$a)
                           (,import$a-ignores-2)))))
 
-      (verify-guards ,import$inline
+      (verify-guards ,import
         :hints
         (("Goal"
           :in-theory (enable ,exportp$a))))

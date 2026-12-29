@@ -1641,10 +1641,10 @@
         :bindings ,fi-bindings)
 
       (defthm-fi ,recognizer-of-import
-        (,recognizer (,import ,export ,name))
+        (,recognizer (,import ,x ,name))
         :rule-classes
-        ((:rewrite :corollary (equal (,recognizer (,import ,export ,name)) t))
-         (:forward-chaining :trigger-terms ((,import ,export ,name))))
+        ((:rewrite :corollary (equal (,recognizer (,import ,x ,name)) t))
+         (:forward-chaining :trigger-terms ((,import ,x ,name))))
         :theorem lem/vector$a::recognizer-of-import
         :bindings ,fi-bindings)
 
@@ -1786,7 +1786,7 @@
           :by (:functional-instance lem/vector$a::equiv-implies-equal-export-1
                                     ,@fi-bindings))))
 
-      (defcong ,equiv equal (,import ,export ,name) 2
+      (defcong ,equiv equal (,import ,x ,name) 2
         :hints
         (("Goal"
           :by (:functional-instance lem/vector$a::equiv-implies-equal-import-2
@@ -1974,19 +1974,19 @@
         :bindings ,fi-bindings)
 
       (defthm-fi ,import-ignores-2
-        (equal (,import ,export ,name)
-               (,import ,export :ignore))
+        (equal (,import ,x ,name)
+               (,import ,x :ignore))
         :rule-classes
         ((:rewrite :corollary (implies (syntaxp (not (equal ,name '':ignore)))
-                                       (equal (,import ,export ,name)
-                                              (,import ,export :ignore)))))
+                                       (equal (,import ,x ,name)
+                                              (,import ,x :ignore)))))
         :theorem lem/vector$a::import-ignores-2
         :bindings ,fi-bindings)
 
       (defthm-fi ,export-of-import
-        (implies (,exportp ,export)
-                 (equal (,export (,import ,export ,name))
-                        ,export))
+        (implies (,exportp ,x)
+                 (equal (,export (,import ,x ,name))
+                        ,x))
         :theorem lem/vector$a::export-of-import
         :bindings ,fi-bindings)
 

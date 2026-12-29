@@ -1,4 +1,4 @@
-;;; Copyright 2025 J. David Taylor
+;;; Copyright 2026 J. David Taylor
 ;;;
 ;;; Redistribution and use in source and binary forms, with or without
 ;;; modification, are permitted provided that the following conditions are met:
@@ -31,816 +31,2273 @@
 (set-verify-guards-eagerness 2)
 
 #|
-(include-book "std/lists/top" :dir :system)
+(include-book "../lemmas/struct/a")
 |#
 
+(include-book "std/util/bstar" :dir :system)
+
 (include-book "../utilities/top")
+(include-book "../lemmas/struct/list-defuns")
 
 
 ;;;; Constants
-(defconst *field-keywords$a*
-  '(:recognizer :fixer :equiv :stobj :initial-element :accessor :updater))
+(defconst *defstruct$a/field-keywords*
+  '(:field-type :initial-value
+    :recognizer :fixer :equiv :accessor :updater))
 
-(defconst *body-keywords$a*
+(defconst *defstruct$a/body-keywords*
   '(:recognizer :creator :fixer :equiv :view
+    :copy :exportp :export :import
     :pkg-witness :debug))
 
 
-;;;; `DEFSTRUCT$A' Predicates
-(defun struct$a-descriptor-p (descriptor)
-  (declare (xargs :guard t))
-  (and (consp descriptor)
-       (let ((name (car descriptor))
-             (kvl (cdr descriptor)))
-         (and (symbolp name)
-              (keyword-value-listp kvl)
-              (subsetp (evens kvl) *field-keywords$a* :test 'eq)
-              (let ((recognizer (cadr (assoc-keyword :recognizer kvl)))
-                    (fixer (cadr (assoc-keyword :fixer kvl)))
-                    (equiv (cadr (assoc-keyword :equiv kvl)))
-                    (stobj (cadr (assoc-keyword :stobj kvl)))
-                    (initial-element (cadr (assoc-keyword :initial-element kvl)))
-                    (accessor (cadr (assoc-keyword :accessor kvl)))
-                    (updater (cadr (assoc-keyword :updater kvl))))
-                (declare (ignore initial-element))
-                (and (symbolp recognizer)
-                     (symbolp fixer)
-                     (symbolp equiv)
-                     (or (and (not recognizer)
-                              (not fixer)
-                              (not equiv))
-                         (and recognizer
-                              fixer
-                              equiv))
-                     (symbolp stobj)
-                     (symbolp accessor)
-                     (symbolp updater)))))))
+;;;; `DEFSTRUCT$A/PARSE-FIELD-DESCRIPTOR'
+(defun defstruct$a/parse-field-descriptor (form name pkg-witness state)
+  (declare (xargs :mode :program
+                  :stobjs state
+                  :guard (and (consp form)
+                              (legal-variablep name)
+                              (pkg-witness-p pkg-witness))))
+  (b* (((cons field-name kvl) form)
+       ((unless (legal-variablep field-name))
+        (mv-er 17 hard 'defstruct$a
+               "Invalid field name: ~x0." field-name))
+       ((unless (and (keyword-value-listp kvl)
+                     (subsetp (evens kvl) *defstruct$a/field-keywords* :test 'eq)))
+        (mv-er 17 hard 'defstruct$a
+               "Invalid field descriptor: ~x0.~%~
+                The valid field keywords are ~x1"
+               form *defstruct$a/field-keywords*))
 
-(defun struct$a-descriptor-list-p (fds)
-  (declare (xargs :guard t))
-  (if (atom fds)
-      (null fds)
-      (and (struct$a-descriptor-p (car fds))
-           (struct$a-descriptor-list-p (cdr fds)))))
+       (field-type (let ((field-type (assoc-keyword :field-type kvl)))
+                     (and field-type
+                          (second field-type))))
+; `FIELD-TYPE' must be a stobj name or `NIL'.  We want to extend to FTY types
+; eventually.
+       (stobj-property (and field-type
+                            (getpropc field-type 'acl2::stobj)))
+       ((unless (or (null field-type)
+                    stobj-property))
+        (mv-er 17 hard 'defstruct$a
+               "~x0 must be a stobj name or NIL: ~x1."
+               :field-type field-type))
+       (initial-value (let ((initial-value (assoc-keyword :initial-value kvl)))
+                        (and initial-value
+                             (second initial-value))))
+       ((unless (cond
+                  (stobj-property
+                   (null initial-value))
+                  ((legal-constantp initial-value)
+                   (getpropc initial-value 'acl2::const))
+                  (t
+                   t)))
+        (mv-er 17 hard 'defstruct$a
+               "Bad ~x0: ~x1.  If ~x0 is provided, ~x2 must be a NIL and ~
+               ~x0 must satisfy it.  Here, ~x2 is ~x3."
+               :initial-value initial-value
+               :field-type field-type))
+       ((mv initial-value initial-value-val)
+        (cond
+          (stobj-property
+           (mv nil nil))
+          ((legal-constantp initial-value)
+           (mv initial-value
+               (getpropc initial-value 'acl2::const)))
+          (t
+           (mv (symbolicate$ pkg-witness "*" name "-" field-name "-INITIAL-VALUE*")
+               (kwote initial-value)))))
+       (absstobj-info (and stobj-property
+                           (getpropc field-type 'acl2::absstobj-info)))
+       (stobj$a-property (and stobj-property
+                              (stobj$a-property field-type (w state))))
 
-(defun struct$a-body-p (body)
-  (declare (xargs :guard t))
-  (and (true-listp body)
-       (if (consp (car body))
-           (and (struct$a-descriptor-p (car body))
-                (struct$a-body-p (cdr body)))
-           (and (keyword-value-listp body)
-                (subsetp (evens body) *body-keywords$a* :test 'eq)
-                (let ((recognizer (cadr (assoc-keyword :recognizer body)))
-                      (creator (cadr (assoc-keyword :creator body)))
-                      (fixer (cadr (assoc-keyword :fixer body)))
-                      (equiv (cadr (assoc-keyword :equiv body)))
-                      (view (cadr (assoc-keyword :view body)))
-                      (pkg-witness (pkg-witness-fix (cadr (assoc-keyword :pkg-witness body))))
-                      (debug (cadr (assoc-keyword :debug body))))
-                  (and (symbolp recognizer)
-                       (symbolp creator)
-                       (symbolp fixer)
-                       (symbolp equiv)
-                       (symbolp view)
-                       (pkg-witness-p pkg-witness)
-                       (booleanp debug)))))))
+       ;; We may want to cause an error if FIELD-TYPE is given and at least one of
+       ;; RECOGNIZER, FIXER, or EQUIV is given.
+       (recognizer (let ((recognizer (assoc-keyword :recognizer kvl)))
+                     (cond
+                       (stobj$a-property
+                        (access stobj$a-property
+                                stobj$a-property
+                                :recognizer))
+                       (recognizer
+                        (second recognizer))
+                       (t
+                        'nil))))
+       ((unless (or (null recognizer)
+                    (legal-variablep recognizer)))
+        (mv-er 17 hard 'defstruct$a
+               "~x0 is not a legal variable name." recognizer))
+       (creator (and stobj$a-property
+                     (access stobj$a-property
+                             stobj$a-property
+                             :creator)))
+       ((unless (or (null creator)
+                    (legal-variablep creator)))
+        (mv-er 17 hard 'defstruct$a
+               "~x0 is not a legal variable name." creator))
+       (fixer (let ((fixer (assoc-keyword :fixer kvl)))
+                (cond
+                  (stobj$a-property
+                   (access stobj$a-property
+                           stobj$a-property
+                           :fixer))
+                  (fixer
+                   (second fixer))
+                  (t
+                   'nil))))
+       ((unless (or (null fixer)
+                    (legal-variablep fixer)))
+        (mv-er 17 hard 'defstruct$a
+               "~x0 is not a legal variable name." fixer))
+       (equiv (let ((equiv (assoc-keyword :equiv kvl)))
+                (cond
+                  (stobj$a-property
+                   (access stobj$a-property
+                           stobj$a-property
+                           :equiv))
+                  (equiv
+                   (second equiv))
+                  (t
+                   'nil))))
+       ((unless (or (null equiv)
+                    (legal-variablep equiv)))
+        (mv-er 17 hard 'defstruct$a
+               "~x0 is not a legal variable name." equiv))
+       (copy (and stobj$a-property
+                  (access stobj$a-property stobj$a-property :copy)))
+       (exportp (and stobj$a-property
+                     (access stobj$a-property stobj$a-property :exportp)))
+       (export (and stobj$a-property
+                    (access stobj$a-property stobj$a-property :export)))
+       (import (and stobj$a-property
+                    (access stobj$a-property stobj$a-property :import)))
 
-(defthm struct$a-body-p-when-struct$a-descriptor-list-p
-  (implies (struct$a-descriptor-list-p fds)
-           (struct$a-body-p fds))
-  :hints
-  (("Goal"
-    :induct (len fds))))
+       (accessor (let ((accessor (assoc-keyword :accessor kvl)))
+                   (if accessor
+                       (second accessor)
+                       (symbolicate$ pkg-witness name "-" field-name))))
+       ((unless (legal-variablep accessor))
+        (mv-er 17 hard 'defstruct$a
+               "~x0 is not a legal variable name." accessor))
+       (updater (let ((updater (assoc-keyword :updater kvl)))
+                  (if updater
+                      (second updater)
+                      (symbolicate$ pkg-witness name "-" field-name "-SET"))))
+       ((unless (legal-variablep updater))
+        (mv-er 17 hard 'defstruct$a
+               "~x0 is not a legal variable name." updater))
 
-(defun struct$a-form-p (form)
-  (declare (xargs :guard t))
-  (and (true-listp form)
-       (eq (car form) 'defstruct$a)
-       (symbolp (cadr form))
-       (struct$a-body-p (cddr form))))
+       (stobj$a-property (and stobj-property
+                              (stobj$a-property field-type (w state)))))
+    (mv field-name field-type
+        initial-value initial-value-val
+        recognizer creator fixer equiv accessor updater
+        copy exportp export import
+        stobj-property absstobj-info stobj$a-property)))
 
 
-;;;; `DEFSTRUCT$A' Parser
-(with-books (("std/lists/rev" :dir :system))
-  (defun split-body$a (fds body)
-    (declare (xargs :guard (and (struct$a-descriptor-list-p fds)
-                                (struct$a-body-p body))))
-    (if (or (endp body)
-            (atom (car body)))
-        (mv (reverse fds) body)
-        (split-body$a (cons (car body) fds) (cdr body))))
+;;;; `DEFSTRUCT$A/PARSE-FIELD-DESCRIPTORS-ACC'
+(defun defstruct$a/parse-field-descriptors-acc
+    ;; NOTE: This function returns its values reversed relative to FDS.
+    (fds name pkg-witness state
+     field-names field-types
+     initial-values initial-value-vals
+     recognizers creators fixers equivs accessors updaters
+     field-copiers field-export-recognizers field-exports field-imports
+     field-stobj-properties field-absstobj-infos field-stobj$a-properties)
+  (declare (xargs :mode :program
+                  :stobjs state
+                  :guard (and (alistp fds)
+                              (legal-variablep name)
+                              (pkg-witness-p pkg-witness)
+                              (true-listp field-names)
+                              (true-listp field-types)
+                              (true-listp initial-values)
+                              (true-listp initial-value-vals)
+                              (true-listp recognizers)
+                              (true-listp creators)
+                              (true-listp fixers)
+                              (true-listp equivs)
+                              (true-listp accessors)
+                              (true-listp updaters)
+                              (true-listp field-copiers)
+                              (true-listp field-export-recognizers)
+                              (true-listp field-exports)
+                              (true-listp field-imports)
+                              (true-listp field-stobj-properties)
+                              (true-listp field-absstobj-infos)
+                              (true-listp field-stobj$a-properties))))
+  (b* (((when (or (endp fds)
+                  (atom (car fds))))
+        (mv field-names field-types
+            initial-values initial-value-vals
+            recognizers creators fixers equivs accessors updaters
+            field-copiers field-export-recognizers field-exports field-imports
+            field-stobj-properties field-absstobj-infos field-stobj$a-properties))
+       ((mv field-name field-type
+            initial-value initial-value-val
+            recognizer creator fixer equiv accessor updater
+            field-copier field-export-recognizer field-export field-import
+            field-stobj-property field-absstobj-info field-stobj$a-property)
+        (defstruct$a/parse-field-descriptor (car fds) name pkg-witness state)))
+    (defstruct$a/parse-field-descriptors-acc
+        (cdr fds) name pkg-witness state
+        (cons field-name field-names)
+        (cons field-type field-types)
+        (cons initial-value initial-values)
+        (cons initial-value-val initial-value-vals)
+        (cons recognizer recognizers)
+        (cons creator creators)
+        (cons fixer fixers)
+        (cons equiv equivs)
+        (cons accessor accessors)
+        (cons updater updaters)
+        (cons field-copier field-copiers)
+        (cons field-export-recognizer field-export-recognizers)
+        (cons field-export field-exports)
+        (cons field-import field-imports)
+        (cons field-stobj-property field-stobj-properties)
+        (cons field-absstobj-info field-absstobj-infos)
+        (cons field-stobj$a-property field-stobj$a-properties))))
 
-  (local
-    (defthm struct$a-descriptor-list-p-of-rev
-      (implies (struct$a-descriptor-list-p fds)
-               (struct$a-descriptor-list-p (acl2::rev fds)))
-      :hints
-      (("Goal"
-        :in-theory (disable struct$a-descriptor-p)))))
+
+;;;; `DEFSTRUCT$A/PARSE-FIELD-DESCRIPTORS'
+(defun defstruct$a/parse-field-descriptors (fds name pkg-witness state)
+  ;; NOTE: This function returns its values reversed relative to FDS.
+  (declare (xargs :mode :program
+                  :stobjs state
+                  :guard (and (alistp fds)
+                              (legal-variablep name)
+                              (pkg-witness-p pkg-witness))))
+  (defstruct$a/parse-field-descriptors-acc
+      fds name pkg-witness state
+      () () () ()
+      () () () () ()
+      () () () ()
+      () () () ()))
 
-  (defthm split-body$a-values
-    (implies (and (struct$a-descriptor-list-p fds)
-                  (struct$a-body-p body))
-             (mv-let (fds kvl)
-                     (split-body$a fds body)
-               (and (struct$a-descriptor-list-p fds)
-                    (struct$a-body-p kvl)
-                    (keyword-value-listp kvl))))))
+
+;;;; `DEFSTRUCT$A/SPLIT-BODY-ACC'
+(defun defstruct$a/split-body-acc (body kvl fds)
+  ;; NOTE: This function returns its values reversed relative to BODY.
+  (declare (xargs :mode :program
+                  :guard (and (true-listp body)
+                              (keyword-value-listp kvl)
+                              (alistp fds))))
+  (cond
+    ((endp body)
+     (mv kvl fds))
+    ((atom (car body))
+     (defstruct$a/split-body-acc
+         (cddr body) (list* (first body) (second body) kvl) fds))
+    (t
+     (defstruct$a/split-body-acc
+         (cdr body) kvl (cons (car body) fds)))))
 
-(defun parse-fds$a (fds fields recognizers fixers equivs stobjs
-                    initial-elements accessors updaters)
-  (declare (xargs :guard (and (struct$a-descriptor-list-p fds)
-                              (symbol-listp fields)
-                              (symbol-listp recognizers)
-                              (symbol-listp fixers)
-                              (symbol-listp equivs)
-                              (symbol-listp stobjs)
-                              (true-listp initial-elements)
-                              (symbol-listp accessors)
-                              (symbol-listp updaters))))
-  (if (endp fds)
-      (mv (reverse fields)
-          (reverse recognizers)
-          (reverse fixers)
-          (reverse equivs)
-          (reverse stobjs)
-          (reverse initial-elements)
-          (reverse accessors)
-          (reverse updaters))
-      (let* ((descriptor (car fds))
-             (field (car descriptor))
-             (kvl (cdr descriptor))
-             (recognizer (cadr (assoc-keyword :recognizer kvl)))
-             (fixer (cadr (assoc-keyword :fixer kvl)))
-             (equiv (cadr (assoc-keyword :equiv kvl)))
-             (stobj (cadr (assoc-keyword :stobj kvl)))
-             (initial-element (cadr (assoc-keyword :initial-element kvl)))
-             (accessor (cadr (assoc-keyword :accessor kvl)))
-             (updater (cadr (assoc-keyword :updater kvl))))
-        (parse-fds$a (cdr fds)
-                     (cons field fields)
-                     (cons recognizer recognizers)
-                     (cons fixer fixers)
-                     (cons equiv equivs)
-                     (cons stobj stobjs)
-                     (cons initial-element initial-elements)
-                     (cons accessor accessors)
-                     (cons updater updaters)))))
+
+;;;; `DEFSTRUCT$A/SPLIT-BODY'
+(defun defstruct$a/split-body (body)
+  ;; NOTE: This function returns its values reversed relative to BODY.
+  (declare (xargs :mode :program
+                  :guard (true-listp body)))
+  (defstruct$a/split-body-acc body () ()))
 
-(defun parse-kvl$a (kvl)
-  (declare (xargs :guard (and (struct$a-body-p kvl)
-                              (keyword-value-listp kvl))))
-  (let* ((recognizer (cadr (assoc-keyword :recognizer kvl)))
-         (creator (cadr (assoc-keyword :creator kvl)))
-         (fixer (cadr (assoc-keyword :fixer kvl)))
-         (equiv (cadr (assoc-keyword :equiv kvl)))
-         (view (cadr (assoc-keyword :view kvl)))
-         (pkg-witness-supplied-p (assoc-keyword :pkg-witness kvl))
-         (pkg-witness (cadr pkg-witness-supplied-p))
-         (pkg-witness-supplied-p (and pkg-witness-supplied-p
-                                      t))
-         (debug (cadr (assoc-keyword :debug kvl))))
-    (mv recognizer creator fixer equiv view
-        pkg-witness pkg-witness-supplied-p debug)))
+
+;;;; `DEFSTRUCT$A/PARSE-FORM'
+(defun defstruct$a/parse-form (form state)
+  (declare (xargs :mode :program
+                  :stobjs state
+                  :guard (true-listp form)))
+  (b* (((list* & name body) form)
+       ((unless (legal-variablep name))
+        (mv-er 2 hard 'defstruct$a
+               "Invalid stobj name: ~x0." name))
+       ((mv kvl fds) (defstruct$a/split-body body))
+       ((unless (and (keyword-value-listp kvl)
+                     (subsetp (evens kvl) *defstruct$a/body-keywords* :test 'eq)))
+        (mv-er 2 hard 'defstruct$a
+               "Invalid form: ~x0.~%~
+                The valid body keywords are ~x1"
+               form *defstruct$a/body-keywords*))
 
-(defun parse-form$a (form)
-  (declare (xargs :guard (struct$a-form-p form)))
-  (let ((body (cddr form)))
-    (mv-let (fds kvl)
-            (split-body$a () body)
-      (mv-let (fields recognizers fixers equivs stobjs
-                      initial-elements accessors updaters)
-              (parse-fds$a fds () () () () () () () ())
-        (mv-let (recognizer creator fixer equiv view
-                            pkg-witness pkg-witness-supplied-p debug)
-                (parse-kvl$a kvl)
-          (mv fields recognizers fixers equivs stobjs
-              initial-elements accessors updaters
-              recognizer creator fixer equiv view
-              pkg-witness pkg-witness-supplied-p debug))))))
+       (pkg-witness (let ((suppliedp (assoc-keyword :pkg-witness kvl)))
+                      (pkg-witness-fix (if suppliedp
+                                           (second suppliedp)
+                                           (current-package state)))))
+
+       (recognizer (let ((recognizer (assoc-keyword :recognizer kvl)))
+                     (if recognizer
+                         (second recognizer)
+                         (symbolicate$ pkg-witness name (make-predicate-suffix name)))))
+       ((unless (legal-variablep recognizer))
+        (mv-er 2 hard 'defstruct$a
+               "~x0 is not a legal variable name." recognizer))
+       (creator (let ((creator (assoc-keyword :creator kvl)))
+                  (if creator
+                      (second creator)
+                      (symbolicate$ pkg-witness "CREATE-" name))))
+       ((unless (legal-variablep creator))
+        (mv-er 2 hard 'defstruct$a
+               "~x0 is not a legal variable name." creator))
+       (fixer (let ((fixer (assoc-keyword :fixer kvl)))
+                (if fixer
+                    (second fixer)
+                    (symbolicate$ pkg-witness name "-FIX"))))
+       ((unless (legal-variablep fixer))
+        (mv-er 2 hard 'defstruct$a
+               "~x0 is not a legal variable name." fixer))
+       (equiv (let ((equiv (assoc-keyword :equiv kvl)))
+                (if equiv
+                    (second equiv)
+                    (symbolicate$ pkg-witness name "-EQV"))))
+       ((unless (legal-variablep equiv))
+        (mv-er 2 hard 'defstruct$a
+               "~x0 is not a legal variable name." equiv))
+       (view (let ((view (assoc-keyword :view kvl)))
+               (if view
+                   (second view)
+                   (symbolicate$ pkg-witness name "-VIEW"))))
+       ((unless (legal-variablep view))
+        (mv-er 2 hard 'defstruct$a
+               "~x0 is not a legal variable name." view))
+       (copy (let ((copy (assoc-keyword :copy kvl)))
+               (if copy
+                   (second copy)
+                   (symbolicate$ pkg-witness name "-COPY"))))
+       ((unless (legal-variablep copy))
+        (mv-er 2 hard 'defstruct$a
+               "~x0 is not a legal variable name." copy))
+       (export (let ((export (assoc-keyword :export kvl)))
+                 (if export
+                     (second export)
+                     (symbolicate$ pkg-witness name "-EXPORT"))))
+       ((unless (legal-variablep export))
+        (mv-er 2 hard 'defstruct$a
+               "~x0 is not a legal variable name." export))
+       (exportp (let ((exportp (assoc-keyword :exportp kvl)))
+                  (if exportp
+                      (second exportp)
+                      (symbolicate$ pkg-witness export (make-predicate-suffix export)))))
+       ((unless (legal-variablep exportp))
+        (mv-er 2 hard 'defstruct$a
+               "~x0 is not a legal variable name." exportp))
+       (import (let ((import (assoc-keyword :import kvl)))
+                 (if import
+                     (second import)
+                     (symbolicate$ pkg-witness name "-IMPORT"))))
+       ((unless (legal-variablep import))
+        (mv-er 2 hard 'defstruct$a
+               "~x0 is not a legal variable name." import))
+
+       (debug (let ((debug (assoc-keyword :debug kvl)))
+                (and debug
+                     (second debug))))
+       ((unless (booleanp debug))
+        (mv-er 2 hard 'defstruct$a
+               "If provided, ~x0 must be boolean." :debug))
+
+       ((mv fields field-types
+            initial-values initial-value-vals
+            recognizers creators fixers equivs accessors updaters
+            field-copiers field-export-recognizers field-exports field-imports
+            field-stobj-properties field-absstobj-infos field-stobj$a-properties)
+        (defstruct$a/parse-field-descriptors fds name pkg-witness state)))
+
+    (mv (list (cons :fields fields)
+              (cons :initial-value-vals initial-value-vals)
+              (cons :field-stobj-properties field-stobj-properties)
+              (cons :field-absstobj-infos field-absstobj-infos)
+              (cons :field-stobj$a-properties field-stobj$a-properties)
+              (cons :field-copiers field-copiers)
+              (cons :field-export-recognizers field-export-recognizers)
+              (cons :field-exports field-exports)
+              (cons :field-imports field-imports)
+              (cons :debug debug))
+        (make struct$a-property
+              :name name
+              :recognizer recognizer
+              :creator creator
+              :fixer fixer
+              :equiv equiv
+              :accessors accessors
+              :updaters updaters
+              :view view
+              :copy copy
+              :exportp exportp
+              :export export
+              :import import
+
+              :field-types field-types
+              :initial-values initial-values
+              :recognizers recognizers
+              :creators creators
+              :fixers fixers
+              :equivs equivs
+
+              :theory (symbolicate$ pkg-witness name "-THEORY")
+              :pkg-witness pkg-witness))))
+
+
+;;;; `DEFSTRUCT$A/FIELD-CONSTRAINTS'
+(defun defstruct$a/field-constraints (tmp property)
+  (declare (xargs :mode :program
+                  :guard (and (alistp tmp)
+                              (struct$a-property-p property))))
+  (b* ((recognizers (access struct$a-property property :recognizers))
+       (creators (access struct$a-property property :creators))
+       (fixers (access struct$a-property property :fixers))
+       (equivs (access struct$a-property property :equivs))
+       (fields (cdr (assoc :fields tmp)))
+       (len-fields (len fields))
+       (initial-value-vals (cdr (assoc :initial-value-vals tmp)))
+       (field-copiers (cdr (assoc :field-copiers tmp)))
+       (field-export-recognizers (cdr (assoc :field-export-recognizers tmp)))
+       (exports (cdr (assoc :exports tmp)))
+       (imports (cdr (assoc :imports tmp))))
+    (append
+     (loop$ :for recognizer :in recognizers
+           :as creator :in creators
+           :as initial-value-val :in initial-value-vals
+           :as fixer :in fixers
+           :as equiv :in equivs
+           :as i :from 0 :to (1- len-fields)
+           :when (and recognizer
+                      fixer
+                      equiv)
+           :append `((local
+                       (defthm ,(symbolicate$ "ATOMIC-STOBJS" recognizer "-OF-INITIAL-VALUE-" i)
+                         (,recognizer ,(if creator
+                                           `(,creator)
+                                           initial-value-val))
+                         :rule-classes
+                         ,(and creator
+                               `((:forward-chaining :trigger-terms ((,creator)))))))
+
+                     (local
+                       (defthm ,(symbolicate$ "ATOMIC-STOBJS" recognizer "-OF-" fixer "-" i)
+                         (,recognizer (,fixer field))
+                         :rule-classes
+                         ((:forward-chaining :trigger-terms ((,fixer field))))))
+
+                     (local
+                       (defthm ,(symbolicate$ "ATOMIC-STOBJS" fixer "-WHEN-" recognizer "-" i)
+                         (implies (,recognizer field)
+                                  (equal (,fixer field)
+                                         field))))
+
+                     (local
+                       (defthm ,(symbolicate$ "ATOMIC-STOBJS" equiv "-RW-" i)
+                         (equal (,equiv field1 field2)
+                                (equal (,fixer field1)
+                                       (,fixer field2)))))
+
+                     (local
+                       (defequiv ,equiv))
+
+                     (local
+                       (defthm ,(symbolicate$ "ATOMIC-STOBJS" fixer "-MOD-" equiv "-" i)
+                         (,equiv (,fixer field) (double-rewrite field))))))
+
+     (loop$ :for copy :in field-copiers
+           :as fixer :in fixers
+           :as i :from 0 :to (1- len-fields)
+           :when (and copy
+                      fixer)
+           :collect `(local
+                       (defthm ,(symbolicate$ "ATOMIC-STOBJS" copy "-RW-" i)
+                         (equal (,copy field1 field2)
+                                (,fixer field2)))))
+
+     (loop$ :for recognizer :in recognizers
+           :as fixer :in fixers
+           :as equiv :in equivs
+           :as exportp :in field-export-recognizers
+           :as export :in exports
+           :as import :in imports
+           :as i :from 0 :to (1- len-fields)
+           :when (and recognizer
+                      fixer
+                      equiv
+                      exportp
+                      export
+                      import)
+           :append `((local
+                       (defthm ,(symbolicate$ "ATOMIC-STOBJS" exportp "-OF-" export "-" i)
+                         (,exportp (,export field))
+                         :rule-classes
+                         ((:forward-chaining :trigger-terms ((,export field))))))
+
+                     (local
+                       (defcong ,equiv equal (,export field) 1))
+
+                     (local
+                       (defthm ,(symbolicate$ "ATOMIC-STOBJS" recognizer "-OF-" import "-" i)
+                         (,recognizer (,import export field))
+                         :rule-classes
+                         ((:forward-chaining :trigger-terms ((,import export field))))))
+
+                     (local
+                       (defcong ,equiv equal (,import export field) 2))
+
+                     (local
+                       (defthm ,(symbolicate$ "ATOMIC-STOBJS" import "-IGNORES-2-" i)
+                         (equal (,import export field)
+                                (,import export :ignore))
+                         :rule-classes
+                         ((:rewrite :corollary (implies (syntaxp (not (equal field '':ignore)))
+                                                        (equal (,import export field)
+                                                               (,import export :ignore)))))))
+
+                     (local
+                       (defthm ,(symbolicate$ "ATOMIC-STOBJS" export "-OF-" import "-" i)
+                         (implies (,exportp export)
+                                  (equal (,export (,import export field))
+                                         export))))
+
+                     (local
+                       (defthm ,(symbolicate$ "ATOMIC-STOBJS" import "-OF-" export "-" i)
+                         (equal (,import (,export field1) field2)
+                                (,fixer field1)))))))))
+
+
+;;;; `DEFSTRUCT$A/MAKE-FI-BINDINGS'
+(defun defstruct$a/make-fi-bindings (tmp property)
+  (declare (xargs :mode :program
+                  :guard (and (alistp tmp)
+                              (struct$a-property-p property))))
+  (b* ((pkg-witness (access struct$a-property property :pkg-witness))
+       (name (access struct$a-property property :name))
+       (recognizer (access struct$a-property property :recognizer))
+       (recognizer-rec (symbolicate$ pkg-witness recognizer "-REC"))
+       (creator (access struct$a-property property :creator))
+       (creator-rec (symbolicate$ pkg-witness creator "-REC"))
+       (fixer (access struct$a-property property :fixer))
+       (equiv (access struct$a-property property :equiv))
+       (equiv-rec (symbolicate$ pkg-witness equiv "-REC"))
+       (accessors (access struct$a-property property :accessors))
+       (updaters (access struct$a-property property :updaters))
+       (view (access struct$a-property property :view))
+       (view-wrapper-rec (symbolicate$ pkg-witness view "-WRAPPER-REC"))
+       (copy (access struct$a-property property :copy))
+       (copy-rec (symbolicate$ pkg-witness copy "-REC"))
+       (exportp (access struct$a-property property :exportp))
+       (exportp-rec (symbolicate$ pkg-witness exportp "-REC"))
+       (export (access struct$a-property property :export))
+       (export-rec (symbolicate$ pkg-witness export "-REC"))
+       (import (access struct$a-property property :import))
+       (import-rec (symbolicate$ pkg-witness import "-REC"))
+
+       (fields (cdr (assoc :fields tmp)))
+       (len-fields (len fields))
+       (initial-values (access struct$a-property property :initial-values))
+       (recognizers (access struct$a-property property :recognizers))
+       (creators (access struct$a-property property :creators))
+       (fixers (access struct$a-property property :fixers))
+       (equivs (access struct$a-property property :equivs))
+       (field-copiers (cdr (assoc :field-copiers tmp)))
+       (field-export-recognizers (cdr (assoc :field-export-recognizers tmp)))
+       (exports (cdr (assoc :field-exports tmp)))
+       (imports (cdr (assoc :field-imports tmp)))
+
+       (i (symbolicate$ pkg-witness "I"))
+       (x (symbolicate$ pkg-witness "X"))
+       (y (symbolicate$ pkg-witness "Y"))
+       (field (symbolicate$ pkg-witness "FIELD")))
+
+    `((lem/struct$a::name (lambda ()
+                            ',name))
+      (lem/struct$a::n (lambda ()
+                         ,len-fields))
+      (lem/struct$a::initial-value (lambda (,i)
+                                     (case ,i
+                                       ,@(loop$ :for i
+                                               :from 0
+                                               :to (1- len-fields)
+                                               :as initial-value :in initial-values
+                                               :as creator :in creators
+                                               :collect `(,i
+                                                          ,(if creator
+                                                               `(,creator)
+                                                               initial-value))))))
+      (lem/struct$a::field-recognizer (lambda (,i ,x)
+                                        (case ,i
+                                          ,@(loop$ :for i
+                                                  :from 0
+                                                  :to (1- len-fields)
+                                                  :as recognizer :in recognizers
+                                                  :collect `(,i
+                                                             ,(if recognizer
+                                                                  `(,recognizer ,x)
+                                                                  't)))
+                                          (t t))))
+      (lem/struct$a::field-fixer (lambda (,i ,x)
+                                   (case ,i
+                                     ,@(loop$ :for i
+                                             :from 0
+                                             :to (1- len-fields)
+                                             :as fixer :in fixers
+                                             :collect `(,i
+                                                        ,(if fixer
+                                                             `(,fixer ,x)
+                                                             x)))
+                                     (t ,x))))
+      (lem/struct$a::field-equiv (lambda (,i ,x ,y)
+                                   (case ,i
+                                     ,@(loop$ :for i
+                                             :from 0
+                                             :to (1- len-fields)
+                                             :as equiv :in equivs
+                                             :collect `(,i
+                                                        (,(or equiv 'equal) ,x ,y)))
+                                     (t (equal ,x ,y)))))
+      (lem/struct$a::field-copy (lambda (,i ,x ,y)
+                                  (case ,i
+                                    ,@(loop$ :for i
+                                            :from 0
+                                            :to (1- len-fields)
+                                            :as fixer :in fixers
+                                            :as copy :in field-copiers
+                                            :collect `(,i
+                                                       ,(cond
+                                                          (copy
+                                                           `(,copy ,x ,y))
+                                                          (fixer
+                                                           `(,fixer ,y))
+                                                          (t
+                                                           y)))))))
+      (lem/struct$a::field-export-p (lambda (,i ,x)
+                                      (case ,i
+                                        ,@(loop$ :for i
+                                                :from 0
+                                                :to (1- len-fields)
+                                                :as recognizer :in recognizers
+                                                :as exportp :in field-export-recognizers
+                                                :collect `(,i
+                                                           ,(cond
+                                                              (exportp
+                                                               `(,exportp ,x))
+                                                              (recognizer
+                                                               `(,recognizer ,x))
+                                                              (t
+                                                               't))))
+                                        (t t))))
+      (lem/struct$a::field-export (lambda (,i ,x)
+                                    (case ,i
+                                      ,@(loop$ :for i
+                                              :from 0
+                                              :to (1- len-fields)
+                                              :as fixer :in fixers
+                                              :as export :in exports
+                                              :collect `(,i
+                                                         ,(cond
+                                                            (export
+                                                             `(,export ,x))
+                                                            (fixer
+                                                             `(,fixer ,x))
+                                                            (t
+                                                             x))))
+                                      (t t))))
+      (lem/struct$a::field-import (lambda (,i ,x ,field)
+                                    (case ,i
+                                      ,@(loop$ :for i
+                                              :from 0
+                                              :to (1- len-fields)
+                                              :as fixer :in fixers
+                                              :as import :in imports
+                                              :collect `(,i
+                                                         ,(cond
+                                                            (import
+                                                             `(,import ,x ,field))
+                                                            (fixer
+                                                             `(,fixer ,x))
+                                                            (t
+                                                             x))))
+                                      (t t))))
+
+      (lem/struct$a::recognizer-rec ,recognizer-rec)
+      (lem/struct$a::recognizer ,recognizer)
+      (lem/struct$a::creator-rec ,creator-rec)
+      (lem/struct$a::creator ,creator)
+      (lem/struct$a::fixer ,fixer)
+      (lem/struct$a::accessor (lambda (,i ,x)
+                                (case ,i
+                                  ,@(loop$ :for i
+                                          :from 0
+                                          :to (1- len-fields)
+                                          :as accessor :in accessors
+                                          :collect `(,i
+                                                     (,accessor ,x)))
+                                  (t (let ((,x (,fixer ,x)))
+                                       (nth ,i ,x))))))
+      (lem/struct$a::updater (lambda (,i ,field ,x)
+                               (case ,i
+                                 ,@(loop$ :for i
+                                         :from 0
+                                         :to (1- len-fields)
+                                         :as updater :in updaters
+                                         :collect `(,i
+                                                    (,updater ,field ,x)))
+                                 (t (let ((,x (,fixer ,x)))
+                                      (update-nth ,i ,field ,x))))))
+      (lem/struct$a::view-wrapper-rec ,view-wrapper-rec)
+      (lem/struct$a::view-wrapper (lambda (fields)
+                                    (,view ,@(loop$ :for i
+                                                   :from 0
+                                                   :to (1- len-fields)
+                                                   :collect `(nth ,i fields)))))
+      (lem/struct$a::equiv-rec ,equiv-rec)
+      (lem/struct$a::equiv ,equiv)
+      (lem/struct$a::copy-rec ,copy-rec)
+      (lem/struct$a::copy ,copy)
+      (lem/struct$a::exportp-rec ,exportp-rec)
+      (lem/struct$a::exportp ,exportp)
+      (lem/struct$a::export-rec ,export-rec)
+      (lem/struct$a::export ,export)
+      (lem/struct$a::import-rec ,import-rec)
+      (lem/struct$a::import ,import))))
+
+
+;;;; `DEFSTRUCT$A/MAKE-DEFUNS'
+(defun defstruct$a/make-defuns (tmp property)
+  (declare (xargs :mode :program
+                  :guard (and (alistp tmp)
+                              (struct$a-property-p property))))
+  (b* ((pkg-witness (access struct$a-property property :pkg-witness))
+       (name (access struct$a-property property :name))
+       (name1 (symbolicate$ pkg-witness name 1))
+       (name2 (symbolicate$ pkg-witness name 2))
+       (recognizer (access struct$a-property property :recognizer))
+       (recognizer-rec (symbolicate$ pkg-witness recognizer "-REC"))
+       (creator (access struct$a-property property :creator))
+       (creator-rec (symbolicate$ pkg-witness creator "-REC"))
+       (fixer (access struct$a-property property :fixer))
+       (equiv (access struct$a-property property :equiv))
+       (equiv-rec (symbolicate$ pkg-witness equiv "-REC"))
+       (view (access struct$a-property property :view))
+       (view-wrapper-rec (symbolicate$ pkg-witness view "-WRAPPER-REC"))
+       (accessors (access struct$a-property property :accessors))
+       (updaters (access struct$a-property property :updaters))
+       (copy (access struct$a-property property :copy))
+       (copy-rec (symbolicate$ pkg-witness copy "-REC"))
+       (exportp (access struct$a-property property :exportp))
+       (exportp-rec (symbolicate$ pkg-witness exportp "-REC"))
+       (export (access struct$a-property property :export))
+       (export-rec (symbolicate$ pkg-witness export "-REC"))
+       (import (access struct$a-property property :import))
+       (import-rec (symbolicate$ pkg-witness import "-REC"))
+
+       (initial-values (access struct$a-property property :initial-values))
+       (recognizers (access struct$a-property property :recognizers))
+       (creators (access struct$a-property property :creators))
+       (fixers (access struct$a-property property :fixers))
+       (fields (cdr (assoc :fields tmp)))
+       (len-fields (len fields))
+       ;; (field-copiers (cdr (assoc :field-copiers tmp)))
+       (field-export-recognizers (cdr (assoc :field-export-recognizers tmp)))
+       (field-exports (cdr (assoc :field-exports tmp)))
+       ;; (field-imports (cdr (assoc :field-imports tmp)))
+       (fi-bindings (defstruct$a/make-fi-bindings tmp property))
+
+       (field (symbolicate$ pkg-witness "FIELD"))
+       (field1 (symbolicate$ pkg-witness field 1))
+       (field2 (symbolicate$ pkg-witness field 2))
+       (l (symbolicate$ pkg-witness "L"))
+       (i (symbolicate$ pkg-witness "I"))
+       (n (symbolicate$ pkg-witness "N"))
+       (x (symbolicate$ pkg-witness "X"))
+       (y (symbolicate$ pkg-witness "Y")))
+
+    `((local
+        (defun ,recognizer-rec (,i ,n ,name)
+          (declare (xargs :guard (and (natp ,i)
+                                      (natp ,n)
+                                      (equal (+ ,i ,n) ,len-fields))
+                          :verify-guards nil
+                          :type-prescription :none
+                          :measure (acl2-count ,n))
+                   (ignorable ,name))
+          (if (or (zp ,n)
+                  (not (natp ,i))
+                  (not (equal (+ ,i ,n) ,len-fields)))
+              t
+              (and ,(b* ((pair (assoc 'lem/struct$a::field-recognizer fi-bindings))
+                         (lform (second pair))
+                         (lform (append (take 2 lform)
+                                        `((declare (ignorable ,i ,x)))
+                                        (nthcdr 2 lform))))
+                      `(,lform ,i (nth-wog ,i ,name)))
+                   (,recognizer-rec (1+ ,i) (1- ,n) ,name)))))
+
+      (defun ,recognizer (,name)
+        (declare (xargs :guard t
+                        :verify-guards nil
+                        :type-prescription :none))
+        (and (equal (rest-n ,len-fields ,name) ',name)
+             ,@(loop$ :for i :from 0 :to (1- len-fields)
+                     :as recognizer :in recognizers
+                     :when recognizer
+                     :collect `(,recognizer (nth-wog ,i ,name)))
+             t))
+
+      (local
+        (defun ,creator-rec (,i ,n)
+          (declare (xargs :guard (and (natp ,i)
+                                      (natp ,n)
+                                      (equal (+ ,i ,n) ,len-fields))
+                          :verify-guards nil
+                          :type-prescription :none
+                          :measure (acl2-count ,n)))
+          (if (or (zp ,n)
+                  (not (natp ,i))
+                  (not (equal (+ ,i ,n) ,len-fields)))
+              ',name
+              (cons ,(b* ((pair (assoc 'lem/struct$a::initial-value fi-bindings))
+                          (lform (second pair))
+                          (lform (append (take 2 lform)
+                                         `((declare (ignorable ,i)))
+                                         (nthcdr 2 lform))))
+                       `(,lform ,i))
+                    (,creator-rec (1+ ,i) (1- ,n))))))
+
+      (local
+        (in-theory
+          (disable (:e ,creator-rec))))
+
+      (defun ,creator ()
+        (declare (xargs :guard t
+                        :verify-guards nil
+                        :type-prescription :none))
+        (list* ,@(loop$ :for initial-value :in initial-values
+                       :as creator :in creators
+                       :collect (if creator
+                                    `(,creator)
+                                    initial-value))
+               ',name))
+
+      (local
+        (in-theory
+          (disable (:e ,creator))))
+
+      (defun ,fixer (,name)
+        (declare (xargs :guard (,recognizer ,name)
+                        :verify-guards nil
+                        :type-prescription :none))
+        (if (,recognizer ,name)
+            ,name
+            (,creator)))
+
+      ,@(loop$ :for i :from 0 :to (1- len-fields)
+              :as accessor :in accessors
+              :as field-fixer :in fixers
+              :collect `(defun ,accessor (,name)
+                          (declare (xargs :guard (,recognizer ,name)
+                                          :verify-guards nil
+                                          :type-prescription :none))
+                          (let ((,name (,fixer ,name)))
+                            ,(if field-fixer
+                                 `(,field-fixer (nth-wog ,i ,name))
+                                 `(nth-wog ,i ,name)))))
+
+      ,@(loop$ :for i :from 0 :to (1- len-fields)
+              :as updater :in updaters
+              :as field :in fields
+              :as field-recognizer :in recognizers
+              :as field-fixer :in fixers
+              :collect `(defun ,updater (,field ,name)
+                          (declare (xargs :guard ,(if field-recognizer
+                                                      `(and (,field-recognizer ,field)
+                                                            (,recognizer ,name))
+                                                      `(,recognizer ,name))
+                                          :verify-guards nil
+                                          :type-prescription :none))
+                          (let (,@(and field-fixer
+                                       `((,field (,field-fixer ,field))))
+                                (,name (,fixer ,name)))
+                            (,fixer (update-nth-wog ,i ,field ,name)))))
+
+      (local
+        (defun ,view-wrapper-rec (,i ,n fields)
+          (declare (xargs :guard (and (natp ,i)
+                                      (natp ,n)
+                                      (equal (+ ,i ,n) ,len-fields)
+                                      (,recognizer-rec ,i ,n fields))
+                          :verify-guards nil
+                          :type-prescription :none
+                          :measure (acl2-count ,n)))
+          (if (or (zp ,n)
+                  (not (natp ,i))
+                  (not (equal (+ ,i ,n) ,len-fields)))
+              ',name
+              (cons ,(b* ((pair (assoc 'lem/struct$a::field-fixer fi-bindings))
+                          (lform (second pair))
+                          (lform (append (take 2 lform)
+                                         `((declare (ignorable ,i ,x)))
+                                         (nthcdr 2 lform))))
+                       `(,lform ,i (nth-wog ,i fields)))
+                    (,view-wrapper-rec (1+ ,i) (1- ,n) fields)))))
+
+      (defun ,view (,@fields)
+        (declare (xargs :guard (and ,@(loop$ :for recognizer :in recognizers
+                                            :as field :in fields
+                                            :when recognizer
+                                            :collect `(,recognizer ,field)))
+                        :verify-guards nil
+                        :type-prescription :none))
+        (let (,@(loop$ :for field :in fields
+                      :as fixer :in fixers
+                      :when fixer
+                      :collect `(,field (,fixer ,field))))
+          (list* ,@fields ',name)))
+
+      (local
+        (defun ,equiv-rec (,i ,n ,name1 ,name2)
+          (declare (xargs :guard (and (natp ,i)
+                                      (natp ,n)
+                                      (equal (+ ,i ,n) ,len-fields)
+                                      (,recognizer ,name1)
+                                      (,recognizer ,name2))
+                          :verify-guards nil
+                          :type-prescription :none
+                          :measure (acl2-count ,n)))
+          (if (or (zp ,n)
+                  (not (natp ,i))
+                  (not (equal (+ ,i ,n) ,len-fields)))
+              t
+              (and ,(b* ((pair (assoc 'lem/struct$a::accessor fi-bindings))
+                         (lform (second pair))
+                         (lform (append (take 2 lform)
+                                        `((declare (ignorable ,i ,x)))
+                                        (nthcdr 2 lform))))
+                      `(equal (,lform ,i ,name1)
+                              (,lform ,i ,name2)))
+                   (,equiv-rec (1+ ,i) (1- ,n) ,name1 ,name2)))))
+
+      (defun ,equiv (,name1 ,name2)
+        (declare (xargs :guard (and (,recognizer ,name1)
+                                    (,recognizer ,name2))
+                        :verify-guards nil
+                        :type-prescription :none)
+                 ,@(and (zp len-fields)
+                        `((ignorable ,name1 ,name2))))
+        (and ,@(loop$ :for accessor :in accessors
+                     :collect `(equal (,accessor ,name1)
+                                      (,accessor ,name2)))
+             t))
+
+      (local
+        (defun ,copy-rec (,i ,n ,name1 ,name2)
+          (declare (xargs :guard (and (natp ,i)
+                                      (natp ,n)
+                                      (equal (+ ,i ,n) ,len-fields)
+                                      (,recognizer ,name1)
+                                      (,recognizer ,name2))
+                          :verify-guards nil
+                          :type-prescription :none
+                          :measure (acl2-count ,n)))
+          (if (or (zp ,n)
+                  (not (natp ,i))
+                  (not (equal (+ ,i ,n) ,len-fields)))
+              (,fixer ,name1)
+              ,(b* ((pair (assoc 'lem/struct$a::accessor fi-bindings))
+                    (lform (second pair))
+                    (accessor (append (take 2 lform)
+                                      `((declare (ignorable ,i ,x)))
+                                      (nthcdr 2 lform)))
+                    (pair (assoc 'lem/struct$a::field-copy fi-bindings))
+                    (lform (second pair))
+                    (field-copy (if (consp lform)
+                                    (append (take 2 lform)
+                                            `((declare (ignorable ,i ,x ,y)))
+                                            (nthcdr 2 lform))
+                                    lform))
+                    (pair (assoc 'lem/struct$a::updater fi-bindings))
+                    (lform (second pair))
+                    (updater (append (take 2 lform)
+                                     `((declare (ignorable ,i ,field ,x)))
+                                     (nthcdr 2 lform))))
+                 `(let* ((,field1 (,accessor ,i ,name1))
+                         (,field2 (,accessor ,i ,name2))
+                         (,field1 (,field-copy ,i ,field1 ,field2))
+                         (,name1 (,updater ,i ,field1 ,name1))
+                         (,name2 (,updater ,i ,field2 ,name2)))
+                    (,copy-rec (1+ ,i) (1- ,n) ,name1 ,name2))))))
+
+      (defun ,copy (,name1 ,name2)
+        (declare (xargs :guard (and (,recognizer ,name1)
+                                    (,recognizer ,name2))
+                        :verify-guards nil
+                        :type-prescription :none)
+                 ,@(and (zp len-fields)
+                        `((ignorable ,name1 ,name2))))
+        ,(loop$ :with body := `(,fixer ,name1)
+               :with fields := (reverse fields)
+               :with fixers := (reverse fixers)
+               :with accessors := (reverse accessors)
+               :with updaters := (reverse updaters)
+               :do
+               (progn
+                 (cond
+                   ((endp fields)
+                    (return body))
+                   (t
+                    (setq body (let ((accessor (car accessors))
+                                     (updater (car updaters))
+                                     (fixer (car fixers)))
+                                 `(let* ((,field2 (,accessor ,name2))
+                                         (,field1 ,(if fixer
+                                                       `(,fixer ,field2)
+                                                       field2))
+                                         (,name1 (,updater ,field1 ,name1)))
+                                    ,body)))))
+                 (setq fields (cdr fields))
+                 (setq fixers (cdr fixers))
+                 (setq accessors (cdr accessors))
+                 (setq updaters (cdr updaters)))))
+
+      (local
+        (defun ,exportp-rec (,i ,n ,x)
+          (declare (xargs :guard (and (natp ,i)
+                                      (natp ,n)
+                                      (equal (+ ,i ,n) ,len-fields))
+                          :verify-guards nil
+                          :type-prescription :none
+                          :measure (acl2-count ,n)))
+          (cond
+            ((or (zp ,n)
+                 (not (natp ,i))
+                 (not (equal (+ ,i ,n) ,len-fields)))
+             (null ,x))
+            ((atom ,x)
+             nil)
+            (t
+             (and ,(b* ((pair (assoc 'lem/struct$a::field-export-p fi-bindings))
+                        (lform (second pair))
+                        (field-export-p (append (take 2 lform)
+                                                `((declare (ignorable ,i ,x)))
+                                                (nthcdr 2 lform))))
+                     `(,field-export-p ,i (car ,x)))
+                  (,exportp-rec (1+ ,i) (1- ,n) (cdr ,x)))))))
+
+      (defun ,exportp (,x)
+        (declare (xargs :guard t
+                        :verify-guards nil
+                        :type-prescription :none))
+        (and (consp ,x)
+             (equal (car ,x) ',name)
+             (true-listp ,x)
+             (equal (len ,x) ,(1+ len-fields))
+             ,@(loop$ :for recognizer :in recognizers
+                     :as exportp :in field-export-recognizers
+                     :as i :from 1 :to len-fields
+                     :when recognizer
+                     :collect (cond
+                                (exportp
+                                 `(,exportp (nth ,i ,x)))
+                                (recognizer
+                                 `(,recognizer (nth ,i ,x)))))
+             t))
+
+      (local
+        (defun ,export-rec (,i ,n ,name)
+          (declare (xargs :guard (and (natp ,i)
+                                      (natp ,n)
+                                      (equal (+ ,i ,n) ,len-fields)
+                                      (,recognizer ,name))
+                          :verify-guards nil
+                          :type-prescription :none
+                          :measure (acl2-count ,n)))
+          (if (or (zp ,n)
+                  (not (natp ,i))
+                  (not (equal (+ ,i ,n) ,len-fields)))
+              ()
+              ,(b* ((pair (assoc 'lem/struct$a::accessor fi-bindings))
+                    (lform (second pair))
+                    (accessor (append (take 2 lform)
+                                      `((declare (ignorable ,i ,x)))
+                                      (nthcdr 2 lform)))
+                    (pair (assoc 'lem/struct$a::field-export fi-bindings))
+                    (lform (second pair))
+                    (field-export (if (consp lform)
+                                      (append (take 2 lform)
+                                              `((declare (ignorable ,i ,x)))
+                                              (nthcdr 2 lform))
+                                      lform)))
+                 `(let* ((,field (,accessor ,i ,name))
+                         (,x (,field-export ,i ,field)))
+                    (cons ,x
+                          (,export-rec (1+ ,i) (1- ,n) ,name)))))))
+
+      (defun ,export (,name)
+        (declare (xargs :guard (,recognizer ,name)
+                        :verify-guards nil
+                        :type-prescription :none)
+                 ,@(and (zp len-fields)
+                        `((ignorable ,name))))
+        (list ',name
+              ,@(loop$ :for field :in fields
+                      :as accessor :in accessors
+                      :as export :in field-exports
+                      :collect `(let ((,field (,accessor ,name)))
+                                  ,(if export
+                                       `(,export ,field)
+                                       field)))))
+
+      (local
+        (defun ,import-rec (,i ,n ,l ,name)
+          (declare (xargs :guard (and (natp ,i)
+                                      (natp ,n)
+                                      (equal (+ ,i ,n) ,len-fields)
+                                      (,exportp-rec ,i ,n ,l)
+                                      (,recognizer ,name))
+                          :verify-guards nil
+                          :type-prescription :none
+                          :measure (acl2-count ,l)))
+          (if (or (zp ,n)
+                  (not (natp ,i))
+                  (not (equal (+ ,i ,n) ,len-fields))
+                  (atom ,l))
+              (,fixer ,name)
+              ,(b* ((pair (assoc 'lem/struct$a::accessor fi-bindings))
+                    (lform (second pair))
+                    (accessor (append (take 2 lform)
+                                      `((declare (ignorable ,i ,x)))
+                                      (nthcdr 2 lform)))
+                    (pair (assoc 'lem/struct$a::field-import fi-bindings))
+                    (lform (second pair))
+                    (field-import (if (consp lform)
+                                      (append (take 2 lform)
+                                              `((declare (ignorable ,i ,x ,field)))
+                                              (nthcdr 2 lform))
+                                      lform))
+                    (pair (assoc 'lem/struct$a::updater fi-bindings))
+                    (lform (second pair))
+                    (updater (append (take 2 lform)
+                                     `((declare (ignorable ,i ,x)))
+                                     (nthcdr 2 lform))))
+                 `(let* ((,field (,accessor ,i ,name))
+                         (,field (,field-import ,i (car ,l) ,field))
+                         (,name (,updater ,i ,field ,name)))
+                    (,import-rec (1+ ,i) (1- ,n) (cdr ,l) ,name))))))
+
+      (defun ,import (,x ,name)
+        (declare (xargs :guard (and (,exportp ,x)
+                                    (,recognizer ,name))
+                        :verify-guards nil
+                        :type-prescription :none))
+        (if (,exportp ,x)
+            (let ((,x (cdr ,x)))
+              (declare (ignorable ,x))
+              ,(loop$ :with i := (1- len-fields)
+                     :with body := `(,fixer ,name)
+                     :with fields := (reverse fields)
+                     :with updaters := (reverse updaters)
+                     :do
+                     (progn
+                       (cond
+                         ((endp fields)
+                          (return body))
+                         (t
+                          (setq body `(let* ((,(car fields) (nth ,i ,x))
+                                             (,name (,(car updaters) ,(car fields) ,name)))
+                                        ,body))))
+                       (setq fields (cdr fields))
+                       (setq updaters (cdr updaters))
+                       (setq i (1- i)))))
+            (,creator))))))
+
+
+;;;; `DEFSTRUCT$A/MAKE-THEOREMS'
+(defun defstruct$a/make-theorems (tmp property)
+  (declare (xargs :mode :program
+                  :guard (and (alistp tmp)
+                              (struct$a-property-p property))))
+  (b* ((pkg-witness (access struct$a-property property :pkg-witness))
+       (name (access struct$a-property property :name))
+       (name1 (symbolicate$ pkg-witness name 1))
+       (name2 (symbolicate$ pkg-witness name 2))
+       (name-equiv (symbolicate$ pkg-witness name "-EQUIV"))
+       (recognizer (access struct$a-property property :recognizer))
+       (recognizer-rec (symbolicate$ pkg-witness recognizer "-REC"))
+       (creator (access struct$a-property property :creator))
+       (creator-rec (symbolicate$ pkg-witness creator "-REC"))
+       (fixer (access struct$a-property property :fixer))
+       (equiv (access struct$a-property property :equiv))
+       (equiv-rec (symbolicate$ pkg-witness equiv "-REC"))
+       (accessors (access struct$a-property property :accessors))
+       (updaters (access struct$a-property property :updaters))
+       (view (access struct$a-property property :view))
+       (copy (access struct$a-property property :copy))
+       (copy-rec (symbolicate$ pkg-witness copy "-REC"))
+       (exportp (access struct$a-property property :exportp))
+       (exportp-rec (symbolicate$ pkg-witness exportp "-REC"))
+       (export (access struct$a-property property :export))
+       (export-rec (symbolicate$ pkg-witness export "-REC"))
+       (import (access struct$a-property property :import))
+       (import-rec (symbolicate$ pkg-witness import "-REC"))
+
+       (initial-values (access struct$a-property property :initial-values))
+       (recognizers (access struct$a-property property :recognizers))
+       (creators (access struct$a-property property :creators))
+       (fixers (access struct$a-property property :fixers))
+       (equivs (access struct$a-property property :equivs))
+       (fields (cdr (assoc :fields tmp)))
+       (len-fields (len fields))
+       (field-copiers (cdr (assoc :field-copiers tmp)))
+       (field-export-recognizers (cdr (assoc :field-export-recognizers tmp)))
+       (exports (cdr (assoc :exports tmp)))
+       (imports (cdr (assoc :imports tmp)))
+       (fi-bindings (defstruct$a/make-fi-bindings tmp property))
+
+       ;; Theorem Names
+       (booleanp-of-recognizer (symbolicate$ pkg-witness "BOOLEANP-OF-" recognizer))
+
+       (recognizer-cr (symbolicate$ pkg-witness recognizer "-CR"))
+       (recognizer-of-creator (symbolicate$ pkg-witness recognizer "-OF-" creator))
+       (recognizer-of-fixer (symbolicate$ pkg-witness recognizer "-OF-" fixer))
+       (booleanp-of-equiv (symbolicate$ pkg-witness "BOOLEANP-OF-" equiv))
+       (recognizer-of-view (symbolicate$ pkg-witness recognizer "-OF-" view))
+       (recognizer-of-copy (symbolicate$ pkg-witness recognizer "-OF-" copy))
+       (exportp-tp (symbolicate$ pkg-witness exportp "-TP"))
+       (exportp-cr (symbolicate$ pkg-witness exportp "-CR"))
+       (exportp-of-export (symbolicate$ pkg-witness exportp "-OF-" export))
+       (recognizer-of-import (symbolicate$ pkg-witness recognizer "-OF-" import))
+
+       (equiv-def (symbolicate$ pkg-witness equiv "-DEF"))
+       (equiv-when-equal-fixer (symbolicate$ pkg-witness equiv "-WHEN-EQUAL-" fixer))
+       (equiv-when-recognizer (symbolicate$ pkg-witness equiv "-WHEN-" recognizer))
+       (fixer-when-recognizer (symbolicate$ pkg-witness fixer "-WHEN-" recognizer))
+       (fixer-when-not-recognizer (symbolicate$ pkg-witness fixer "-WHEN-NOT-" recognizer))
+       (fixer-mod-equiv (symbolicate$ pkg-witness fixer "-MOD-" equiv))
+
+       (view-elim (symbolicate$ pkg-witness view "-ELIM"))
+
+       (extensionality (symbolicate$ pkg-witness name "-EXTENSIONALITY"))
+
+       (copy-rw (symbolicate$ pkg-witness copy "-RW"))
+       (import-ignores-2 (symbolicate$ pkg-witness import "-IGNORES-2"))
+       (export-of-import (symbolicate$ pkg-witness export "-OF-" import))
+       (import-of-export (symbolicate$ pkg-witness import "-OF-" export))
+
+       (x (symbolicate$ pkg-witness "X")))
+
+    `((set-ignore-ok t)
+
+      (local
+        (defthm name-fi
+          t
+          :rule-classes ()
+          :hints
+          (("Goal"
+            ,@(let ((defuns (loop$ :for recognizer :in recognizers
+                                  :as fixer :in fixers
+                                  :as equiv :in equivs
+                                  :when (member equiv '(iff))
+                                  :append (list recognizer
+                                                fixer
+                                                equiv))))
+                (and defuns
+                     `(:in-theory (enable ,@defuns))))
+            :by (:functional-instance lem/struct$a::name-tp
+                                      ,@fi-bindings)))))
+
+      (local
+        (defthm-fi recognizer-rec-fi
+          t
+          :rule-classes ()
+          :theorem lem/struct$a::recognizer-rec
+          :bindings ,fi-bindings))
+
+      (local
+        (defthm recognizer-fi
+          t
+          :rule-classes ()
+          :hints
+          (("Goal"
+            :expand ((:free (i n struct)
+                            (,recognizer-rec i n struct)))
+            :by (:instance (:functional-instance lem/struct$a::recognizer
+                                                 ,@fi-bindings))))))
+
+      (local
+        (defthm-fi creator-rec-fi
+          t
+          :rule-classes ()
+          :theorem lem/struct$a::creator-rec
+          :bindings ,fi-bindings))
+
+      (local
+        (defthm creator-fi
+          t
+          :rule-classes ()
+          :hints
+          (("Goal"
+            :expand ((:free (i n)
+                            (,creator-rec i n)))
+            :by (:functional-instance lem/struct$a::creator
+                                      ,@fi-bindings)))))
+
+      (local
+        (defthm fixer-fi
+          t
+          :rule-classes ()
+          :hints
+          (("Goal"
+            :in-theory (disable ,recognizer
+                                ,creator)
+            :by (:functional-instance lem/struct$a::fixer
+                                      ,@fi-bindings)))))
+
+      (local
+        (defthm accessor-fi
+          t
+          :rule-classes ()
+          :hints
+          (("Goal"
+            :in-theory (disable ,fixer
+                                ,@(loop$ :for fixer :in fixers
+                                        :when fixer
+                                        :collect fixer))
+            :by (:functional-instance lem/struct$a::accessor
+                                      ,@fi-bindings)))))
+
+      (local
+        (defthm updater-fi
+          t
+          :rule-classes ()
+          :hints
+          (("Goal"
+            :in-theory (disable ,fixer
+                                ,@(loop$ :for fixer :in fixers
+                                        :when fixer
+                                        :collect fixer))
+            :by (:functional-instance lem/struct$a::updater
+                                      ,@fi-bindings)))))
+
+      (local
+        (defthm view-wrapper-rec-fi
+          t
+          :rule-classes ()
+          :hints
+          (("Goal"
+            ,@(let ((fixers (loop$ :for fixer :in fixers
+                                  :when fixer
+                                  :collect fixer)))
+                (and fixers
+                     `(:in-theory (disable ,@fixers))))
+            :by (:functional-instance lem/struct$a::view-wrapper-rec
+                                      ,@fi-bindings)))))
+
+      (local
+        (defthm view-wrapper-fi
+          t
+          :rule-classes ()
+          :hints
+          (("Goal"
+            ,@(let ((fixers (loop$ :for fixer :in fixers
+                                  :when fixer
+                                  :collect fixer)))
+                (and fixers
+                     `(:in-theory (disable ,@fixers))))
+            :by (:functional-instance lem/struct$a::view-wrapper
+                                      ,@fi-bindings)))))
+
+      (local
+        (defthm equiv-rec-fi
+          t
+          :rule-classes ()
+          :hints
+          (("Goal"
+            :in-theory (disable ,@accessors)
+            :by (:functional-instance lem/struct$a::equiv-rec
+                                      ,@fi-bindings)))))
+
+      (local
+        (defthm equiv-fi
+          t
+          :rule-classes ()
+          :hints
+          (("Goal"
+            :in-theory (disable ,@accessors)
+            :expand ((:free (i n struct1 struct2)
+                            (,equiv-rec i n struct1 struct2)))
+            :by (:functional-instance lem/struct$a::equiv
+                                      ,@fi-bindings)))))
+
+      (local
+        (in-theory
+          (current-theory 'acl2::ground-zero)))
+
+      (local
+        (in-theory
+          (e/d (,@(loop$ :for i :from 0 :to (1- len-fields)
+                        :as recognizer :in recognizers
+                        :as creator :in creators
+                        :when creator
+                        :collect (symbolicate$ "ATOMIC-STOBJS" recognizer "-OF-INITIAL-VALUE-" i))
+                  ,@(loop$ :for i :from 0 to (1- len-fields)
+                          :as recognizer :in recognizers
+                          :as fixer :in fixers
+                          :when fixer
+                          :collect (symbolicate$ "ATOMIC-STOBJS" recognizer "-OF-" fixer "-" i))
+                  ,@(loop$ :for i :from 0 to (1- len-fields)
+                          :as recognizer :in recognizers
+                          :as fixer :in fixers
+                          :when fixer
+                          :collect (symbolicate$ "ATOMIC-STOBJS" fixer "-WHEN-" recognizer "-" i))
+                  ,@(loop$ :for i :from 0 to (1- len-fields)
+                          :as fixer :in fixers
+                          :as equiv :in equivs
+                          :when equiv
+                          :collect (symbolicate$ "ATOMIC-STOBJS" fixer "-MOD-" equiv "-" i)))
+               (,@(remove nil recognizers :test 'eq)
+                  ,@(remove nil fixers :test 'eq)
+                  ,@(remove nil equivs :test 'eq)))))
+
+      ;; Verify Guards
+      (verify-guards ,recognizer
+        :hints
+        (("Goal"
+          :by (:functional-instance (:guard-theorem lem/struct$a::recognizer)
+                                    ,@fi-bindings))))
+
+      (verify-guards ,creator
+        :hints
+        (("Goal"
+          :by (:functional-instance (:guard-theorem lem/struct$a::creator)
+                                    ,@fi-bindings))))
+
+      (verify-guards ,fixer
+        :hints
+        (("Goal"
+          :by (:functional-instance (:guard-theorem lem/struct$a::fixer)
+                                    ,@fi-bindings))))
+
+      ,@(loop$ :for i :from 0 :to (1- len-fields)
+              :as accessor :in accessors
+              :collect `(verify-guards ,accessor
+                          :hints
+                          (("Goal"
+                            :use ((:instance (:functional-instance (:guard-theorem lem/struct$a::accessor)
+                                                                   ,@fi-bindings)
+                                             (i ,i)
+                                             (struct ,name)))))))
+
+      ,@(loop$ :for i :from 0 :to (1- len-fields)
+              :as updater :in updaters
+              :as field :in fields
+              :collect `(verify-guards ,updater
+                          :hints
+                          (("Goal"
+                            :use ((:instance (:functional-instance (:guard-theorem lem/struct$a::updater)
+                                                                   ,@fi-bindings)
+                                             (i ,i)
+                                             (field ,field)
+                                             (struct ,name)))))))
+
+      (verify-guards ,view
+        :hints
+        (("Goal"
+          :by (:functional-instance (:guard-theorem lem/struct$a::view-wrapper)
+                                    ,@fi-bindings))))
+
+      (verify-guards ,equiv
+        :hints
+        (("Goal"
+          :by (:functional-instance (:guard-theorem lem/struct$a::equiv)
+                                    ,@fi-bindings))))
+
+      ;; Return Values
+      (defthm-fi ,booleanp-of-recognizer
+        (booleanp (,recognizer ,name))
+        :rule-classes
+        ((:rewrite :corollary (equal (booleanp (,recognizer ,name)) t))
+         (:type-prescription :typed-term (,recognizer ,name)))
+        :theorem lem/struct$a::booleanp-of-recognizer
+        :bindings ,fi-bindings)
+
+      (defthm-fi ,recognizer-cr
+        (implies (,recognizer ,name)
+                 (or (and (consp ,name)
+                          (not (true-listp ,name)))
+                     (and (symbolp ,name)
+                          (not (equal ,name nil))
+                          (not (equal ,name t)))))
+        :rule-classes :compound-recognizer
+        :theorem lem/struct$a::recognizer-cr
+        :bindings ,fi-bindings)
+
+      (defthm-fi ,recognizer-of-creator
+        (,recognizer (,creator))
+        :rule-classes
+        ((:rewrite :corollary (equal (,recognizer (,creator)) t))
+         (:forward-chaining :trigger-terms ((,creator))))
+        :theorem lem/struct$a::recognizer-of-creator
+        :bindings ,fi-bindings)
+
+      (defthm-fi ,recognizer-of-fixer
+        (,recognizer (,fixer ,name))
+        :rule-classes
+        ((:rewrite :corollary (equal (,recognizer (,fixer ,name)) t))
+         (:forward-chaining :trigger-terms ((,fixer ,name))))
+        :theorem lem/struct$a::recognizer-of-fixer
+        :bindings ,fi-bindings)
+
+      ,@(loop$ :for recognizer :in recognizers
+              :as accessor :in accessors
+              :as i :from 0 :to (1- len-fields)
+              :when recognizer
+              :collect
+              `(defthm ,(symbolicate$ pkg-witness recognizer "-OF-" accessor)
+                 (,recognizer (,accessor ,name))
+                 :rule-classes
+                 (:rewrite
+                  (:forward-chaining :trigger-terms ((,accessor ,name))))
+                 :hints
+                 (("Goal"
+                   :use ((:instance (:functional-instance lem/struct$a::field-recognizer-of-accessor
+                                                          ,@fi-bindings)
+                                    (i ,i)
+                                    (struct ,name)))))))
+
+      ,@(loop$ :for updater :in updaters
+              :as field :in fields
+              :as i :from 0 :to (1- len-fields)
+              :collect
+              `(defthm ,(symbolicate$ pkg-witness recognizer "-OF-" updater)
+                 (,recognizer (,updater ,field ,name))
+                 :rule-classes
+                 ((:rewrite :corollary (equal (,recognizer (,updater ,field ,name)) t))
+                  (:forward-chaining :trigger-terms ((,updater ,field ,name))))
+                 :hints
+                 (("Goal"
+                   :use ((:instance (:functional-instance lem/struct$a::recognizer-of-updater
+                                                          ,@fi-bindings)
+                                    (i ,i)
+                                    (field ,field)
+                                    (struct ,name)))))))
+
+      (defthm ,recognizer-of-view
+        (,recognizer (,view ,@fields))
+        :rule-classes
+        ((:rewrite :corollary (equal (,recognizer (,view ,@fields)) t))
+         (:forward-chaining :trigger-terms ((,view ,@fields))))
+        :hints
+        (("Goal"
+          :use ((:instance (:functional-instance lem/struct$a::recognizer-of-view-wrapper
+                                                 ,@fi-bindings)
+                           ,@(and (not (zp len-fields))
+                                  `((fields (list ,@fields)))))))))
+
+      (defthm-fi ,booleanp-of-equiv
+        (booleanp (,equiv ,name1 ,name2))
+        :rule-classes
+        ((:rewrite :corollary (equal (booleanp (,equiv ,name1 ,name2)) t))
+         (:type-prescription :typed-term (,equiv ,name1 ,name2)))
+        :theorem lem/struct$a::booleanp-of-equiv
+        :bindings ,fi-bindings)
+
+      ;; Congruences
+      (defequiv ,equiv
+        :hints
+        (("Goal"
+          :by (:functional-instance lem/struct$a::equiv-is-an-equivalence
+                                    ,@fi-bindings))))
+
+      (defthmd ,equiv-def
+        (equal (,equiv ,name1 ,name2)
+               (equal (,fixer ,name1) (,fixer ,name2)))
+        :rule-classes :definition
+        :hints
+        (("Goal"
+          :by (:functional-instance lem/struct$a::equiv-def
+                                    ,@fi-bindings))))
+
+      (defthm-fi ,equiv-when-equal-fixer
+        (implies (equal (,fixer ,name1) (,fixer ,name2))
+                 (,equiv ,name1 ,name2))
+        :theorem lem/struct$a::equiv-when-equal-fixer
+        :bindings ,fi-bindings)
+
+      (defthm-fi ,equiv-when-recognizer
+        (implies (and (,recognizer ,name1)
+                      (,recognizer ,name2))
+                 (equal (,equiv ,name1 ,name2)
+                        (equal ,name1 ,name2)))
+        :theorem lem/struct$a::equiv-when-recognizer
+        :bindings ,fi-bindings)
+
+      (defthm-fi ,fixer-when-recognizer
+        (implies (,recognizer ,name)
+                 (equal (,fixer ,name) ,name))
+        :theorem lem/struct$a::fixer-when-recognizer
+        :bindings ,fi-bindings)
+
+      (defthm-fi ,fixer-when-not-recognizer
+        (implies (not (,recognizer ,name))
+                 (equal (,fixer ,name) (,creator)))
+        :theorem lem/struct$a::fixer-when-not-recognizer
+        :bindings ,fi-bindings)
+
+      (defcong ,equiv equal (,fixer ,name) 1
+        :hints
+        (("Goal"
+          :by (:functional-instance lem/struct$a::equiv-implies-equal-fixer-1
+                                    ,@fi-bindings))))
+
+      (defthm-fi ,fixer-mod-equiv
+        (,equiv (,fixer ,name) ,name)
+        :theorem lem/struct$a::fixer-mod-equiv
+        :bindings ,fi-bindings)
+
+      ,@(loop$ :for accessor :in accessors
+              :as i :from 0 :to (1- len-fields)
+              :collect `(defcong ,equiv equal (,accessor ,name) 1
+                          :hints
+                          (("Goal"
+                            :use ((:instance (:functional-instance lem/struct$a::equiv-implies-equal-accessor-2
+                                                                   ,@fi-bindings)
+                                             (i ,i)
+                                             (struct ,name)
+                                             (struct-equiv ,name-equiv)))))))
+
+      ,@(loop$ :for updater :in updaters
+              :as equiv :in equivs
+              :as field :in fields
+              :as i :from 0 :to (1- len-fields)
+              :when equiv
+              :collect `(defcong ,equiv equal (,updater ,field ,name) 1
+                          :hints
+                          (("Goal"
+                            :use ((:instance (:functional-instance lem/struct$a::field-equiv-implies-equal-updater-2
+                                                                   ,@fi-bindings)
+                                             (i ,i)
+                                             (field ,field)
+                                             (field-equiv ,(symbolicate$ pkg-witness field "-EQUIV"))
+                                             (struct ,name)))))))
+
+      ,@(loop$ :for updater :in updaters
+              :as field :in fields
+              :as i :from 0 :to (1- len-fields)
+              :collect `(defcong ,equiv equal (,updater ,field ,name) 2
+                          :hints
+                          (("Goal"
+                            :use ((:instance (:functional-instance lem/struct$a::equiv-implies-equal-updater-3
+                                                                   ,@fi-bindings)
+                                             (i ,i)
+                                             (field ,field)
+                                             (struct ,name)
+                                             (struct-equiv ,name-equiv)))))))
+
+      ,@(loop$ :for i :from 1 :to len-fields
+              :as equiv :in equivs
+              :as j :from 0 :to (1- len-fields)
+              :when equiv
+              :collect `(defcong ,equiv equal (,view ,@fields) ,i
+                          :hints
+                          (("Goal"
+                            :in-theory (enable ,view
+                                               ,(symbolicate$ "ATOMIC-STOBJS" equiv "-RW-" j))))))
+
+      ;; Interface Theorems
+      ,@(loop$ :for accessor :in accessors
+              :as field-creator :in creators
+              :as initial-value :in initial-values
+              :as i :from 0 :to (1- len-fields)
+              :collect `(defthm ,(symbolicate$ pkg-witness accessor "-OF-" creator)
+                          (equal (,accessor (,creator))
+                                 ,(if field-creator
+                                      `(,field-creator)
+                                      initial-value))
+                          :hints
+                          (("Goal"
+                            :use ((:instance (:functional-instance lem/struct$a::accessor-of-creator
+                                                                   ,@fi-bindings)
+                                             (i ,i)))))))
+
+      ,@(loop$ :for accessor :in accessors
+              :as field :in fields
+              :as fixer :in fixers
+              :as i :from 0 :to (1- len-fields)
+              :collect `(defthm ,(symbolicate$ pkg-witness accessor "-OF-" view)
+                          (equal (,accessor (,view ,@fields))
+                                 ,(if fixer
+                                      `(,fixer ,field)
+                                      field))
+                          :hints
+                          (("Goal"
+                            :use ((:instance (:functional-instance lem/struct$a::accessor-of-view-wrapper
+                                                                   ,@fi-bindings)
+                                             (i ,i)
+                                             (fields (list ,@fields))))))))
+
+      ,@(loop$ :for updater :in updaters
+              :as field :in fields
+              :as fixer :in fixers
+              :as equiv :in equivs
+              :as i :from 0 :to (1- len-fields)
+              :collect (let ((field* (symbolicate$ pkg-witness field "*")))
+                         `(defthm ,(symbolicate$ pkg-witness updater "-OF-" view)
+                            (equal (,updater ,field* (,view ,@fields))
+                                   (,view ,@(update-nth i field* fields)))
+                            :hints
+                            (("Goal"
+                              :use ((:instance (:functional-instance lem/struct$a::updater-of-view-wrapper
+                                                                     ,@fi-bindings)
+                                               (i ,i)
+                                               (field ,field*)
+                                               (fields (list ,@fields)))))))))
+
+      (encapsulate ()
+        (local
+          (defthm nthcdr-of-update-nth
+            (implies (and (natp n)
+                          (natp i)
+                          (< i n))
+                     (equal (nthcdr n (update-nth i v x))
+                            (nthcdr n x)))))
+
+        (local
+          (defthm len-when-nthcdr
+            (implies (and (natp n)
+                          (atom (nthcdr n x))
+                          (nthcdr n x))
+                     (equal (len x) n))
+            :rule-classes
+            ((:forward-chaining :trigger-terms ((nthcdr n x))))))
+
+        (local
+          (defthm nthcdr-of-cons
+            (equal (nthcdr n (cons a d))
+                   (if (zp n)
+                       (cons a d)
+                       (nthcdr (1- n) d)))))
+
+        (local
+          (defthm len-of-cons
+            (equal (len (cons a d))
+                   (1+ (len d)))))
+
+        (local
+          (defthm nth-of-cons
+            (equal (nth n (cons a d))
+                   (if (zp n)
+                       a
+                       (nth (1- n) d)))))
+
+        (local
+          (in-theory
+            (e/d (acl2::nth-wog-rw
+                  acl2::update-nth-wog-rw
+                  rest-n
+                  ,@updaters
+                  ,view
+                  ,@accessors
+                  ,recognizer
+                  ,creator
+                  ,fixer)
+                 (len
+                  nthcdr
+                  nth
+                  update-nth))))
+
+        ,@(let ((accessors-applied (loop$ :for accessor :in accessors
+                                         :collect `(,accessor ,name))))
+            (loop$ :for updater :in updaters
+                  :as field :in fields
+                  :as field-recognizer :in recognizers
+                  :as field-fixer :in fixers
+                  :as field-equiv :in equivs
+                  :as i :from 0 :to (1- len-fields)
+                  :append
+                  `((local
+                      (defthm ,(symbolicate$ "ATOMIC-STOBJS" updater "-RW-LEMMA")
+                        (implies (and ,@(and field-recognizer
+                                             `((,field-recognizer ,field)))
+                                      (,recognizer ,name))
+                                 (equal (,updater ,field ,name)
+                                        (,view ,@(update-nth i field accessors-applied))))
+                        :rule-classes ()
+                        :hints
+                        ((acl2::equal-by-nths-wog-hint))))
+
+                    (defthm ,(symbolicate$ pkg-witness updater "-RW")
+                      (equal (,updater ,field ,name)
+                             (,view ,@(update-nth i field accessors-applied)))
+                      :rule-classes
+                      ((:rewrite :corollary (implies (syntaxp (not (and (consp ,name)
+                                                                        (eq (car ,name) ',view))))
+                                                     (equal (,updater ,field ,name)
+                                                            (,view ,@(update-nth i field accessors-applied))))))
+                      :hints
+                      (("Goal"
+                        :use ((:instance ,(symbolicate$ "ATOMIC-STOBJS" updater "-RW-LEMMA")
+                                         (,field ,(if field-fixer
+                                                      `(,field-fixer ,field)
+                                                      field))
+                                         (,name (,fixer ,name)))))))))))
+
+      ;; Extensionality
+      (defthmd ,extensionality
+        (implies (and (,recognizer ,name1)
+                      (,recognizer ,name2))
+                 (equal (equal ,name1 ,name2)
+                        (and ,@(loop$ :for accessor :in accessors
+                                     :collect `(equal (,accessor ,name1)
+                                                      (,accessor ,name2))))))
+        :rule-classes
+        ((:rewrite :corollary
+                   (implies (or (,recognizer ,name1)
+                                (,recognizer ,name2))
+                            (equal (equal ,name1 ,name2)
+                                   (and (,recognizer ,name1)
+                                        (,recognizer ,name2)
+                                        ,@(loop$ :for accessor :in accessors
+                                                :collect `(equal (,accessor (double-rewrite ,name1))
+                                                                 (,accessor (double-rewrite ,name2)))))))))
+        :hints
+        (("Goal"
+          :expand ((:free (i n struct1 struct2)
+                          (,equiv-rec i n struct1 struct2)))
+          :use ((:instance (:functional-instance lem/struct$a::struct-equality
+                                                 ,@fi-bindings)
+                           (struct1 ,name1)
+                           (struct2 ,name2))))))
+
+      ,@(and (not (zp len-fields))
+             `((defthm ,view-elim
+                 (implies (,recognizer ,name)
+                          (equal (,view ,@(loop$ :for accessor :in accessors
+                                                :collect `(,accessor ,name)))
+                                 ,name))
+                 :rule-classes :elim
+                 :hints
+                 (("Goal"
+                   :in-theory (enable ,extensionality))))))
+
+      (local
+        (defthm-fi field-copy-fi
+          t
+          :rule-classes ()
+          :theorem lem/struct$a::field-copy-rw
+          :bindings ,fi-bindings))
+
+      (local
+        (defthm copy-rec-fi
+          t
+          :rule-classes ()
+          :hints
+          (("Goal"
+            :in-theory (e/d (,copy-rec)
+                            (,fixer
+                             ,@accessors
+                             ,@updaters
+                             ,@(loop$ :for fixer :in fixers
+                                     :when fixer
+                                     :collect fixer)
+                             ,@(loop$ :for copy :in field-copiers
+                                     :when copy
+                                     :collect copy)))
+            :by (:functional-instance lem/struct$a::copy-rec
+                                      ,@fi-bindings)))))
+
+      (local
+        (defthm copy-fi
+          t
+          :rule-classes ()
+          :hints
+          (("Goal"
+            :expand ((:free (i n struct1 struct2)
+                            (,copy-rec i n struct1 struct2)))
+            :in-theory (e/d (,copy)
+                            (,fixer
+                             ,@accessors
+                             ,@updaters
+                             ,@(loop$ :for fixer :in fixers
+                                     :when fixer
+                                     :collect fixer)
+                             ,@(loop$ :for copy :in field-copiers
+                                     :when copy
+                                     :collect copy)))
+            :by (:functional-instance lem/struct$a::copy
+                                      ,@fi-bindings)))))
+
+      (verify-guards ,copy
+        :hints
+        (("Goal"
+          :use ((:instance (:functional-instance (:guard-theorem lem/struct$a::copy)
+                                                 ,@fi-bindings)
+                           (struct1 ,name1)
+                           (struct2 ,name2))))))
+
+      (defthm-fi ,recognizer-of-copy
+        (,recognizer (,copy ,name1 ,name2))
+        :rule-classes
+        ((:rewrite :corollary (equal (,recognizer (,copy ,name1 ,name2)) t))
+         (:forward-chaining :trigger-terms ((,copy ,name1 ,name2))))
+        :theorem lem/struct$a::recognizer-of-copy
+        :bindings ,fi-bindings)
+
+      (defcong ,equiv equal (,copy ,name1 ,name2) 1
+        :hints
+        (("Goal"
+          :by (:functional-instance lem/struct$a::equiv-implies-equal-copy-1
+                                    ,@fi-bindings))))
+
+      (defcong ,equiv equal (,copy ,name1 ,name2) 2
+        :hints
+        (("Goal"
+          :by (:functional-instance lem/struct$a::equiv-implies-equal-copy-2
+                                    ,@fi-bindings))))
+
+      (defthm-fi ,copy-rw
+        (equal (,copy ,name1 ,name2)
+               (,fixer ,name2))
+        :theorem lem/struct$a::copy-rw
+        :bindings ,fi-bindings)
+
+      (local
+        (defthm field-export-p-fi
+          t
+          :rule-classes ()
+          :hints
+          (("Goal"
+            :in-theory (enable equal
+                               ,@(loop$ :for i :from 0 :to (1- len-fields)
+                                       :as equiv :in equivs
+                                       :when equiv
+                                       :collect (symbolicate$ "ATOMIC-STOBJS" equiv "-RW-" i))
+                               ,@(loop$ :for recognizer :in recognizers
+                                       :as fixer :in fixers
+                                       :as equiv :in equivs
+                                       :when (member equiv '(iff))
+                                       :append (list recognizer
+                                                     fixer
+                                                     equiv)))
+            :by (:functional-instance lem/struct$a::field-export-p-of-field-export
+                                      ,@fi-bindings)))))
+
+      (local
+        (defthm exportp-rec-fi
+          t
+          :rule-classes ()
+          :hints
+          (("Goal"
+            :in-theory (e/d (,exportp-rec)
+                            (,@(loop$ :for recognizer :in recognizers
+                                     :when recognizer
+                                     :collect recognizer)
+                               ,@(loop$ :for exportp :in field-export-recognizers
+                                       :when exportp
+                                       :collect exportp)))
+            :by (:functional-instance lem/struct$a::exportp-rec
+                                      ,@fi-bindings)))))
+
+      (local
+        (defthm exportp-fi
+          t
+          :rule-classes ()
+          :hints
+          (("Goal"
+            :expand ((:free (i n x)
+                            (,exportp-rec i n x)))
+            :in-theory (e/d (len-when-true-listp
+                             ,exportp)
+                            (,@(loop$ :for recognizer :in recognizers
+                                     :when recognizer
+                                     :collect recognizer)
+                               ,@(loop$ :for exportp :in field-export-recognizers
+                                       :when exportp
+                                       :collect exportp)))
+            :by (:functional-instance lem/struct$a::exportp
+                                      ,@fi-bindings)))))
+
+      (local
+        (defthm export-rec-fi
+          t
+          :rule-classes ()
+          :hints
+          (("Goal"
+            :in-theory (e/d (,export-rec)
+                            (,@accessors
+                             ,@(loop$ :for fixer :in fixers
+                                     :when fixer
+                                     :collect fixer)
+                             ,@(loop$ :for export :in exports
+                                     :when export
+                                     :collect export)))
+            :by (:functional-instance lem/struct$a::export-rec
+                                      ,@fi-bindings)))))
+
+      (local
+        (defthm export-fi
+          t
+          :rule-classes ()
+          :hints
+          (("Goal"
+            :expand ((:free (i n x)
+                            (,export-rec i n x)))
+            :in-theory (e/d (,export)
+                            (,@accessors
+                             ,@(loop$ :for fixer :in fixers
+                                     :when fixer
+                                     :collect fixer)
+                             ,@(loop$ :for export :in exports
+                                     :when export
+                                     :collect export)))
+            :by (:functional-instance lem/struct$a::export
+                                      ,@fi-bindings)))))
+
+      (local
+        (defthm import-rec-fi
+          t
+          :rule-classes ()
+          :hints
+          (("Goal"
+            :in-theory (e/d (,import-rec)
+                            (,fixer
+                             ,@accessors
+                             ,@updaters
+                             ,@(loop$ :for fixer :in fixers
+                                     :when fixer
+                                     :collect fixer)
+                             ,@(loop$ :for import :in imports
+                                     :when import
+                                     :collect import)))
+            :by (:functional-instance lem/struct$a::import-rec
+                                      ,@fi-bindings)))))
+
+      (local
+        (defthm import-fi
+          t
+          :rule-classes ()
+          :hints
+          (("Goal"
+            :expand ((:free (i n x struct)
+                            (,import-rec i n x struct)))
+            :in-theory (e/d (,import
+                             ,extensionality
+                             ,exportp)
+                            ())
+            :by (:functional-instance lem/struct$a::import
+                                      ,@fi-bindings)))))
+
+      (verify-guards ,exportp
+        :hints
+        (("Goal"
+          :by (:functional-instance (:guard-theorem lem/struct$a::exportp)
+                                    ,@fi-bindings))))
+
+      (verify-guards ,export
+        :hints
+        (("Goal"
+          :by (:functional-instance (:guard-theorem lem/struct$a::export)
+                                    ,@fi-bindings))))
+
+      (verify-guards ,import
+        :hints
+        (("Goal"
+          :in-theory (enable ,exportp)
+          :use ((:instance (:functional-instance (:guard-theorem lem/struct$a::import)
+                                                 ,@fi-bindings)
+                           (export ,x)
+                           (struct ,name))))))
+
+      (defthm-fi ,exportp-tp
+        (booleanp (,exportp ,x))
+        :rule-classes
+        ((:rewrite :corollary (equal (booleanp (,exportp ,x)) t))
+         (:type-prescription :typed-term (,exportp ,x)))
+        :theorem lem/struct$a::exportp-tp
+        :bindings ,fi-bindings)
+
+      (defthm-fi ,exportp-cr
+        (implies (,exportp ,x)
+                 (and (consp ,x)
+                      (true-listp ,x)))
+        :rule-classes :compound-recognizer
+        :theorem lem/struct$a::exportp-cr
+        :bindings ,fi-bindings)
+
+      (defthm-fi ,exportp-of-export
+        (,exportp (,export ,name))
+        :rule-classes
+        ((:rewrite :corollary (equal (,exportp (,export ,name)) t))
+         (:forward-chaining :trigger-terms ((,export ,name))))
+        :theorem lem/struct$a::exportp-of-export
+        :bindings ,fi-bindings)
+
+      (defthm-fi ,recognizer-of-import
+        (,recognizer (,import ,x ,name))
+        :rule-classes
+        ((:rewrite :corollary (equal (,recognizer (,import ,x ,name)) t))
+         (:forward-chaining :trigger-terms ((,import ,x ,name))))
+        :theorem lem/struct$a::recognizer-of-import
+        :bindings ,fi-bindings)
+
+      (defcong ,equiv equal (,export ,name) 1
+        :hints
+        (("Goal"
+          :by (:functional-instance lem/struct$a::equiv-implies-equal-export-1
+                                    ,@fi-bindings))))
+
+      (defcong ,equiv equal (,import ,x ,name) 2
+        :hints
+        (("Goal"
+          :by (:functional-instance lem/struct$a::equiv-implies-equal-import-2
+                                    ,@fi-bindings))))
+
+      (defthm-fi ,import-ignores-2
+        (equal (,import ,x ,name)
+               (,import ,x :ignore))
+        :rule-classes
+        ((:rewrite :corollary (implies (syntaxp (not (equal ,name '':ignore)))
+                                       (equal (,import ,x ,name)
+                                              (,import ,x :ignore)))))
+        :theorem lem/struct$a::import-ignores-2
+        :bindings ,fi-bindings)
+
+      (defthm-fi ,export-of-import
+        (implies (,exportp ,x)
+                 (equal (,export (,import ,x ,name))
+                        ,x))
+        :theorem lem/struct$a::export-of-import
+        :bindings ,fi-bindings)
+
+      (defthm-fi ,import-of-export
+        (equal (,import (,export ,name1) ,name2)
+               (,fixer ,name1))
+        :theorem lem/struct$a::import-of-export
+        :bindings ,fi-bindings))))
+
+
+;;;; `DEFSTRUCT$A-FN'
+(defun defstruct$a-fn (form debug)
+  (declare (xargs :mode :program
+                  :guard (true-listp form)))
+  `(with-output
+     ,@(and (not debug)
+            *constructor-output*)
+     (make-event
+       (b* (((mv tmp property) (defstruct$a/parse-form ',form state))
+
+            (name (access struct$a-property property :name))
+            (field-stobj-properties (cdr (assoc :field-stobj-properties tmp)))
+            (pkg-witness (access struct$a-property property :pkg-witness))
+
+            (begin-label (symbolicate$ pkg-witness name "-BEGIN"))
+            (end-label (symbolicate$ pkg-witness name "-END"))
+            (theory (access struct$a-property property :theory))
+            (exportp (access struct$a-property property :exportp)))
+
+         `(progn
+            (deflabel ,begin-label)
+
+            ,@(let ((initial-values (access struct$a-property
+                                            property
+                                            :initial-values))
+                    (initial-value-vals (cdr (assoc :initial-value-vals tmp)))
+                    (world (w state)))
+                (loop$ :for initial-value :in initial-values
+                      :as initial-value-val :in initial-value-vals
+                      :as field-stobj-property :in field-stobj-properties
+                      :when (and (not field-stobj-property)
+                                 (not (getprop initial-value 'acl2::const
+                                               nil 'acl2::current-acl2-world
+                                               world)))
+                      :collect `(defconst ,initial-value ,initial-value-val)))
+
+            (encapsulate ()
+
+              ,@(defstruct$a/field-constraints tmp property)
+
+              (local
+                (deflabel end-of-prologue))
+
+              (local
+                (defthm len-when-true-listp
+                  (implies (and (true-listp x)
+                                x)
+                           (< 0 (len x)))
+                  :rule-classes :linear))
+
+              (local
+                (include-book "projects/atomic-stobjs/lemmas/struct/a" :dir :system))
+
+              (local
+                (include-book "projects/atomic-stobjs/lemmas/struct/equal-by-nths-wog" :dir :system))
+
+              (local
+                (table acl2::theory-invariant-table nil nil :clear))
+
+              (local
+                (in-theory
+                  (union-theories (current-theory 'acl2::ground-zero)
+                                  (set-difference-theories
+                                   (current-theory 'end-of-prologue)
+                                   (current-theory ',begin-label)))))
+
+              ,@(let ((field-absstobj-infos (cdr (assoc :field-absstobj-infos tmp))))
+                  (loop$ :for field-absstobj-info :in field-absstobj-infos
+                        :when field-absstobj-info
+                        :collect `(local
+                                    (in-theory
+                                      (enable ,@(strip-cars (cdr field-absstobj-info)))))))
+
+              ,@(let ((recognizers (access struct$a-property property :recognizers)))
+                  (loop$ :for recognizer :in recognizers
+                        :when recognizer
+                        :collect `(local
+                                    (in-theory
+                                      (enable (:e ,recognizer))))))
+
+              (local
+                (in-theory
+                  (e/d (acl2::nth-wog-rw
+                        acl2::update-nth-wog-rw)
+                       (,@(let ((recognizers (access struct$a-property property :recognizers))
+                                (fixers (access struct$a-property property :fixers))
+                                (equivs (access struct$a-property property :equivs)))
+                            (loop$ :for recognizer :in recognizers
+                                  :as fixer :in fixers
+                                  :as equiv :in equivs
+                                  :when (and recognizer
+                                             fixer
+                                             equiv)
+                                  :append (list recognizer
+                                                fixer
+                                                equiv)))))))
+
+              ,@(defstruct$a/make-defuns tmp property)
+
+              ,@(defstruct$a/make-theorems tmp property))
+
+            (deflabel ,end-label)
+
+            (deftheory-static ,theory
+              (union-theories
+               (strip-theory
+                (set-difference-theories
+                 (current-theory ',end-label)
+                 (current-theory ',begin-label)))
+               '((:e ,exportp))))
+
+            (in-theory
+              (union-theories (current-theory ',begin-label)
+                              (theory ',theory)))
+
+            (table stobj$a ',name ',property))))))
 
 
 ;;;; `DEFSTRUCT$A'
-(defmacro defstruct$a (&whole form struct &body body)
-  (declare (xargs :guard (struct$a-form-p form))
-           (ignore body))
-  (mv-let (fields recognizers fixers equivs stobjs
-                  initial-elements accessors updaters
-                  recognizer creator fixer equiv view
-                  pkg-witness pkg-witness-supplied-p debug)
-          (parse-form$a form)
-
-    `(with-output
-       ,@(and (not debug)
-              *constructor-output*)
-
-       (make-event
-         (let* ((struct ',struct)
-                (pkg-witness (pkg-witness-fix (if ',pkg-witness-supplied-p
-                                                  ',pkg-witness
-                                                  (current-package state))))
-                (fields ',fields)
-                (%fields (loop$ :for field :in fields
-                               :collect (symbolicate$ pkg-witness "%" field)))
-
-                (stobjs ',stobjs)
-                (world (w state))
-                (stobj-property-list (loop$ :for stobj :in stobjs
-                                           :collect (getprop stobj
-                                                             'acl2::stobj
-                                                             nil
-                                                             'acl2::current-acl2-world
-                                                             world)))
-                (absstobj-info-list (loop$ :for stobj :in stobjs
-                                          :collect (and (symbolp stobj)
-                                                        (getprop stobj
-                                                                 'acl2::absstobj-info
-                                                                 nil
-                                                                 'acl2::current-acl2-world
-                                                                 world))))
-                (stobj$a-property-list (loop$ :for stobj :in stobjs
-                                             :collect (stobj$a-property stobj world)))
-                (recognizers ',recognizers)
-                (recognizers (loop$ :for recognizer :in recognizers
-                                   :as stobj$a-property :in stobj$a-property-list
-                                   :collect (cond
-                                              (recognizer)
-                                              (stobj$a-property
-                                               (access stobj$a-property stobj$a-property :recognizer)))))
-                (guard-recognizers (loop$ :for stobj-property :in stobj-property-list
-                                         :as recognizer :in recognizers
-                                         :collect (if stobj-property
-                                                      (caadr stobj-property)
-                                                      recognizer)))
-                (creators (loop$ :for stobj$a-property :in stobj$a-property-list
-                                :collect (cond
-                                           (stobj$a-property
-                                            (access stobj$a-property stobj$a-property :creator)))))
-                (fixer-alist (table-alist 'fixer world))
-                (fixers ',fixers)
-                (fixers (loop$ :for fixer :in fixers
-                              :as stobj :in stobjs
-                              :as stobj$a-property :in stobj$a-property-list
-                              :collect (cond
-                                         (fixer)
-                                         (stobj$a-property
-                                          (access stobj$a-property stobj$a-property :fixer))
-                                         (t
-                                          (cdr (assoc stobj fixer-alist))))))
-                (equivs ',equivs)
-                (equivs (loop$ :for equiv :in equivs
-                              :as stobj :in stobjs
-                              :as stobj$a-property :in stobj$a-property-list
-                              :collect (cond
-                                         (equiv)
-                                         (stobj$a-property
-                                          (access stobj$a-property stobj$a-property :equiv))
-                                         (t
-                                          'equal))))
-                (initial-element-names (loop$ :for field :in fields
-                                             :as stobj-property :in stobj-property-list
-                                             :collect (and (not stobj-property)
-                                                           (symbolicate$ pkg-witness "*" struct "-" field "-INITIAL-ELEMENT*"))))
-                (initial-elements (loop$ :for initial-element-name :in initial-element-names
-                                        :as creator :in creators
-                                        :collect (if creator
-                                                     `(,creator)
-                                                     initial-element-name)))
-
-                (recognizer ',recognizer)
-                (creator ',creator)
-                (fixer ',fixer)
-                (equiv ',equiv)
-                (view ',view)
-                (accessors ',accessors)
-                (updaters ',updaters)
-
-                ;; Interface Symbols
-                (recognizer (or recognizer
-                                (symbolicate$ pkg-witness struct (make-predicate-suffix struct))))
-                (creator (or creator
-                             (symbolicate$ pkg-witness "CREATE-" struct)))
-                (fixer (or fixer
-                           (symbolicate$ pkg-witness struct "-FIX")))
-                (equiv (or equiv
-                           (symbolicate$ pkg-witness struct "-EQUIV")))
-                (view (or view
-                          (symbolicate$ pkg-witness struct "-VIEW")))
-                (accessors (loop$ :for field :in fields
-                                 :as accessor :in accessors
-                                 :collect (or accessor
-                                              (symbolicate$ pkg-witness struct "-" field))))
-                (updaters (loop$ :for field :in fields
-                                :as updater :in updaters
-                                :collect (or updater
-                                             (symbolicate$ pkg-witness struct "-" field "-SET"))))
-
-                ;; Prologue
-                (struct-begin (symbolicate$ pkg-witness struct "-BEGIN"))
-                (struct-end (symbolicate$ pkg-witness struct "-END"))
-                (defconst-forms (loop$ :for initial-element-name :in initial-element-names
-                                      :as initial-element :in ',initial-elements
-                                      :as stobj-property :in stobj-property-list
-                                      :when initial-element-name
-                                      :collect `(defconst ,initial-element-name ',initial-element)))
-                (prologue
-                 `((deflabel ,struct-begin)
-
-                   ,@defconst-forms))
-
-                ;; Theorem Names
-                (true-listp-of-cons (symbolicate$ "ATOMIC-STOBJS" "TRUE-LISTP-OF-CONS"))
-                (true-listp-of-update-nth (symbolicate$ "ATOMIC-STOBJS" "TRUE-LISTP-OF-UPDATE-NTH"))
-                (len-of-cons (symbolicate$ "ATOMIC-STOBJS" "LEN-OF-CONS"))
-                (nth-of-cons (symbolicate$ "ATOMIC-STOBJS" "NTH-OF-CONS"))
-
-                (recognizer-tp (symbolicate$ pkg-witness recognizer "-TP"))
-                (recognizer-cr (symbolicate$ pkg-witness recognizer "-CR"))
-                (recognizer-of-creator (symbolicate$ pkg-witness recognizer "-OF-" creator))
-                (recognizer-of-fixer (symbolicate$ pkg-witness recognizer "-OF-" fixer))
-                (recognizer-of-view (symbolicate$ pkg-witness recognizer "-OF-" view))
-
-                (fixer-tp (symbolicate$ pkg-witness fixer "-TP"))
-                (fixer-when-recognizer (symbolicate$ pkg-witness fixer "-WHEN-" recognizer))
-                (fixer-when-not-recognizer (symbolicate$ pkg-witness fixer "-WHEN-NOT-" recognizer))
-
-                (equiv-tp (symbolicate$ pkg-witness equiv "-TP"))
-                (fixer-mod-equiv (symbolicate$ pkg-witness fixer "-MOD-" equiv))
-                (equiv-when-not-recognizer (symbolicate$ pkg-witness equiv "-WHEN-NOT-" recognizer))
-
-                (view-tp (symbolicate$ pkg-witness view "-TP"))
-                (view-elim (symbolicate$ pkg-witness view "-ELIM"))
-                (equal-of-view (symbolicate$ pkg-witness "EQUAL-OF-" view))
-
-                (%struct (symbolicate$ pkg-witness "%" struct))
-                (struct-equal (symbolicate$ pkg-witness struct "-EQUAL"))
-                (struct-equal-fc (symbolicate$ pkg-witness struct-equal "-FC"))
-
-                ;; Epilogue
-                (struct-theory (symbolicate$ pkg-witness struct "-THEORY"))
-                (struct-aggressive (symbolicate$ pkg-witness struct "-AGGRESSIVE"))
-                (epilogue
-                 `((in-theory
-                     (enable ,@(loop$ :for updater :in updaters
-                                     :collect (symbolicate$ pkg-witness updater "-RW"))))
-
-                   (deflabel ,struct-end)
-
-                   (deftheory-static ,struct-theory
-                     (set-difference-theories
-                      (set-difference-theories
-                       (current-theory ',struct-end)
-                       (current-theory ',struct-begin))
-                      ',(append
-                         (list recognizer
-                               creator
-                               fixer
-                               equiv
-                               view
-                               struct-equal)
-                         accessors
-                         updaters)))
-
-                   (deftheory-static ,struct-aggressive
-                     ',(append
-                        (loop$ :for i :from 1 :to (len fields)
-                              :as recognizer :in recognizers
-                              :when recognizer
-                              :collect (symbolicate$ pkg-witness view "-WHEN-NOT-" recognizer "-" i))
-                        (loop$ :for accessor :in accessors
-                              :collect (symbolicate$ pkg-witness accessor "-WHEN-NOT-" recognizer))))
-
-                   (in-theory
-                     (union-theories (current-theory ',struct-begin)
-                                     (theory ',struct-theory)))))
-
-                (body
-                 `(encapsulate ()
-
-                    (local
-                      (defthm ,true-listp-of-cons
-                        (equal (true-listp (cons a d))
-                               (true-listp d))))
-
-                    (local
-                      (defthm ,true-listp-of-update-nth
-                        (implies (force (true-listp list))
-                                 (true-listp (update-nth key val list)))))
-
-                    (local
-                      (defthm ,len-of-cons
-                        (equal (len (cons a d))
-                               (1+ (len d)))))
-
-                    (local
-                      (defthm ,nth-of-cons
-                        (equal (nth n (cons a d))
-                               (if (zp n)
-                                   a
-                                   (nth (1- n) d)))))
-
-                    ,@(loop$ :for i :from 1 :to (len fields)
-                            :as field :in fields
-                            :as recognizer :in recognizers
-                            :as initial-element :in initial-elements
-                            :as initial-element-name :in initial-element-names
-                            :when recognizer
-                            :collect `(local
-                                        (defthm ,(symbolicate$ "ATOMIC-STOBJS" recognizer "-CONSTRAINTS-" i)
-                                          (and (booleanp (,recognizer ,field))
-                                               (,recognizer ,initial-element))
-                                          :rule-classes
-                                          ((:rewrite :corollary
-                                                     (booleanp (,recognizer ,field)))
-                                           ,@(and (not initial-element-name)
-                                                  `((:rewrite :corollary
-                                                              (,recognizer ,initial-element))))))))
-
-                    ,@(loop$ :for i :from 1 :to (len fields)
-                            :as field :in fields
-                            :as initial-element :in initial-elements
-                            :as recognizer :in recognizers
-                            :as fixer :in fixers
-                            :when (and recognizer
-                                       fixer)
-                            :collect `(local
-                                        (defthm ,(symbolicate$ "ATOMIC-STOBJS" fixer "-CONSTRAINTS-" i)
-                                          (and (,recognizer (,fixer ,field))
-                                               (implies (,recognizer ,field)
-                                                        (equal (,fixer ,field)
-                                                               ,field))
-                                               (implies (not (,recognizer ,field))
-                                                        (equal (,fixer ,field)
-                                                               ,initial-element))))))
-
-                    ,@(loop$ :for i :from 1 :to (len fields)
-                            :as equiv :in equivs
-                            :as %field :in %fields
-                            :as field :in fields
-                            :as fixer :in fixers
-                            :when fixer
-                            :collect `(local
-                                        (defthm ,(symbolicate$ "ATOMIC-STOBJS" equiv "-CONSTRAINTS-" i)
-                                          (equal (,equiv ,%field ,field)
-                                                 (equal (,fixer ,%field)
-                                                        (,fixer ,field)))
-                                          :hints
-                                          (("Goal"
-                                            :in-theory (enable ,equiv))))))
-
-                    (local
-                      (deflabel end-of-prologue))
-
-                    (local
-                      (include-book "std/lists/nth" :dir :system))
-
-                    (local
-                      (table acl2::theory-invariant-table nil nil :clear))
-
-                    (local
-                      (in-theory
-                        (union-theories (current-theory 'acl2::ground-zero)
-                                        (set-difference-theories
-                                         (universal-theory 'end-of-prologue)
-                                         (universal-theory ',struct-begin)))))
-
-                    ,@(loop$ :for stobj-property :in stobj-property-list
-                            :as recognizer :in recognizers
-                            :as fixer :in fixers
-                            :as equiv :in equivs
-                            :when (and (not stobj-property)
-                                       recognizer
-                                       fixer
-                                       equiv)
-                            :collect `(local
-                                        (in-theory
-                                          (disable ,recognizer
-                                                   ,fixer
-                                                   ,equiv))))
-
-                    ,@(loop$ :for absstobj-info :in absstobj-info-list
-                            :when absstobj-info
-                            :collect `(local
-                                        (in-theory
-                                          (enable ,@(strip-cars (cdr absstobj-info))))))
-
-                    (local
-                      (in-theory
-                        (disable len
-                                 nth
-                                 update-nth)))
-
-                    ,@(let ((exec-recognizers (loop$ :for recognizer :in recognizers
-                                                    :when recognizer
-                                                    :collect `(:e ,recognizer))))
-                        (and exec-recognizers
-                             `((local
-                                 (in-theory
-                                   (enable ,@exec-recognizers))))))
-
-                    (defun ,recognizer (,struct)
-                      (declare (xargs :guard t))
-                      (and (true-listp ,struct)
-                           (= (len ,struct) ,(len fields))
-                           ,@(loop$ :for i :from 0 :to (1- (len fields))
-                                   :as recognizer :in recognizers
-                                   :when recognizer
-                                   :collect `(,recognizer (nth ,i ,struct)))
-                           t))
-
-                    (defun-nx ,creator ()
-                      (declare (xargs :guard t))
-                      (list ,@initial-elements))
-
-                    (defun ,fixer (,struct)
-                      (declare (xargs :guard (,recognizer ,struct)))
-                      (if (,recognizer ,struct)
-                          ,struct
-                          (,creator)))
-
-                    (defun ,equiv (,%struct ,struct)
-                      (declare (xargs :guard (and (,recognizer ,%struct)
-                                                  (,recognizer ,struct))))
-                      (equal (,fixer ,%struct)
-                             (,fixer ,struct)))
-
-                    (defun-nx ,view (,@fields)
-                      (declare (xargs :guard ,(let* ((guard (loop$ :for field :in fields
-                                                                  :as recognizer :in recognizers
-                                                                  :when recognizer
-                                                                  :collect `(,recognizer ,field))))
-                                                (cond
-                                                  ((null guard)
-                                                   't)
-                                                  ((null (cdr guard))
-                                                   (car guard))
-                                                  (t
-                                                   (cons 'and guard))))))
-                      (let (,@(loop$ :for field :in fields
-                                    :as fixer :in fixers
-                                    :when fixer
-                                    :collect `(,field (,fixer ,field))))
-                        (list ,@fields)))
-
-                    ,@(loop$ :for i :from 0 :to (1- (len fields))
-                            :as field-fixer :in fixers
-                            :as accessor :in accessors
-                            :collect `(defun ,accessor (,struct)
-                                        (declare (xargs :guard (,recognizer ,struct)))
-                                        (let ((,struct (,fixer ,struct)))
-                                          ,(if field-fixer
-                                               `(,field-fixer (nth ,i ,struct))
-                                               `(nth ,i ,struct)))))
-
-                    ,@(loop$ :for i :from 0 :to (1- (len fields))
-                            :as field :in fields
-                            :as guard-recognizer :in guard-recognizers
-                            :as field-fixer :in fixers
-                            :as updater :in updaters
-                            :collect `(defun ,updater (,field ,struct)
-                                        (declare (xargs :guard ,(if guard-recognizer
-                                                                    `(and (,guard-recognizer ,field)
-                                                                          (,recognizer ,struct))
-                                                                    `(,recognizer ,struct))))
-                                        (let (,@(and field-fixer
-                                                     `((,field (,field-fixer ,field))))
-                                              (,struct (,fixer ,struct)))
-                                          (update-nth ,i ,field ,struct))))
-
-                    ;; `RECOGNIZER'
-                    (defthm ,recognizer-tp
-                      (booleanp (,recognizer ,struct))
-                      :rule-classes :type-prescription)
-
-                    (defthm ,recognizer-cr
-                      (implies (,recognizer ,struct)
-                               ,(if (consp fields)
-                                    `(and (consp ,struct)
-                                          (true-listp ,struct))
-                                    `(null ,struct)))
-                      :rule-classes :compound-recognizer)
-
-                    (defthm ,recognizer-of-creator
-                      (,recognizer (,creator)))
-
-                    (defthm ,recognizer-of-fixer
-                      (,recognizer (,fixer ,struct))
-                      :hints
-                      (("Goal"
-                        :in-theory (disable ,recognizer
-                                            ,creator))))
-
-                    (defthm ,recognizer-of-view
-                      (,recognizer (,view ,@fields)))
-
-                    ;; `FIXER'
-                    (defthm ,fixer-tp
-                      ,(if (consp fields)
-                           `(and (consp (,fixer ,struct))
-                                 (true-listp (,fixer ,struct)))
-                           `(null (,fixer ,struct)))
-                      :rule-classes :type-prescription)
-
-                    (defthm ,fixer-when-recognizer
-                      (implies (,recognizer ,struct)
-                               (equal (,fixer ,struct)
-                                      ,struct))
-                      :hints
-                      (("Goal"
-                        :in-theory (disable ,recognizer))))
-
-                    (defthm ,fixer-when-not-recognizer
-                      (implies (not (,recognizer ,struct))
-                               (equal (,fixer ,struct)
-                                      (,creator)))
-                      :hints
-                      (("Goal"
-                        :in-theory (disable ,recognizer))))
-
-                    ;; `EQUIV'
-                    (defthm ,equiv-tp
-                      (booleanp (,equiv ,%struct ,struct))
-                      :rule-classes :type-prescription)
-
-                    (defequiv ,equiv
-                      :hints
-                      (("Goal"
-                        :in-theory (disable ,fixer))))
-
-                    (defcong ,equiv equal (,fixer ,struct) 1
-                      :hints
-                      (("Goal"
-                        :in-theory (disable ,fixer))))
-
-                    (defthm ,fixer-mod-equiv
-                      (,equiv (,fixer ,struct) ,struct)
-                      :hints
-                      (("Goal"
-                        :in-theory (disable ,fixer))))
-
-                    (defthm ,equiv-when-not-recognizer
-                      (implies (not (,recognizer ,struct))
-                               (,equiv ,struct (,creator)))
-                      :hints
-                      (("Goal"
-                        :in-theory (disable ,fixer))))
-
-                    ;; `VIEW'
-                    (defthm ,view-tp
-                      ,(if (consp fields)
-                           `(and (consp (,view ,@fields))
-                                 (true-listp (,view ,@fields)))
-                           `(null (,view)))
-                      :rule-classes :type-prescription)
-
-                    ,@(loop$ :for equiv :in equivs
-                            :as i :from 1 :to (len fields)
-                            :when (not (eq equiv 'equal))
-                            :collect `(defcong ,equiv equal (,view ,@fields) ,i))
-
-                    ,@(loop$ :for i :from 1 :to (len fields)
-                            :as j :from 0 :to (1- (len fields))
-                            :as field :in fields
-                            :as recognizer :in recognizers
-                            :as initial-element :in initial-elements
-                            :when recognizer
-                            :collect `(defthmd ,(symbolicate$ pkg-witness view "-WHEN-NOT-" recognizer "-" i)
-                                        (implies (not (,recognizer ,field))
-                                                 (equal (,view ,@fields)
-                                                        (,view ,@(update-nth j initial-element fields))))))
-
-                    ,@(and (consp fields)
-                           `((defthm ,view-elim
-                               (implies (,recognizer ,struct)
-                                        (equal (,view ,@(loop$ :for accessor :in accessors
-                                                              :collect `(,accessor ,struct)))
-                                               ,struct))
-                               :rule-classes
-                               (:rewrite
-                                :elim)
-                               :hints
-                               ((acl2::equal-by-nths-hint)))))
-
-                    ,@(and (consp fields)
-                           `((defthm ,equal-of-view
-                               (equal (equal (,view ,@fields) (,view ,@%fields))
-                                      ,(let ((body (loop$ :for equiv :in equivs
-                                                         :as field :in fields
-                                                         :as %field :in %fields
-                                                         :collect `(,equiv ,field ,%field))))
-                                         (if (consp (cdr body))
-                                             (cons 'and body)
-                                             (car body)))))))
-
-                    ;; `ACCESSORS'
-                    ,@(loop$ :for recognizer :in recognizers
-                            :as accessor :in accessors
-                            :when recognizer
-                            :collect `(defthm ,(symbolicate$ pkg-witness recognizer "-OF-" accessor)
-                                        (,recognizer (,accessor ,struct))
-                                        :rule-classes
-                                        (:rewrite
-                                         :type-prescription)))
-
-                    ,@(loop$ :for accessor :in accessors
-                            :collect `(defcong ,equiv equal (,accessor ,struct) 1))
-
-                    ,@(loop$ :for accessor :in accessors
-                            :as initial-element :in initial-elements
-                            :collect `(defthmd ,(symbolicate$ pkg-witness accessor "-WHEN-NOT-" recognizer)
-                                        (implies (not (,recognizer ,struct))
-                                                 (equal (,accessor ,struct)
-                                                        ,initial-element))))
-
-                    ,@(loop$ :for accessor :in accessors
-                            :as initial-element :in initial-elements
-                            :collect `(defthm ,(symbolicate$ pkg-witness accessor "-OF-" creator)
-                                        (equal (,accessor (,creator))
-                                               ,initial-element)))
-
-                    ,@(loop$ :for field :in fields
-                            :as fixer :in fixers
-                            :as accessor :in accessors
-                            :collect `(defthm ,(symbolicate$ pkg-witness accessor "-OF-" view)
-                                        (equal (,accessor (,view ,@fields))
-                                               ,(if fixer
-                                                    `(,fixer ,field)
-                                                    field))))
-
-                    ;; `UPDATERS'
-                    ,@(let ((arguments (loop$ :for accessor :in accessors
-                                             :collect `(,accessor (double-rewrite ,struct)))))
-                        (loop$ :for i :from 0 :to (1- (len fields))
-                              :as field :in fields
-                              :as updater :in updaters
-                              :collect `(defthmd ,(symbolicate$ pkg-witness updater "-RW")
-                                          (implies (syntaxp (not (and (consp ,struct)
-                                                                      (eq (car ,struct) ',view))))
-                                                   (equal (,updater ,field ,struct)
-                                                          (,view ,@(update-nth i field arguments))))
-                                          :hints
-                                          ((acl2::equal-by-nths-hint)))))
-
-                    ,@(loop$ :for i :from 0 :to (1- (len fields))
-                            :as %field :in %fields
-                            :as updater :in updaters
-                            :collect `(defthm ,(symbolicate$ pkg-witness updater "-OF-" view)
-                                        (equal (,updater ,%field (,view ,@fields))
-                                               (,view ,@(update-nth i %field fields)))
-                                        :hints
-                                        ((acl2::equal-by-nths-hint))))
-
-                    ;; `STRUCT-EQUAL'
-                    (defun-nx ,struct-equal (,%struct ,struct)
-                      (declare (xargs :guard t
-                                      :verify-guards nil))
-                      (and (,recognizer ,%struct)
-                           (,recognizer ,struct)
-                           ,@(loop$ :for accessor :in accessors
-                                   :collect `(equal (,accessor ,%struct)
-                                                    (,accessor ,struct)))))
-
-                    (table equality ',struct ',struct-equal)
-
-                    (defthm ,struct-equal-fc
-                      (implies (,struct-equal ,%struct ,struct)
-                               (equal ,%struct ,struct))
-                      :rule-classes
-                      ((:forward-chaining :trigger-terms
-                                          ((,struct-equal ,%struct ,struct))
-                                          :corollary
-                                          (implies t
-                                                   (implies (,struct-equal ,%struct ,struct)
-                                                            (equal ,%struct ,struct)))))
-                      :hints
-                      ((acl2::equal-by-nths-hint)
-                       ,@(and (consp fields)
-                              `(("Subgoal 1"
-                                 :cases ,(loop$ :for i :from 0 :to (1- (len fields))
-                                               :collect `(equal acl2::n ,i)))))))))
-
-                (stobj$a-property (make struct$a-property
-                                        :name struct
-                                        :recognizer recognizer
-                                        :creator creator
-                                        :fixer fixer
-                                        :equiv equiv
-                                        :fields fields
-                                        :recognizers recognizers
-                                        :initial-elements initial-element-names
-                                        :fixers fixers
-                                        :equivs equivs
-                                        :stobjs stobjs
-                                        :accessors accessors
-                                        :updaters updaters
-                                        :view view)))
-
-           `(progn
-              ,@prologue
-
-              ,body
-
-              ,@epilogue
-
-              (table stobj$a ',struct ',stobj$a-property)))))))
+(defmacro defstruct$a
+    (&whole form
+       name
+     &body body)
+  (declare (xargs :guard t)
+           (ignore name))
+  (b* (((mv kvl &)
+        (defstruct$a/split-body body))
+       (debug (let ((debug (assoc-keyword :debug kvl)))
+                (and debug
+                     (second debug)))))
+    (defstruct$a-fn form debug)))

@@ -31,6 +31,7 @@
 (set-verify-guards-eagerness 2)
 
 #|
+(include-book "equal-by-nths-wog")
 (include-book "c")
 (include-book "a")
 |#

@@ -204,14 +204,14 @@
 (defun recognizer-rec (i n x)
   (declare (xargs :guard (and (natp i)
                               (natp n)
-                              (<= (+ i n) (n)))
+                              (equal (+ i n) (n)))
                   :type-prescription :none
                   :measure (acl2-count n)))
   (if (or (zp n)
           (not (natp i))
-          (< (n) (+ i n)))
+          (not (equal (+ i n) (n))))
       t
-      (and (field-recognizer i (nth-without-guard i x))
+      (and (field-recognizer i (nth-wog i x))
            (recognizer-rec (1+ i) (1- n) x))))
 
 (defun recognizer (x)
@@ -223,12 +223,12 @@
 (defun creator-rec (i n)
   (declare (xargs :guard (and (natp i)
                               (natp n)
-                              (<= (+ i n) (n)))
+                              (equal (+ i n) (n)))
                   :type-prescription :none
                   :measure (acl2-count n)))
   (if (or (zp n)
           (not (natp i))
-          (< (n) (+ i n)))
+          (not (equal (+ i n) (n))))
       (name)
       (cons (initial-value i)
             (creator-rec (1+ i) (1- n)))))
@@ -259,9 +259,11 @@
                               (recognizer struct))
                   :verify-guards nil
                   :type-prescription :none))
-  (let ((i (nfix i))
-        (struct (fixer struct)))
-    (field-fixer i (nth-without-guard i struct))))
+  (let ((struct (fixer struct)))
+    (if (and (natp i)
+             (< i (n)))
+        (field-fixer i (nth-wog i struct))
+        (nth-wog i struct))))
 
 (defun updater (i field struct)
   (declare (xargs :guard (and (natp i)
@@ -270,23 +272,25 @@
                               (recognizer struct))
                   :verify-guards nil
                   :type-prescription :none))
-  (let ((i (nfix i))
-        (field (field-fixer i field))
+  (let ((field (field-fixer i field))
         (struct (fixer struct)))
-    (fixer (update-nth-without-guard i field struct))))
+    (if (and (natp i)
+             (< i (n)))
+        (fixer (update-nth-wog i field struct))
+        (update-nth-wog i field struct))))
 
 (defun view-wrapper-rec (i n fields)
   (declare (xargs :guard (and (natp i)
                               (natp n)
-                              (<= (+ i n) (n))
+                              (equal (+ i n) (n))
                               (recognizer-rec i n fields))
                   :type-prescription :none
                   :measure (acl2-count n)))
   (if (or (zp n)
           (not (natp i))
-          (< (n) (+ i n)))
+          (not (equal (+ i n) (n))))
       (name)
-      (cons (field-fixer i (nth-without-guard i fields))
+      (cons (field-fixer i (nth-wog i fields))
             (view-wrapper-rec (1+ i) (1- n) fields))))
 
 (defun view-wrapper (fields)
@@ -299,7 +303,7 @@
 (defun equiv-rec (i n struct1 struct2)
   (declare (xargs :guard (and (natp i)
                               (natp n)
-                              (<= (+ i n) (n))
+                              (equal (+ i n) (n))
                               (recognizer struct1)
                               (recognizer struct2))
                   :verify-guards nil
@@ -307,7 +311,7 @@
                   :measure (acl2-count n)))
   (if (or (zp n)
           (not (natp i))
-          (< (n) (+ i n)))
+          (not (equal (+ i n) (n))))
       t
       (and (equal (accessor i struct1)
                   (accessor i struct2))
@@ -357,7 +361,7 @@
     (implies (and (natp i)
                   (natp j)
                   (natp n)
-                  (<= (+ j n) (n)))
+                  (equal (+ j n) (n)))
              (equal (nthcdr i (creator-rec j n))
                     (cond
                       ((< i n)
@@ -372,7 +376,7 @@
   (defthm car-of-creator-rec
     (implies (and (natp i)
                   (natp n)
-                  (<= (+ i n) (n)))
+                  (equal (+ i n) (n)))
              (equal (car (creator-rec i n))
                     (and (< 0 n)
                          (initial-value i))))))
@@ -382,7 +386,7 @@
     (implies (and (natp i)
                   (natp j)
                   (natp n)
-                  (<= (+ j n) (n)))
+                  (equal (+ j n) (n)))
              (equal (nth i (creator-rec j n))
                     (and (< i n)
                          (initial-value (+ i j)))))
@@ -394,7 +398,7 @@
   (defthm recognizer-rec-of-creator-rec
     (implies (and (natp i)
                   (natp n)
-                  (<= (+ i n) (n)))
+                  (equal (+ i n) (n)))
              (recognizer-rec i n (creator-rec 0 (n))))))
 
 (defthm recognizer-of-creator
@@ -415,8 +419,8 @@
                   (natp j)
                   (natp n)
                   (<= j i)
-                  (< i (+ j n))
-                  (<= (+ j n) (n))
+                  (< i (n))
+                  (equal (+ j n) (n))
                   (recognizer-rec j n struct))
              (field-recognizer i (nth i struct)))
     :rule-classes ()
@@ -451,7 +455,7 @@
     (implies (and (natp i)
                   (natp j)
                   (natp n)
-                  (<= (+ j n) (n))
+                  (equal (+ j n) (n))
                   (field-recognizer i field)
                   (recognizer-rec j n struct))
              (recognizer-rec j n (update-nth i field struct)))
@@ -466,14 +470,16 @@
                 (< i (n)))
            (recognizer (updater i field struct)))
   :rule-classes
-  ((:rewrite :corollary (equal (recognizer (updater i field struct)) t))
+  ((:rewrite :corollary (implies (and (natp i)
+                                      (< i (n)))
+                                 (equal (recognizer (updater i field struct)) t)))
    (:forward-chaining :trigger-terms ((updater i field struct)))))
 
 (local
   (defthm nthcdr-of-view-wrapper-rec
     (implies (and (natp i)
                   (natp n)
-                  (<= (+ i n) (n)))
+                  (equal (+ i n) (n)))
              (equal (nthcdr n (view-wrapper-rec i n fields))
                     (name)))))
 
@@ -481,7 +487,7 @@
   (defthm car-of-view-wrapper-rec
     (implies (and (natp i)
                   (natp n)
-                  (<= (+ i n) (n)))
+                  (equal (+ i n) (n)))
              (equal (car (view-wrapper-rec i n fields))
                     (and (< 0 n)
                          (field-fixer i (nth i fields)))))
@@ -495,7 +501,7 @@
                   (natp j)
                   (natp n)
                   (< i n)
-                  (<= (+ j n) (n)))
+                  (equal (+ j n) (n)))
              (equal (nth i (view-wrapper-rec j n fields))
                     (field-fixer (+ i j) (nth (+ i j) fields))))
     :hints
@@ -506,7 +512,7 @@
   (defthm recognizer-rec-of-view-wrapper-rec
     (implies (and (natp i)
                   (natp n)
-                  (<= (+ i n) (n)))
+                  (equal (+ i n) (n)))
              (recognizer-rec i n (view-wrapper-rec 0 (n) struct)))
     :hints
     (("Goal"
@@ -576,7 +582,7 @@
   (defthm equiv-rec-bad-arg-3
     (implies (and (natp i)
                   (natp n)
-                  (<= (+ i n) (n))
+                  (equal (+ i n) (n))
                   (not (recognizer struct1)))
              (equal (equiv-rec i n struct1 struct2)
                     (equiv-rec i n (creator) struct2)))
@@ -589,7 +595,7 @@
   (defthm equiv-rec-bad-arg-4
     (implies (and (natp i)
                   (natp n)
-                  (<= (+ i n) (n))
+                  (equal (+ i n) (n))
                   (not (recognizer struct2)))
              (equal (equiv-rec i n struct1 struct2)
                     (equiv-rec i n struct1 (creator))))
@@ -667,7 +673,7 @@
   (defthm equiv-rec-of-fixer-3
     (implies (and (natp i)
                   (natp n)
-                  (<= (+ i n) (n)))
+                  (equal (+ i n) (n)))
              (equal (equiv-rec i n (fixer struct1) struct2)
                     (equiv-rec i n struct1 struct2)))))
 
@@ -675,20 +681,20 @@
   (defthm equiv-rec-of-fixer-4
     (implies (and (natp i)
                   (natp n)
-                  (<= (+ i n) (n)))
+                  (equal (+ i n) (n)))
              (equal (equiv-rec i n struct1 (fixer struct2))
                     (equiv-rec i n struct1 struct2)))))
 
 (defthm equiv-rec-reflexive
   (implies (and (natp i)
                 (natp n)
-                (<= (+ i n) (n)))
+                (equal (+ i n) (n)))
            (equiv-rec i n x x)))
 
 (defthmd equiv-rec-symmetric
   (implies (and (natp i)
                 (natp n)
-                (<= (+ i n) (n)))
+                (equal (+ i n) (n)))
            (equal (equiv-rec i n x y)
                   (equiv-rec i n y x)))
   :rule-classes
@@ -700,7 +706,7 @@
 (defthm equiv-rec-transitive
   (implies (and (natp i)
                 (natp n)
-                (<= (+ i n) (n))
+                (equal (+ i n) (n))
                 (equiv-rec i n x y)
                 (equiv-rec i n y z))
            (equiv-rec i n x z))
@@ -709,176 +715,175 @@
   (("Goal"
     :in-theory (disable accessor))))
 
-(local
-  (encapsulate ()
-    (local
-      (defun equiv-rec/shim (i n struct1 struct2)
-        (declare (xargs :guard t
-                        :verify-guards nil
-                        :measure (acl2-count n)
-                        :type-prescription :none))
-        (if (or (zp n)
-                (not (natp i)))
-            t
-            (and (equal (nth-without-guard i struct1)
-                        (nth-without-guard i struct2))
-                 (equiv-rec/shim (1+ i) (1- n) struct1 struct2)))))
+(encapsulate ()
+  (local
+    (defun equiv-rec/shim (i n struct1 struct2)
+      (declare (xargs :guard t
+                      :verify-guards nil
+                      :measure (acl2-count n)
+                      :type-prescription :none))
+      (if (or (zp n)
+              (not (natp i)))
+          t
+          (and (equal (nth-wog i struct1)
+                      (nth-wog i struct2))
+               (equiv-rec/shim (1+ i) (1- n) struct1 struct2)))))
 
-    (local
-      (defthm len-of-true-list-fix
-        (equal (len (true-list-fix x))
-               (len x))))
+  (local
+    (defthm len-of-true-list-fix
+      (equal (len (true-list-fix x))
+             (len x))))
 
-    (local
-      (defthm len-when-nthcdr-true-atom
-        (implies (and (natp n)
-                      (nthcdr n x)
-                      (atom (nthcdr n x)))
-                 (equal (len x) n))
-        :rule-classes
-        ((:forward-chaining :trigger-terms ((nthcdr n x))))))
+  (local
+    (defthm len-when-nthcdr-true-atom
+      (implies (and (natp n)
+                    (nthcdr n x)
+                    (atom (nthcdr n x)))
+               (equal (len x) n))
+      :rule-classes
+      ((:forward-chaining :trigger-terms ((nthcdr n x))))))
 
-    (local
-      (defthm struct-when-atom
-        (implies (and (equal (nthcdr n struct1) (name))
-                      (natp n)
-                      (atom struct1))
-                 (and (equal struct1 (name))
-                      (equal n 0)))
-        :rule-classes :forward-chaining))
+  (local
+    (defthm struct-when-atom
+      (implies (and (equal (nthcdr n struct1) (name))
+                    (natp n)
+                    (atom struct1))
+               (and (equal struct1 (name))
+                    (equal n 0)))
+      :rule-classes :forward-chaining))
 
-    (local
-      (defthm cdr-last-rw
-        (equal (cdr (last x))
-               (and (consp x)
-                    (nthcdr (len x) x)))))
+  (local
+    (defthm cdr-last-rw
+      (equal (cdr (last x))
+             (and (consp x)
+                  (nthcdr (len x) x)))))
 
-    (local
-      (defthm nth-of-true-list-fix
-        (equal (nth i (true-list-fix l))
-               (nth i l))))
+  (local
+    (defthm nth-of-true-list-fix
+      (equal (nth i (true-list-fix l))
+             (nth i l))))
 
-    (local
-      (defthm equiv-rec/shim-of-true-list-fix-3
-        (equal (equiv-rec/shim i n (true-list-fix struct1) struct2)
-               (equiv-rec/shim i n struct1 struct2))))
+  (local
+    (defthm equiv-rec/shim-of-true-list-fix-3
+      (equal (equiv-rec/shim i n (true-list-fix struct1) struct2)
+             (equiv-rec/shim i n struct1 struct2))))
 
-    (local
-      (defthm equiv-rec/shim-of-true-list-fix-4
-        (equal (equiv-rec/shim i n struct1 (true-list-fix struct2))
-               (equiv-rec/shim i n struct1 struct2))))
+  (local
+    (defthm equiv-rec/shim-of-true-list-fix-4
+      (equal (equiv-rec/shim i n struct1 (true-list-fix struct2))
+             (equiv-rec/shim i n struct1 struct2))))
 
-    (local
-      (defthm recognizer-rec-of-true-list-fix
-        (equal (recognizer-rec i n (true-list-fix struct))
-               (recognizer-rec i n struct))))
+  (local
+    (defthm recognizer-rec-of-true-list-fix
+      (equal (recognizer-rec i n (true-list-fix struct))
+             (recognizer-rec i n struct))))
 
-    (local
-      (defthm nth-equal-when-equiv-rec/shim
-        (implies (and (natp i)
-                      (natp j)
-                      (natp n)
-                      (<= j i)
-                      (< i (+ j n))
-                      (equiv-rec/shim j n struct1 struct2))
-                 (equal (nth i struct1)
-                        (nth i struct2)))
-        :rule-classes ()))
+  (local
+    (defthm nth-equal-when-equiv-rec/shim
+      (implies (and (natp i)
+                    (natp j)
+                    (natp n)
+                    (<= j i)
+                    (< i (+ j n))
+                    (equiv-rec/shim j n struct1 struct2))
+               (equal (nth i struct1)
+                      (nth i struct2)))
+      :rule-classes ()))
 
-    (local
-      (defun cdr-cdr-ind (x y)
-        (declare (xargs :guard t
-                        :verify-guards nil))
-        (if (or (atom x)
-                (atom y))
-            (list x y)
-            (cdr-cdr-ind (cdr x) (cdr y)))))
+  (local
+    (defun cdr-cdr-ind (x y)
+      (declare (xargs :guard t
+                      :verify-guards nil))
+      (if (or (atom x)
+              (atom y))
+          (list x y)
+          (cdr-cdr-ind (cdr x) (cdr y)))))
 
-    (local
-      (defthm subgoal-8-lemma-3
-        (implies (and (consp struct1)
-                      (consp struct2)
-                      (equal (true-list-fix struct1)
-                             (true-list-fix struct2)))
-                 (equal (equal struct1 struct2)
-                        (equal (cdr (last struct1))
-                               (cdr (last struct2)))))
-        :rule-classes ()
-        :hints
-        (("Goal"
-          :induct (cdr-cdr-ind struct1 struct2)))))
-
-    (local
-      (include-book "std/lists/nth" :dir :system))
-
-    (local
-      (defthm subgoal-8-lemma-2
-        (implies (and (equal (len struct1) (n))
-                      (true-listp struct1)
-                      (recognizer-rec 0 (n) struct1)
-                      (equal (len struct2) (n))
-                      (true-listp struct2)
-                      (recognizer-rec 0 (n) struct2)
-                      (equiv-rec/shim 0 (n) struct1 struct2))
-                 (equal struct1 struct2))
-        :rule-classes ()
-        :hints
-        ((acl2::equal-by-nths-hint)
-         ("Subgoal 1"
-          :do-not-induct t
-          :use ((:instance nth-equal-when-equiv-rec/shim
-                           (i acl2::n)
-                           (j 0)
-                           (n (n))))))))
-
-    (local
-      (defthm subgoal-8-lemma-1
-        (implies (and (equal (nthcdr (n) struct1) (name))
-                      (recognizer-rec 0 (n) struct1)
-                      (not (equal struct1 struct2))
-                      (equal (nthcdr (n) struct2) (name))
-                      (recognizer-rec 0 (n) struct2))
-                 (not (equiv-rec/shim 0 (n) struct1 struct2)))
-        :hints
-        (("Goal"
-          :use ((:instance subgoal-8-lemma-2
-                           (struct1 (true-list-fix struct1))
-                           (struct2 (true-list-fix struct2)))
-                subgoal-8-lemma-3)))))
-
-    (local
-      (defthm equiv-rec/shim-rw
-        (implies (and (natp i)
-                      (natp n)
-                      (<= (+ i n) (n))
-                      (recognizer struct1)
-                      (recognizer struct2))
-                 (equal (equiv-rec i n struct1 struct2)
-                        (equiv-rec/shim i n struct1 struct2)))))
-
-    (local
-      (defthm subgoal-8
-        (implies (and (equal (nthcdr (n) struct1) (name))
-                      (recognizer-rec 0 (n) struct1)
-                      (not (equal struct1 struct2))
-                      (equal (nthcdr (n) struct2) (name))
-                      (recognizer-rec 0 (n) struct2))
-                 (not (equiv-rec 0 (n) struct1 struct2)))))
-
-    (local
-      (in-theory
-        (disable equiv-rec/shim-rw)))
-
-    (defthmd struct-equality
-      (implies (or (recognizer struct1)
-                   (recognizer struct2))
+  (local
+    (defthm subgoal-8-lemma-3
+      (implies (and (consp struct1)
+                    (consp struct2)
+                    (equal (true-list-fix struct1)
+                           (true-list-fix struct2)))
                (equal (equal struct1 struct2)
-                      (and (recognizer struct1)
-                           (recognizer struct2)
-                           (equiv-rec 0 (n) struct1 struct2))))
+                      (equal (cdr (last struct1))
+                             (cdr (last struct2)))))
+      :rule-classes ()
       :hints
       (("Goal"
-        :do-not-induct t)))))
+        :induct (cdr-cdr-ind struct1 struct2)))))
+
+  (local
+    (include-book "std/lists/nth" :dir :system))
+
+  (local
+    (defthm subgoal-8-lemma-2
+      (implies (and (equal (len struct1) (n))
+                    (true-listp struct1)
+                    (recognizer-rec 0 (n) struct1)
+                    (equal (len struct2) (n))
+                    (true-listp struct2)
+                    (recognizer-rec 0 (n) struct2)
+                    (equiv-rec/shim 0 (n) struct1 struct2))
+               (equal struct1 struct2))
+      :rule-classes ()
+      :hints
+      ((acl2::equal-by-nths-hint)
+       ("Subgoal 1"
+        :do-not-induct t
+        :use ((:instance nth-equal-when-equiv-rec/shim
+                         (i acl2::n)
+                         (j 0)
+                         (n (n))))))))
+
+  (local
+    (defthm subgoal-8-lemma-1
+      (implies (and (equal (nthcdr (n) struct1) (name))
+                    (recognizer-rec 0 (n) struct1)
+                    (not (equal struct1 struct2))
+                    (equal (nthcdr (n) struct2) (name))
+                    (recognizer-rec 0 (n) struct2))
+               (not (equiv-rec/shim 0 (n) struct1 struct2)))
+      :hints
+      (("Goal"
+        :use ((:instance subgoal-8-lemma-2
+                         (struct1 (true-list-fix struct1))
+                         (struct2 (true-list-fix struct2)))
+              subgoal-8-lemma-3)))))
+
+  (local
+    (defthm equiv-rec/shim-rw
+      (implies (and (natp i)
+                    (natp n)
+                    (equal (+ i n) (n))
+                    (recognizer struct1)
+                    (recognizer struct2))
+               (equal (equiv-rec i n struct1 struct2)
+                      (equiv-rec/shim i n struct1 struct2)))))
+
+  (local
+    (defthm subgoal-8
+      (implies (and (equal (nthcdr (n) struct1) (name))
+                    (recognizer-rec 0 (n) struct1)
+                    (not (equal struct1 struct2))
+                    (equal (nthcdr (n) struct2) (name))
+                    (recognizer-rec 0 (n) struct2))
+               (not (equiv-rec 0 (n) struct1 struct2)))))
+
+  (local
+    (in-theory
+      (disable equiv-rec/shim-rw)))
+
+  (defthmd struct-equality
+    (implies (or (recognizer struct1)
+                 (recognizer struct2))
+             (equal (equal struct1 struct2)
+                    (and (recognizer struct1)
+                         (recognizer struct2)
+                         (equiv-rec 0 (n) struct1 struct2))))
+    :hints
+    (("Goal"
+      :do-not-induct t))))
 
 (local
   (in-theory
@@ -955,7 +960,7 @@
   (defthm view-wrapper-elim-lemma
     (implies (and (natp i)
                   (natp n)
-                  (<= (+ i n) (n))
+                  (equal (+ i n) (n))
                   (recognizer fields))
              (equiv-rec i n
                         (view-wrapper fields)
@@ -984,7 +989,7 @@
   (defthm cdr-of-view-wrapper-rec
     (implies (and (natp i)
                   (natp n)
-                  (<= (+ i n) (n)))
+                  (equal (+ i n) (n)))
              (equal (cdr (view-wrapper-rec i n fields))
                     (and (< 0 n)
                          (view-wrapper-rec (1+ i) (1- n) fields))))))
@@ -995,7 +1000,7 @@
                   (natp j)
                   (natp n)
                   (< i j)
-                  (<= (+ j n) (n)))
+                  (equal (+ j n) (n)))
              (equal (view-wrapper-rec j n (update-nth i field fields))
                     (view-wrapper-rec j n fields)))
     :hints
@@ -1008,7 +1013,7 @@
                   (natp j)
                   (natp n)
                   (< i n)
-                  (<= (+ j n) (n))
+                  (equal (+ j n) (n))
                   (field-recognizer (+ i j) field))
              (equal (update-nth i field (view-wrapper-rec j n fields))
                     (view-wrapper-rec j n (update-nth (+ i j) field fields))))
@@ -1229,14 +1234,14 @@
 (defun copy-rec (i n struct1 struct2)
   (declare (xargs :guard (and (natp i)
                               (natp n)
-                              (<= (+ i n) (n))
+                              (equal (+ i n) (n))
                               (recognizer struct1)
                               (recognizer struct2))
                   :type-prescription :none
                   :measure (acl2-count n)))
   (if (or (zp n)
           (not (natp i))
-          (< (n) (+ i n)))
+          (not (equal (+ i n) (n))))
       (fixer struct1)
       (let* ((field1 (accessor i struct1))
              (field2 (accessor i struct2))
@@ -1263,10 +1268,10 @@
                   (natp j)
                   (natp n)
                   (< i (n))
-                  (<= (+ j n) (n)))
+                  (equal (+ j n) (n)))
              (equal (accessor i (copy-rec j n struct1 struct2))
                     (if (and (<= j i)
-                             (< i (+ j n)))
+                             (< i (n)))
                         (accessor i struct2)
                         (accessor i struct1))))))
 
@@ -1393,13 +1398,13 @@
 (defun exportp-rec (i n x)
   (declare (xargs :guard (and (natp i)
                               (natp n)
-                              (<= (+ i n) (n)))
+                              (equal (+ i n) (n)))
                   :type-prescription :none
                   :measure (acl2-count n)))
   (cond
     ((or (zp n)
          (not (natp i))
-         (< (n) (+ i n)))
+         (not (equal (+ i n) (n))))
      (null x))
     ((atom x)
      nil)
@@ -1415,33 +1420,12 @@
   (defthm exportp-rec-fc
     (implies (and (natp i)
                   (natp n)
-                  (force (<= (+ i n) (n)))
+                  (equal (+ i n) (n))
                   (exportp-rec i n x))
              (and (true-listp x)
                   (equal (len x) n)))
     :rule-classes
     ((:forward-chaining :trigger-terms ((exportp-rec i n x))))))
-
-
-;;;; `EXPORTP'
-(defun exportp (x)
-  (declare (xargs :guard t
-                  :type-prescription :none))
-  (and (consp x)
-       (equal (car x) (name))
-       (exportp-rec 0 (n) (cdr x))))
-
-(defthm exportp-tp
-  (booleanp (exportp x))
-  :rule-classes
-  ((:rewrite :corollary (equal (booleanp (exportp x)) t))
-   (:type-prescription :typed-term (exportp x))))
-
-(defthm exportp-cr
-  (implies (exportp x)
-           (and (consp x)
-                (true-listp x)))
-  :rule-classes :compound-recognizer)
 
 (local
   (defthm field-export-p-of-nth-when-exportp-rec-lemma
@@ -1449,7 +1433,7 @@
                   (natp j)
                   (natp n)
                   (< i n)
-                  (<= (+ j n) (n))
+                  (equal (+ j n) (n))
                   (exportp-rec j n x))
              (field-export-p (+ i j) (nth i x)))
     :rule-classes ()))
@@ -1465,18 +1449,61 @@
                      (j 0)
                      (n (n)))))))
 
+(local
+  (defthm len-when-exportp-rec
+    (implies (and (natp i)
+                  (natp n)
+                  (force (equal (+ i n) (n)))
+                  (exportp-rec i n x))
+             (equal (len x) n))
+    :rule-classes
+    ((:forward-chaining :trigger-terms ((exportp-rec i n x))))))
+
+
+;;;; `EXPORTP'
+(defun exportp (x)
+  (declare (xargs :guard t
+                  :type-prescription :none))
+  (and (consp x)
+       (equal (car x) (name))
+       (true-listp x)
+       (equal (len x) (1+ (n)))
+       (exportp-rec 0 (n) (cdr x))))
+
+(defthm exportp-tp
+  (booleanp (exportp x))
+  :rule-classes
+  ((:rewrite :corollary (equal (booleanp (exportp x)) t))
+   (:type-prescription :typed-term (exportp x))))
+
+(defthm exportp-cr
+  (implies (exportp x)
+           (and (consp x)
+                (true-listp x)))
+  :rule-classes :compound-recognizer)
+
+(local
+  (defthm len-when-exportp
+    (implies (exportp x)
+             (equal (len x) (1+ (n))))
+    :hints
+    (("Goal"
+      :expand ((len x))
+      :in-theory (disable nthcdr
+                          len)))))
+
 
 ;;;; `EXPORT-REC'
 (defun export-rec (i n struct)
   (declare (xargs :guard (and (natp i)
                               (natp n)
-                              (<= (+ i n) (n))
+                              (equal (+ i n) (n))
                               (recognizer struct))
                   :type-prescription :none
                   :measure (acl2-count n)))
   (if (or (zp n)
           (not (natp i))
-          (< (n) (+ i n)))
+          (not (equal (+ i n) (n))))
       ()
       (let* ((field (accessor i struct))
              (field-export (field-export i field)))
@@ -1492,15 +1519,28 @@
 (defthm exportp-rec-of-export-rec
   (implies (and (natp i)
                 (natp n)
-                (<= (+ i n) (n)))
+                (equal (+ i n) (n)))
            (exportp-rec i n (export-rec i n struct))))
 
 (defcong equiv equal (export-rec i n struct) 3)
 
+(local
+  (defthm nthcdr-of-export-rec
+    (implies (and (natp i)
+                  (natp j)
+                  (natp n)
+                  (equal (+ i n) (n)))
+             (equal (nthcdr j (export-rec i n struct))
+                    (and (< j n)
+                         (export-rec (+ i j) (- n j) struct))))
+    :hints
+    (("Goal"
+      :induct (dec-inc-dec-ind j i n)))))
+
 (defthm len-of-export-rec
   (implies (and (natp i)
                 (natp n)
-                (<= (+ i n) (n)))
+                (equal (+ i n) (n)))
            (equal (len (export-rec i n struct))
                   n)))
 
@@ -1508,7 +1548,7 @@
   (defthm car-of-export-rec
     (implies (and (natp j)
                   (natp n)
-                  (<= (+ j n) (n)))
+                  (equal (+ j n) (n)))
              (equal (car (export-rec j n struct))
                     (and (< 0 n)
                          (field-export j (accessor j struct)))))))
@@ -1518,7 +1558,7 @@
                 (natp j)
                 (natp n)
                 (< i n)
-                (<= (+ j n) (n)))
+                (equal (+ j n) (n)))
            (equal (nth i (export-rec j n struct))
                   (field-export (+ i j) (accessor (+ i j) struct))))
   :hints
@@ -1551,14 +1591,14 @@
 (defun import-rec (i n list struct)
   (declare (xargs :guard (and (natp i)
                               (natp n)
-                              (<= (+ i n) (n))
+                              (equal (+ i n) (n))
                               (exportp-rec i n list)
                               (recognizer struct))
                   :type-prescription :none
                   :measure (acl2-count list)))
   (if (or (zp n)
           (not (natp i))
-          (< (n) (+ i n))
+          (not (equal (+ i n) (n)))
           (atom list))
       (fixer struct)
       (let* ((field (accessor i struct))
@@ -1608,11 +1648,11 @@
                   (natp j)
                   (natp n)
                   (< i (n))
-                  (<= (+ j n) (n))
+                  (equal (+ j n) (n))
                   (exportp-rec j n list))
              (equal (import-rec j n list (updater i field struct))
                     (if (and (<= j i)
-                             (< i (+ j n)))
+                             (< i (n)))
                         (import-rec j n list struct)
                         (updater i field (import-rec j n list struct)))))))
 
@@ -1621,11 +1661,11 @@
                 (natp j)
                 (natp n)
                 (< i (n))
-                (<= (+ j n) (n))
+                (equal (+ j n) (n))
                 (exportp-rec j n list))
            (equal (accessor i (import-rec j n list struct))
                   (if (and (<= j i)
-                           (< i (+ j n)))
+                           (< i (n)))
                       (field-import i (nth (- i j) list) :ignore)
                       (accessor i struct))))
   :hints
@@ -1639,8 +1679,8 @@
                               (recognizer struct))
                   :type-prescription :none))
   (if (exportp export)
-      (let* ((list (cdr export))
-             (struct (fixer struct)))
+      (let ((list (cdr export))
+            (struct (fixer struct)))
         (import-rec 0 (n) list struct))
       (creator)))
 
@@ -1676,12 +1716,19 @@
                  a
                  (nth (1- n) d)))))
 
+  (local
+    (in-theory
+      (disable exportp
+               export-rec)))
+
   (defthm export-of-import
     (implies (exportp export)
              (equal (export (import export struct))
                     export))
     :hints
-    ((acl2::equal-by-nths-hint))))
+    ((acl2::equal-by-nths-hint)
+     ("Subgoal 1"
+      :in-theory (enable exportp)))))
 
 (defthm import-of-export
   (equal (import (export struct1) struct2)

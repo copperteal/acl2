@@ -45,7 +45,9 @@
                defthm-fi
                strip-theory
                legal-variable-listp
-               legal-constant-listp)
+               legal-constant-listp
+               nth-wog
+               update-nth-wog)
              '(<<
                nat-equiv
 
@@ -57,6 +59,7 @@
                doublets-to-alist
                rev
                list-equiv
+               rest-n
 
                b*
                def-b*-binder
@@ -191,8 +194,8 @@
    (union-eq *common-lisp-symbols-from-main-lisp-package*
              *acl2-exports*
              '(collect-constraint-info
-               nth-without-guard
-               update-nth-without-guard
+               nth-wog
+               update-nth-wog
                rest-n))
    '(export
      import)))

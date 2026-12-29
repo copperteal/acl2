@@ -29,10 +29,9 @@
 
 (in-package "ACL2")
 
-(encapsulate ()
-  (local
-    (include-book "std/lists/nthcdr" :dir :system))
+(include-book "list-defuns")
 
+(encapsulate ()
   (local
     (include-book "std/lists/update-nth" :dir :system))
 
@@ -44,42 +43,5 @@
 
   (make-event
     `(std::defredundant
-       :names (rest-n
-               nthcdr-of-update-nth
+       :names (nthcdr-of-update-nth
                nth-when-too-large))))
-
-
-(defun nth-without-guard (n l)
-  (declare (xargs :guard (natp n)))
-  (if (atom l)
-      nil
-      (if (zp n)
-          (car l)
-          (nth-without-guard (- n 1) (cdr l)))))
-
-(defthm nth-without-guard-rw
-  (equal (nth-without-guard n l)
-         (nth n l)))
-
-(in-theory
-  (disable nth-without-guard))
-
-
-(defun update-nth-without-guard (key val l)
-  (declare (type (integer 0 *) key))
-  (let ((l (and (consp l) l)))
-    (cond
-      ((zp key)
-       (cons val
-             (cdr l)))
-      (t (cons (car l)
-               (update-nth-without-guard (1- key)
-                                         val
-                                         (cdr l)))))))
-
-(defthm update-nth-without-guard-rw
-  (equal (update-nth-without-guard key val l)
-         (update-nth key val l)))
-
-(in-theory
-  (disable update-nth-without-guard))

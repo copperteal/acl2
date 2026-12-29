@@ -86,15 +86,18 @@
   (f0 :recognizer natp
       :fixer nfix
       :equiv nat-equiv
-      :initial-element 0)
+      :initial-value 0)
   (f1 :recognizer symbolp
       :fixer null-symbol-fix
       :equiv null-symbol-equiv
-      :initial-element nil)
+      :initial-value nil)
   (f2 :recognizer stringp
       :fixer string-fix
       :equiv string-equiv
-      :initial-element ""))
+      :initial-value ""))
+
+(atomic-stobjs::defstruct$a fr$a/small
+  (f0) (f1) (f2) (f3))
 
 (atomic-stobjs::defstruct$a fr$a/big
   (f0) (f1) (f2) (f3)

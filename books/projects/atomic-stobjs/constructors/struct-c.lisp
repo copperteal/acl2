@@ -44,7 +44,7 @@
 (defconst *defstruct$c/field-keywords*
   '(:element-type :initial-value :recognizer :accessor :updater))
 
-(defconst *defstruct$c/body-keywords$c*
+(defconst *defstruct$c/body-keywords*
   '(:inline :memoizable :executable
     :recognizer :creator :view
     :pkg-witness :debug))
@@ -251,11 +251,11 @@
                "Invalid stobj name: ~x0." name))
        ((mv kvl fds) (defstruct$c/split-body body))
        ((unless (and (keyword-value-listp kvl)
-                     (subsetp (evens kvl) *defstruct$c/body-keywords$c* :test 'eq)))
+                     (subsetp (evens kvl) *defstruct$c/body-keywords* :test 'eq)))
         (mv-er 2 hard 'defstruct$c
                "Invalid form: ~x0.~%~
                 The valid body keywords are ~x1"
-               form *defstruct$c/body-keywords$c*))
+               form *defstruct$c/body-keywords*))
 
        (pkg-witness (let ((suppliedp (assoc-keyword :pkg-witness kvl)))
                       (pkg-witness-fix (if suppliedp
@@ -433,15 +433,16 @@
 
        (recognizer-rec (cdr (assoc :recognizer-rec tmp)))
        (creator-rec (cdr (assoc :creator-rec tmp)))
-       (view-wrapper-rec (cdr (assoc :view-wrapper-rec tmp))))
+       (view-wrapper-rec (cdr (assoc :view-wrapper-rec tmp)))
+       (len-fields (len fields)))
 
     `((lem/struct$c::n (lambda ()
-                         ,(len fields)))
+                         ,len-fields))
       (lem/struct$c::field-recognizer (lambda (i x)
                                         (case i
                                           ,@(loop$ :for i
                                                   :from 0
-                                                  :to (1- (len fields))
+                                                  :to (1- len-fields)
                                                   :as element-type :in element-types
                                                   :as field-recognizer$a :in recognizers$a
                                                   :collect `(,i
@@ -453,7 +454,7 @@
                                      (case i
                                        ,@(loop$ :for i
                                                :from 0
-                                               :to (1- (len fields))
+                                               :to (1- len-fields)
                                                :as initial-value :in initial-values
                                                :as field-creator$a :in creators$a
                                                :collect `(,i
@@ -468,7 +469,7 @@
                                 (case i
                                   ,@(loop$ :for i
                                           :from 0
-                                          :to (1- (len fields))
+                                          :to (1- len-fields)
                                           :as accessor :in accessors
                                           :collect `(,i
                                                      (,accessor struct)))
@@ -477,7 +478,7 @@
                                (case i
                                  ,@(loop$ :for i
                                          :from 0
-                                         :to (1- (len fields))
+                                         :to (1- len-fields)
                                          :as updater :in updaters
                                          :collect `(,i
                                                     (,updater field struct)))
@@ -486,7 +487,7 @@
       (lem/struct$c::view-wrapper (lambda (fields)
                                     (,view ,@(loop$ :for i
                                                    :from 0
-                                                   :to (1- (len fields))
+                                                   :to (1- len-fields)
                                                    :collect `(nth ,i fields))))))))
 
 
@@ -518,12 +519,12 @@
                   (not (natp i))
                   (< ,len-fields (+ i n)))
               t
-              (and (let ((x (nth i ,name)))
-                     (declare (ignorable x))
-                     ,(b* ((pair (assoc 'lem/struct$c::field-recognizer fi-bindings))
-                           (lform (second pair))
-                           (case-statement (third lform)))
-                        case-statement))
+              (and ,(b* ((pair (assoc 'lem/struct$c::field-recognizer fi-bindings))
+                         (lform (second pair))
+                         (lform (append (take 2 lform)
+                                        '((declare (ignorable i x)))
+                                        (nthcdr 2 lform))))
+                      `(,lform i (nth i ,name)))
                    (,recognizer-rec (+ 1 i)
                                     (+ -1 n)
                                     ,name)))))
@@ -540,8 +541,10 @@
               ()
               (cons ,(b* ((pair (assoc 'lem/struct$c::initial-value fi-bindings))
                           (lform (second pair))
-                          (case-statement (third lform)))
-                       case-statement)
+                          (lform (append (take 2 lform)
+                                         '((declare (ignorable i)))
+                                         (nthcdr 2 lform))))
+                       `(,lform i))
                     (,creator-rec (+ 1 i) (+ -1 n))))))
 
       (local
@@ -878,7 +881,7 @@
                 (deflabel end-of-prologue))
 
               (local
-                (include-book "../lemmas/struct/c"))
+                (include-book "projects/atomic-stobjs/lemmas/struct/c" :dir :system))
 
               (local
                 (include-book "std/lists/nth" :dir :system))

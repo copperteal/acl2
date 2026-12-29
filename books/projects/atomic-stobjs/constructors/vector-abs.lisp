@@ -650,7 +650,6 @@
        (export-acc (symbolicate$ pkg-witness export "-ACC"))
        (import (access vector$abs-property property$abs :import))
        (import-rec (symbolicate$ pkg-witness import "-REC"))
-       (import$inline (symbolicate$ pkg-witness import "$INLINE"))
 
        (%name (cdr (assoc :%name tmp)))
 
@@ -737,7 +736,7 @@
         (in-theory
           (disable ,fixer)))
 
-      (defun ,equiv-rec (,b ,%name ,name)
+      (defun-inline ,equiv-rec (,b ,%name ,name)
         (declare (xargs :stobjs (,%name ,name)
                         :guard (and (natp ,b)
                                     (<= ,b ,(if resizable
@@ -768,7 +767,7 @@
         (in-theory
           (disable ,equiv-rec)))
 
-      (defun-inline ,equiv (,%name ,name)
+      (defun ,equiv (,%name ,name)
         (declare (xargs :stobjs (,%name ,name)
                         :type-prescription :none))
         ,(if resizable
@@ -791,7 +790,7 @@
         (in-theory
           (disable ,equiv)))
 
-      (defun ,copy-rec (,b ,%name ,name)
+      (defun-inline ,copy-rec (,b ,%name ,name)
         (declare (xargs :stobjs (,%name ,name)
                         :guard (and (natp ,b)
                                     (<= ,b ,(if resizable
@@ -841,7 +840,7 @@
         (in-theory
           (disable ,copy-rec)))
 
-      (defun-inline ,copy (,%name ,name)
+      (defun ,copy (,%name ,name)
         (declare (xargs :stobjs (,%name ,name)
                         :type-prescription :none))
         (let* ((,l ,(if resizable
@@ -868,7 +867,7 @@
         (in-theory
           (disable ,copy)))
 
-      (defun ,export-acc (,b ,acc ,name)
+      (defun-inline ,export-acc (,b ,acc ,name)
         (declare (xargs :stobjs ,name
                         :guard (and (natp ,b)
                                     (,exportp-rec$a ,acc)
@@ -901,7 +900,7 @@
         (("Goal"
           :in-theory (enable ,export-acc$a))))
 
-      (verify-guards ,export-acc
+      (verify-guards ,(symbolicate$ pkg-witness export-acc "$INLINE")
         :hints
         (("Goal"
           :in-theory (enable ,exportp-rec$a))))
@@ -910,7 +909,7 @@
         (in-theory
           (disable ,export-acc)))
 
-      (defun-inline ,export (,name)
+      (defun ,export (,name)
         (declare (xargs :stobjs ,name
                         :type-prescription :none))
         (cons ',name$a
@@ -934,7 +933,7 @@
         (in-theory
           (disable ,export)))
 
-      (defun ,import-rec (,l ,i ,name)
+      (defun-inline ,import-rec (,l ,i ,name)
         (declare (xargs :stobjs ,name
                         :guard (and (,exportp-rec$a ,l)
                                     (natp ,i)
@@ -972,7 +971,7 @@
           :in-theory (enable ,import-rec$a
                              ,exportp-rec$a))))
 
-      (verify-guards ,import-rec
+      (verify-guards ,(symbolicate$ pkg-witness import-rec "$INLINE")
         :hints
         (("Goal"
           :in-theory (enable ,exportp-rec$a))))
@@ -981,7 +980,7 @@
         (in-theory
           (disable ,import-rec)))
 
-      (defun-inline ,import (,x ,name)
+      (defun ,import (,x ,name)
         (declare (xargs :stobjs ,name
                         :guard (,exportp$a ,x)
                         :verify-guards nil
@@ -1006,7 +1005,7 @@
                            ,exportp$a)
                           (,import$a-ignores-2)))))
 
-      (verify-guards ,import$inline
+      (verify-guards ,import
         :hints
         (("Goal"
           :in-theory (enable ,exportp$a))))

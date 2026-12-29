@@ -735,46 +735,45 @@
            (equiv-rec bound x z))
   :rule-classes ())
 
-(local
-  (encapsulate ()
-    (local
-      (defthm zero-len-rw
-        (implies (recognizer vector)
-                 (equal (equal 0 (len vector))
-                        (equal (name) vector)))))
+(encapsulate ()
+  (local
+    (defthm zero-len-rw
+      (implies (recognizer vector)
+               (equal (equal 0 (len vector))
+                      (equal (name) vector)))))
 
-    (local
-      (defun subgoal-8-ind (vector1 vector2)
-        (declare (xargs :guard t))
-        (if (or (atom vector1)
-                (atom vector2))
-            (list vector1 vector2)
-            (subgoal-8-ind (cdr vector1) (cdr vector2)))))
+  (local
+    (defun subgoal-8-ind (vector1 vector2)
+      (declare (xargs :guard t))
+      (if (or (atom vector1)
+              (atom vector2))
+          (list vector1 vector2)
+          (subgoal-8-ind (cdr vector1) (cdr vector2)))))
 
-    (local
-      (defthm subgoal-8
-        (implies (and (recognizer vector1)
-                      (not (equal vector1 vector2))
-                      (recognizer vector2)
-                      (equal (len vector1)
-                             (len (double-rewrite vector2))))
-                 (not (equiv-rec (len vector1) vector1 vector2)))
-        :hints
-        (("Goal"
-          :induct (subgoal-8-ind vector1 vector2)))))
-
-    (defthmd vector-equality
-      (implies (or (recognizer vector1)
-                   (recognizer vector2))
-               (equal (equal vector1 vector2)
-                      (and (recognizer vector1)
-                           (recognizer vector2)
-                           (equal (length vector1)
-                                  (length vector2))
-                           (equiv-rec (length vector1) vector1 vector2))))
+  (local
+    (defthm subgoal-8
+      (implies (and (recognizer vector1)
+                    (not (equal vector1 vector2))
+                    (recognizer vector2)
+                    (equal (len vector1)
+                           (len (double-rewrite vector2))))
+               (not (equiv-rec (len vector1) vector1 vector2)))
       :hints
       (("Goal"
-        :do-not-induct t)))))
+        :induct (subgoal-8-ind vector1 vector2)))))
+
+  (defthmd vector-equality
+    (implies (or (recognizer vector1)
+                 (recognizer vector2))
+             (equal (equal vector1 vector2)
+                    (and (recognizer vector1)
+                         (recognizer vector2)
+                         (equal (length vector1)
+                                (length vector2))
+                         (equiv-rec (length vector1) vector1 vector2))))
+    :hints
+    (("Goal"
+      :do-not-induct t))))
 
 (local
   (in-theory

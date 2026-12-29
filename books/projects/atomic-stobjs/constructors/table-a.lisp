@@ -102,9 +102,6 @@
        ((unless (legal-variablep updater))
         (mv-er 2 hard 'deftable$a
                "~x0 is not a legal variable name." updater))
-       ((unless (legal-variablep updater))
-        (mv-er 2 hard 'deftable$a
-               "~x0 is not a legal variable name." updater))
        (boundp (let ((boundp (assoc-keyword :boundp kvl)))
                  (if boundp
                      (second boundp)
@@ -2053,17 +2050,17 @@
         :bindings ,fi-bindings)
 
       (defthm-fi ,exportp-tp
-        (booleanp (,exportp ,export))
+        (booleanp (,exportp ,x))
         :rule-classes
-        ((:rewrite :corollary (equal (booleanp (,exportp ,export)) t))
-         (:type-prescription :typed-term (,exportp ,export)))
+        ((:rewrite :corollary (equal (booleanp (,exportp ,x)) t))
+         (:type-prescription :typed-term (,exportp ,x)))
         :theorem lem/table$a::exportp-tp
         :bindings ,fi-bindings)
 
       (defthm-fi ,exportp-cr
-        (implies (,exportp ,export)
-                 (and (consp ,export)
-                      (true-listp ,export)))
+        (implies (,exportp ,x)
+                 (and (consp ,x)
+                      (true-listp ,x)))
         :rule-classes :compound-recognizer
         :theorem lem/table$a::exportp-cr
         :bindings ,fi-bindings)
@@ -2077,10 +2074,10 @@
         :bindings ,fi-bindings)
 
       (defthm-fi ,recognizer-of-import
-        (,recognizer (,import ,export ,name))
+        (,recognizer (,import ,x ,name))
         :rule-classes
-        ((:rewrite :corollary (equal (,recognizer (,import ,export ,name)) t))
-         (:forward-chaining :trigger-terms ((,import ,export ,name))))
+        ((:rewrite :corollary (equal (,recognizer (,import ,x ,name)) t))
+         (:forward-chaining :trigger-terms ((,import ,x ,name))))
         :theorem lem/table$a::recognizer-of-import
         :bindings ,fi-bindings)
 
@@ -2269,7 +2266,7 @@
           :by (:functional-instance lem/table$a::equiv-implies-equal-export-1
                                     ,@fi-bindings))))
 
-      (defcong ,equiv equal (,import ,export ,name) 2
+      (defcong ,equiv equal (,import ,x ,name) 2
         :hints
         (("Goal"
           :by (:functional-instance lem/table$a::equiv-implies-equal-import-2
@@ -2575,19 +2572,19 @@
         :bindings ,fi-bindings)
 
       (defthm-fi ,import-ignores-2
-        (equal (,import ,export ,name)
-               (,import ,export :ignore))
+        (equal (,import ,x ,name)
+               (,import ,x :ignore))
         :rule-classes
         ((:rewrite :corollary (implies (syntaxp (not (equal ,name '':ignore)))
-                                       (equal (,import ,export ,name)
-                                              (,import ,export :ignore)))))
+                                       (equal (,import ,x ,name)
+                                              (,import ,x :ignore)))))
         :theorem lem/table$a::import-ignores-2
         :bindings ,fi-bindings)
 
       (defthm-fi ,export-of-import
-        (implies (,exportp ,export)
-                 (equal (,export (,import ,export ,name))
-                        ,export))
+        (implies (,exportp ,x)
+                 (equal (,export (,import ,x ,name))
+                        ,x))
         :theorem lem/table$a::export-of-import
         :bindings ,fi-bindings)
 

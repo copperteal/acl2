@@ -89,7 +89,7 @@
        (legal-constantp (access vector$c-property x :default-length))
        (booleanp (access vector$c-property x :resizable))
        (booleanp (access vector$c-property x :memoizable))
-       (symbolp (access vector$c-property x :theory))
+       (legal-variablep (access vector$c-property x :theory))
        (pkg-witness-p (access vector$c-property x :pkg-witness))))
 
 (defrec table$c-property
@@ -133,7 +133,7 @@
                '#.*table-tests*
                :test 'eq)
        (booleanp (access table$c-property x :memoizable))
-       (symbolp (access table$c-property x :theory))
+       (legal-variablep (access table$c-property x :theory))
        (pkg-witness-p (access table$c-property x :pkg-witness))))
 
 (defrec struct$c-property
@@ -187,7 +187,7 @@
                                           (access struct$c-property x :initial-values)
                                           :test 'eq)))
        (booleanp (access struct$c-property x :memoizable))
-       (symbolp (access struct$c-property x :theory))
+       (legal-variablep (access struct$c-property x :theory))
        (pkg-witness-p (access struct$c-property x :pkg-witness))
        (let ((n (len (access struct$c-property x :fields))))
          (and (int= n (len (access struct$c-property x :recognizers)))
@@ -203,7 +203,7 @@
                  (weak-struct$c-property-p property))
              (weak-stobj$c-property-p property))))
 
-(table stobj$c nil nil :guard (and (symbolp acl2::key)
+(table stobj$c nil nil :guard (and (legal-variablep acl2::key)
                                    (or (vector$c-property-p acl2::val)
                                        (table$c-property-p acl2::val)
                                        (struct$c-property-p acl2::val))))
@@ -212,7 +212,7 @@
 
 (defun stobj$c-property (name wrld)
   (declare (xargs :mode :program
-                  :guard (and (symbolp name)
+                  :guard (and (legal-variablep name)
                               (plist-worldp wrld))))
   (cdr (assoc name (table-alist 'stobj$c wrld))))
 
@@ -361,6 +361,7 @@
    (field-types
     initial-values
     recognizers
+    creators
     fixers
     equivs
     accessors
@@ -395,7 +396,7 @@
                  (weak-struct$a-property-p property))
              (weak-stobj$a-property-p property))))
 
-(table stobj$a nil nil :guard (and (symbolp acl2::key)
+(table stobj$a nil nil :guard (and (legal-variablep acl2::key)
                                    (or (vector$a-property-p acl2::val)
                                        (table$a-property-p acl2::val)
                                        (struct$a-property-p acl2::val))))
@@ -404,7 +405,7 @@
 
 (defun stobj$a-property (name wrld)
   (declare (xargs :mode :program
-                  :guard (and (symbolp name)
+                  :guard (and (legal-variablep name)
                               (plist-worldp wrld))))
   (cdr (assoc name (table-alist 'stobj$a wrld))))
 
@@ -507,7 +508,7 @@
                  )
              (weak-stobj$abs-property-p property))))
 
-(table stobj$abs nil nil :guard (and (symbolp acl2::key)
+(table stobj$abs nil nil :guard (and (legal-variablep acl2::key)
                                      (or (vector$abs-property-p acl2::val)
                                          (table$abs-property-p acl2::val)
                                          ;; (struct$abs-property-p acl2::val)
@@ -517,7 +518,7 @@
 
 (defun stobj$abs-property (name wrld)
   (declare (xargs :mode :program
-                  :guard (and (symbolp name)
+                  :guard (and (legal-variablep name)
                               (plist-worldp wrld))))
   (cdr (assoc name (table-alist 'stobj$abs wrld))))
 
