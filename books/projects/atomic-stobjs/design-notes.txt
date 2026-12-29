@@ -113,7 +113,7 @@ alternative syntax.
 
 ** Vector Theory
 A vector is completely characterized by its length and elements.  This is
-captured by the theorem [[file:lemmas/vector/a-resizable.lisp::(defthm vector-extensionality][VECTOR-EXTENSIONALITY]] (~VECTOR-INDEX~ is a skolem
+captured by the theorem [[file:lemmas/vector/a-resizable.lisp::(defthmd vector-extensionality][VECTOR-EXTENSIONALITY]] (~VECTOR-INDEX~ is a skolem
 witness):
 #+BEGIN_SRC lisp
   (defthm vector-extensionality
@@ -175,13 +175,14 @@ A (hash) table is completely characterized by its set of keys and their
 associated values.  This is captured by the theorem [[file:lemmas/table/a.lisp::(defthmd table-extensionality][TABLE-EXTENSIONALITY]]
 (~TABLE-KEY~ is a skolem witness):
 #+BEGIN_SRC lisp
-  (implies (and (recognizer table1)
-                (recognizer table2))
-           (equal (equal table1 table2)
-                  (and (keys-equiv (keys table1) (keys table2))
-                       (let ((key (table-key table1 table2)))
-                         (val-equiv (accessor key table1)
-                                    (accessor key table2))))))
+  (defthm table-extensionality
+    (implies (and (recognizer table1)
+                  (recognizer table2))
+             (equal (equal table1 table2)
+                    (and (keys-equiv (keys table1) (keys table2))
+                         (let ((key (table-key table1 table2)))
+                           (val-equiv (accessor key table1)
+                                      (accessor key table2)))))))
 #+END_SRC
 
 Each table has a recognizer, fixer, and equivalence for its keys, a default
@@ -217,12 +218,12 @@ By default, several interface functions are rewritten away:
 #+END_SRC
 The following alternative theorems are initially disabled but provided:
 #+BEGIN_SRC lisp
-  (defthmd in-of-keys
+  (defthm in-of-keys
     (implies (key-recognizer key)
              (equal (set::in key (keys table))
                     (boundp key table))))
 
-  (defthmd cardinality-of-keys
+  (defthm cardinality-of-keys
     (equal (set::cardinality (keys table))
            (count table)))
 #+END_SRC
@@ -246,6 +247,104 @@ functions.
 
 The export for a table is a cons whose ~CAR~ is the table's stobj name and whose
 ~CDR~ is a omap from its keys to the exports of its values.
+
+** Struct Theory
+Our struct interface is very similar to ~DEFAGGREGATE~ and ~DEFPROD~, and unlike
+that of a ~misc/record~.  The obstacle to using a product-like interface to a
+stobj is that stobj-valued functions require a stobj parameter.  We dodge this
+constraint by making the product constructor a logical interface and not an
+executable stobj-valued function.
+
+A struct is completely characterized by its fields.  This is captured by the
+theorem [[file:lemmas/struct/a.lisp::(defthmd struct-extensionality][STRUCT-EXTENSIONALITY]] (our use of a ~STRUCT-FIELD~ skolem witness is
+replaced by a conjunction across all accessors for constructed structs):
+#+BEGIN_SRC lisp
+  (defthm struct-extensionality
+    (implies (and (recognizer struct1)
+                  (recognizer struct2))
+             (equal (equal struct1 struct2)
+                    (let ((i (struct-field struct1 struct2)))
+                      (if (and (natp i)
+                               (< i (n)))
+                          (field-equiv i
+                                       (accessor i struct1)
+                                       (accessor i struct2))
+                          t)))))
+#+END_SRC
+
+Each struct field has an initial value, recognizer, fixer, and equivalence.
+Each field's fixer is not required to map bad elements to that field's initial
+value.
+
+Aside from type considerations, each struct has a simple interface.  Suppose
+~STRUCT~ has ~N~ fields ~Fi~ with recognizers ~FiP~, fixers ~Fi-FIX~, and equivalence
+relations ~Fi-EQV~ (for ~i=0...N-1~).  For this example, let ~N=3~.  We define a ~VIEW~
+function ~STRUCT-VIEW~ which is analogous to a product-type constructor:
+#+BEGIN_SRC lisp
+  (defun struct-view (f0 f1 f2)
+    (declare (xargs :guard (and (f0p f0)
+                                (f1p f1)
+                                (f2p f2))))
+    (let ((f0 (f0-fix f0))
+          (f1 (f1-fix f1))
+          (f2 (f2-fix f2)))
+      (list* f0 f1 f2 'struct)))
+#+END_SRC
+It is called a "view" instead of a constructor because it is only available
+logically.  It provides a convenient view of the struct, but does not allow
+construction of a struct.
+
+For each accessor (such as ~STRUCT-F0~), we prove two composition theorems:
+#+BEGIN_SRC lisp
+  (defthm struct-f0-of-create-struct
+    (equal (struct-f0 (create-struct))
+           *struct-f0-initial-value*))
+
+  (defthm struct-f0-of-struct-view
+    (equal (struct-f0 (struct-view f0 f1 f2))
+           (f0-fix f0)))
+#+END_SRC
+
+For each updater, (such as ~STRUCT-F0-SET~), we prove two composition theorems,
+one for if its argument is the ~VIEW~ function, and one for the alternative case:
+#+BEGIN_SRC lisp
+  (defthm struct-f0-set-of-struct-view
+    (equal (struct-f0-set f0* (struct-view f0 f1 f2))
+           (struct-view f0* f1 f2)))
+
+  (defthm struct-f0-set-rw
+    (implies (syntaxp (not (and (consp struct)
+                                (eq (car struct) 'struct-view))))
+             (equal (struct-f0-set f0 struct)
+                    (struct-view f0
+                                 (struct-f1 struct)
+                                 (struct-f2 struct)))))
+#+END_SRC
+
+Here is the extensionality theorem for this example:
+#+BEGIN_SRC lisp
+  (defthm struct-extensionality
+    (implies (and (structp struct1)
+                  (structp struct2))
+             (equal (equal struct1 struct2)
+                    (and (equal (struct-f0 struct1) (struct-f0 struct2))
+                         (equal (struct-f1 struct1) (struct-f1 struct2))
+                         (equal (struct-f2 struct1) (struct-f2 struct2))))))
+#+END_SRC
+
+We also provide a ~VIEW~ elimination rule:
+#+BEGIN_SRC lisp
+  (defthm struct-view-elim
+    (implies (structp struct)
+             (equal (struct-view (struct-f0 struct)
+                                 (struct-f1 struct)
+                                 (struct-f2 struct))
+                    struct))
+    :rule-classes :elim)
+#+END_SRC
+
+The export for a struct is a proper list whose ~CAR~ is the struct's stobj name
+and whose ~CDR~ is the true list of the exports of its fields.
 
 ** Symbolic Ordinals
 The book ~"symbolic-ordinals"~ provides an interface for reasoning about ordinals
@@ -299,7 +398,7 @@ arbitrary good elements.
 We follow the FTY discipline in our design.  We are not currently using FTY
 macros for the implementation of this library.  A future design goal is provide
 a user flag in the top-level atomic stobj constructors so that they
-appropriately update the FTY tables.
+appropriately pull from and update the FTY tables.
 
 *** Common Background
 We say that ~P~ is a /recognizer/ if it is a unary boolean-valued function.  A /fixer/
