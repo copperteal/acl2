@@ -1028,7 +1028,7 @@
                         :verify-guards nil
                         :type-prescription :none)
                  ,@(and (zp len-fields)
-                        `((ignorable ,name1 ,name2))))
+                        `((ignorable ,name2))))
         ,(loop$ :with body := `(,fixer ,name1)
                :with fields := (reverse fields)
                :with fixers := (reverse fixers)

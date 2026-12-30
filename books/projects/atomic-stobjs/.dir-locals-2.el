@@ -6,10 +6,12 @@
 
                (eval . (put 'deftable 'common-lisp-indent-function 2))
                (eval . (put 'deftable$a 'common-lisp-indent-function 1))
+               (eval . (put 'deftable$abs 'common-lisp-indent-function 1))
                (eval . (put 'deftable$c 'common-lisp-indent-function 2))
 
                (eval . (put 'defstruct 'common-lisp-indent-function 1))
                (eval . (put 'defstruct$a 'common-lisp-indent-function 1))
+               (eval . (put 'defstruct$abs 'common-lisp-indent-function 1))
                (eval . (put 'defstruct$c 'common-lisp-indent-function 1))
 
                (eval . (put 'defvector 'common-lisp-indent-function 2))

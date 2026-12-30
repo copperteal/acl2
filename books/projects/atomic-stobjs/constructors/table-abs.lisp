@@ -571,7 +571,7 @@
           (("Goal"
             :use ,corr-contents-necc))))
 
-      (defun ,corr (,name$c ,name$a)
+      (defun-nx ,corr (,name$c ,name$a)
         (declare (xargs :stobjs ,name$c
                         :guard (,recognizer$a ,name$a)))
         (and (,recognizer$c ,name$c)

@@ -378,8 +378,8 @@
        (symbol-listp (access struct$a-property x :recognizers))
        (symbol-listp (access struct$a-property x :fixers))
        (symbol-listp (access struct$a-property x :equivs))
-       (symbol-listp (access struct$a-property x :accessors))
-       (symbol-listp (access struct$a-property x :updaters))
+       (legal-variable-listp (access struct$a-property x :accessors))
+       (legal-variable-listp (access struct$a-property x :updaters))
        (legal-variablep (access struct$a-property x :view))
        (let ((n (len (access struct$a-property x :field-types))))
          (and (int= n (len (access struct$a-property x :recognizers)))
@@ -500,19 +500,39 @@
        (legal-variablep (access table$abs-property x :theory))
        (pkg-witness-p (access table$abs-property x :pkg-witness))))
 
+(defrec struct$abs-property
+  (name
+   ((recognizer . creator)
+    (clear fixer . equiv))
+   (name$c name$a . corr)
+   (copy export . import)
+   (accessors
+    updaters
+    view)
+   theory . pkg-witness)
+  nil)
+
+(defun struct$abs-property-p (x)
+  (declare (xargs :guard t))
+  (and (weak-struct$abs-property-p x)
+       (stobj$abs-property-p x)
+       (legal-variable-listp (access struct$abs-property x :accessors))
+       (legal-variable-listp (access struct$abs-property x :updaters))
+       (legal-variablep (access struct$abs-property x :view))
+       (legal-variablep (access struct$abs-property x :theory))
+       (pkg-witness-p (access struct$abs-property x :pkg-witness))))
+
 (local
   (defthm stobj$abs-property-generalizes
     (implies (or (weak-vector$abs-property-p property)
                  (weak-table$abs-property-p property)
-                 ;; (weak-struct$abs-property-p property)
-                 )
+                 (weak-struct$abs-property-p property))
              (weak-stobj$abs-property-p property))))
 
 (table stobj$abs nil nil :guard (and (legal-variablep acl2::key)
                                      (or (vector$abs-property-p acl2::val)
                                          (table$abs-property-p acl2::val)
-                                         ;; (struct$abs-property-p acl2::val)
-                                         )))
+                                         (struct$abs-property-p acl2::val))))
 
 (table stobj$abs nil nil :clear)
 

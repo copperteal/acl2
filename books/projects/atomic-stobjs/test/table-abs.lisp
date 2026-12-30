@@ -87,31 +87,31 @@
 (defequiv keyword-sequiv)
 
 (defthm setp-when-keyword-setp
-    (implies (keyword-setp keys)
-             (set::setp keys))
-    :hints
-    (("Goal"
-      :in-theory (enable set::setp))))
+  (implies (keyword-setp keys)
+           (set::setp keys))
+  :hints
+  (("Goal"
+    :in-theory (enable set::setp))))
 
 (defthm keywordp-of-head-when-keyword-setp
-    (implies (and (not (set::emptyp keys))
-                  (keyword-setp keys))
-             (keywordp (set::head keys)))
-    :hints
-    (("Goal"
-      :in-theory (enable set::setp
-                         set::head
-                         set::emptyp))))
+  (implies (and (not (set::emptyp keys))
+                (keyword-setp keys))
+           (keywordp (set::head keys)))
+  :hints
+  (("Goal"
+    :in-theory (enable set::setp
+                       set::head
+                       set::emptyp))))
 
 (defthm keyword-setp-of-tail
-    (implies (and (not (set::emptyp keys))
-                  (keyword-setp keys))
-             (keyword-setp (set::tail keys)))
-    :hints
-    (("Goal"
-      :in-theory (enable set::setp
-                         set::tail
-                         set::emptyp))))
+  (implies (and (not (set::emptyp keys))
+                (keyword-setp keys))
+           (keyword-setp (set::tail keys)))
+  :hints
+  (("Goal"
+    :in-theory (enable set::setp
+                       set::tail
+                       set::emptyp))))
 
 (defun nat-setp (x)
   (declare (xargs :guard t))
@@ -139,31 +139,31 @@
 (defequiv nat-sequiv)
 
 (defthm setp-when-nat-setp
-    (implies (nat-setp keys)
-             (set::setp keys))
-    :hints
-    (("Goal"
-      :in-theory (enable set::setp))))
+  (implies (nat-setp keys)
+           (set::setp keys))
+  :hints
+  (("Goal"
+    :in-theory (enable set::setp))))
 
 (defthm natp-of-head-when-nat-setp
-    (implies (and (not (set::emptyp keys))
-                  (nat-setp keys))
-             (natp (set::head keys)))
-    :hints
-    (("Goal"
-      :in-theory (enable set::setp
-                         set::head
-                         set::emptyp))))
+  (implies (and (not (set::emptyp keys))
+                (nat-setp keys))
+           (natp (set::head keys)))
+  :hints
+  (("Goal"
+    :in-theory (enable set::setp
+                       set::head
+                       set::emptyp))))
 
 (defthm nat-setp-of-tail
-    (implies (and (not (set::emptyp keys))
-                  (nat-setp keys))
-             (nat-setp (set::tail keys)))
-    :hints
-    (("Goal"
-      :in-theory (enable set::setp
-                         set::tail
-                         set::emptyp))))
+  (implies (and (not (set::emptyp keys))
+                (nat-setp keys))
+           (nat-setp (set::tail keys)))
+  :hints
+  (("Goal"
+    :in-theory (enable set::setp
+                       set::tail
+                       set::emptyp))))
 
 (defun string-fix (x)
   (declare (xargs :guard t))
@@ -236,31 +236,31 @@
 (defequiv char-sequiv)
 
 (defthm setp-when-char-setp
-    (implies (char-setp keys)
-             (set::setp keys))
-    :hints
-    (("Goal"
-      :in-theory (enable set::setp))))
+  (implies (char-setp keys)
+           (set::setp keys))
+  :hints
+  (("Goal"
+    :in-theory (enable set::setp))))
 
 (defthm characterp-of-head-when-char-setp
-    (implies (and (not (set::emptyp keys))
-                  (char-setp keys))
-             (characterp (set::head keys)))
-    :hints
-    (("Goal"
-      :in-theory (enable set::setp
-                         set::head
-                         set::emptyp))))
+  (implies (and (not (set::emptyp keys))
+                (char-setp keys))
+           (characterp (set::head keys)))
+  :hints
+  (("Goal"
+    :in-theory (enable set::setp
+                       set::head
+                       set::emptyp))))
 
 (defthm char-setp-of-tail
-    (implies (and (not (set::emptyp keys))
-                  (char-setp keys))
-             (char-setp (set::tail keys)))
-    :hints
-    (("Goal"
-      :in-theory (enable set::setp
-                         set::tail
-                         set::emptyp))))
+  (implies (and (not (set::emptyp keys))
+                (char-setp keys))
+           (char-setp (set::tail keys)))
+  :hints
+  (("Goal"
+    :in-theory (enable set::setp
+                       set::tail
+                       set::emptyp))))
 
 
 (atomic-stobjs::deftable$c ht/0$c equal)

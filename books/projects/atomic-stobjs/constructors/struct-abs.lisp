@@ -1,4 +1,4 @@
-;;; Copyright 2025 J. David Taylor
+;;; Copyright 2026 J. David Taylor
 ;;;
 ;;; Redistribution and use in source and binary forms, with or without
 ;;; modification, are permitted provided that the following conditions are met:
@@ -31,533 +31,852 @@
 (in-package "ATOMIC-STOBJS")
 (set-verify-guards-eagerness 2)
 
-#|
-(include-book "std/lists/top" :dir :system)
-|#
+(include-book "std/util/bstar" :dir :system)
+(include-book "std/stobjs/absstobjs" :dir :system)
 
 (include-book "../utilities/top")
 
 
 ;;;; Constants
-(defconst *field-keywords$abs*
-  '(:accessor :updater :stobj))
+(defconst *defstruct$abs/field-keywords*
+  '(:accessor :updater))
 
-(defconst *body-keywords$abs*
+(defconst *defstruct$abs/body-keywords*
   '(:logic :exec
-    :recognizer :creator :fixer
-    :executable :pkg-witness :pkg-witness$a :pkg-witness$c
-    :debug))
+    :recognizer :creator :clear :fixer :equiv
+    :view :copy :export :import
+    :executable :attachable :pkg-witness :debug))
 
 
-;;;; `DEFSTRUCT$CORR'
-(defmacro defstruct$corr (struct
-                          &key
-                            (logic 'nil)
-                            (exec 'nil)
+;;;; `DEFSTRUCT$ABS/PARSE-FIELD-DESCRIPTOR'
+(defun defstruct$abs/parse-field-descriptor (form name pkg-witness state)
+  (declare (xargs :mode :program
+                  :stobjs state
+                  :guard (and (consp form)
+                              (legal-variablep name)
+                              (pkg-witness-p pkg-witness)))
+           (ignore state))
+  (b* (((cons field-name kvl) form)
+       ((unless (legal-variablep field-name))
+        (mv-er 3 hard 'defstruct$abs
+               "Invalid field name: ~x0." field-name))
+       ((unless (and (keyword-value-listp kvl)
+                     (subsetp (evens kvl) *defstruct$abs/field-keywords* :test 'eq)))
+        (mv-er 3 hard 'defstruct$abs
+               "Invalid field descriptor: ~x0.~%~
+                The valid field keywords are ~x1"
+               form *defstruct$abs/field-keywords*))
 
-                            (pkg-witness 'nil pkg-witness-supplied-p)
-                            (pkg-witness$a 'nil pkg-witness$a-supplied-p)
-                            (pkg-witness$c 'nil pkg-witness$c-supplied-p)
-                            (debug 'nil))
+       (accessor (let ((accessor (assoc-keyword :accessor kvl)))
+                   (if accessor
+                       (second accessor)
+                       (symbolicate$ pkg-witness name "-" field-name))))
+       ((unless (legal-variablep accessor))
+        (mv-er 3 hard 'defstruct$abs
+               "~x0 is not a legal variable name." accessor))
+       (updater (let ((updater (assoc-keyword :updater kvl)))
+                  (if updater
+                      (second updater)
+                      (symbolicate$ pkg-witness name "-" field-name "-SET"))))
+       ((unless (legal-variablep updater))
+        (mv-er 3 hard 'defstruct$abs
+               "~x0 is not a legal variable name." updater)))
+    (mv field-name accessor updater)))
 
-  (declare (xargs :guard (and (symbolp struct)
-                              (symbolp logic)
-                              (symbolp exec)
-                              ;; (pkg-witness-p pkg-witness)
-                              ;; (pkg-witness-p pkg-witness$a)
-                              ;; (pkg-witness-p pkg-witness$c)
-                              (booleanp debug))))
+
+;;;; `DEFSTRUCT$ABS/PARSE-FIELD-DESCRIPTORS-ACC'
+(defun defstruct$abs/parse-field-descriptors-acc
+    ;; NOTE: This function returns its values reversed relative to FDS.
+    (fds name pkg-witness state
+     field-names accessors updaters)
+  (declare (xargs :mode :program
+                  :stobjs state
+                  :guard (and (alistp fds)
+                              (legal-variablep name)
+                              (pkg-witness-p pkg-witness)
+                              (true-listp field-names)
+                              (true-listp accessors)
+                              (true-listp updaters))))
+  (b* (((when (or (endp fds)
+                  (atom (car fds))))
+        (mv field-names accessors updaters))
+       ((mv field-name accessor updater)
+        (defstruct$abs/parse-field-descriptor (car fds) name pkg-witness state)))
+    (defstruct$abs/parse-field-descriptors-acc
+        (cdr fds) name pkg-witness state
+        (cons field-name field-names)
+        (cons accessor accessors)
+        (cons updater updaters))))
 
+
+;;;; `DEFSTRUCT$ABS/PARSE-FIELD-DESCRIPTORS'
+(defun defstruct$abs/parse-field-descriptors (fds name pkg-witness state)
+  ;; NOTE: This function returns its values reversed relative to FDS.
+  (declare (xargs :mode :program
+                  :stobjs state
+                  :guard (and (alistp fds)
+                              (legal-variablep name)
+                              (pkg-witness-p pkg-witness))))
+  (defstruct$abs/parse-field-descriptors-acc
+      fds name pkg-witness state
+      () () ()))
+
+
+;;;; `DEFSTRUCT$ABS/SPLIT-BODY-ACC'
+(defun defstruct$abs/split-body-acc (body kvl fds)
+  ;; NOTE: This function returns its values reversed relative to BODY.
+  (declare (xargs :mode :program
+                  :guard (and (true-listp body)
+                              (keyword-value-listp kvl)
+                              (alistp fds))))
+  (cond
+    ((endp body)
+     (mv kvl fds))
+    ((atom (car body))
+     (defstruct$abs/split-body-acc
+         (cddr body) (list* (first body) (second body) kvl) fds))
+    (t
+     (defstruct$abs/split-body-acc
+         (cdr body) kvl (cons (car body) fds)))))
+
+
+;;;; `DEFSTRUCT$ABS/SPLIT-BODY'
+(defun defstruct$abs/split-body (body)
+  ;; NOTE: This function returns its values reversed relative to BODY.
+  (declare (xargs :mode :program
+                  :guard (true-listp body)))
+  (defstruct$abs/split-body-acc body () ()))
+
+
+;;;; `DEFSTRUCT$ABS/PARSE-FORM'
+(defun defstruct$abs/parse-form (form state)
+  (declare (xargs :mode :program
+                  :stobjs state
+                  :guard (true-listp form)))
+  (b* ((world (w state))
+       ((list* & name body) form)
+       ((unless (legal-variablep name))
+        (mv-er 2 hard 'defstruct$abs
+               "Invalid stobj name: ~x0." name))
+       ((mv kvl fds) (defstruct$abs/split-body body))
+       ((unless (and (keyword-value-listp kvl)
+                     (subsetp (evens kvl) *defstruct$abs/body-keywords* :test 'eq)))
+        (mv-er 2 hard 'defstruct$abs
+               "Invalid form: ~x0.~%~
+                The valid body keywords are ~x1"
+               form *defstruct$abs/body-keywords*))
+
+       (pkg-witness (let ((suppliedp (assoc-keyword :pkg-witness kvl)))
+                      (pkg-witness-fix (if suppliedp
+                                           (second suppliedp)
+                                           (current-package state)))))
+
+       (recognizer (let ((recognizer (assoc-keyword :recognizer kvl)))
+                     (if recognizer
+                         (second recognizer)
+                         (symbolicate$ pkg-witness name (make-predicate-suffix name)))))
+       ((unless (legal-variablep recognizer))
+        (mv-er 2 hard 'defstruct$abs
+               "~x0 is not a legal variable name." recognizer))
+       (creator (let ((creator (assoc-keyword :creator kvl)))
+                  (if creator
+                      (second creator)
+                      (symbolicate$ pkg-witness "CREATE-" name))))
+       ((unless (legal-variablep creator))
+        (mv-er 2 hard 'defstruct$abs
+               "~x0 is not a legal variable name." creator))
+       (clear (let ((clear (assoc-keyword :clear kvl)))
+                (if clear
+                    (second clear)
+                    (symbolicate$ pkg-witness name "-CLR"))))
+       ((unless (legal-variablep clear))
+        (mv-er 2 hard 'defstruct$abs
+               "~x0 is not a legal variable name." clear))
+       (fixer (let ((fixer (assoc-keyword :fixer kvl)))
+                (if fixer
+                    (second fixer)
+                    (symbolicate$ pkg-witness name "-FIX"))))
+       ((unless (legal-variablep fixer))
+        (mv-er 2 hard 'defstruct$abs
+               "~x0 is not a legal variable name." fixer))
+       (equiv (let ((equiv (assoc-keyword :equiv kvl)))
+                (if equiv
+                    (second equiv)
+                    (symbolicate$ pkg-witness name "-EQV"))))
+       ((unless (legal-variablep equiv))
+        (mv-er 2 hard 'defstruct$abs
+               "~x0 is not a legal variable name." equiv))
+       (view (let ((view (assoc-keyword :view kvl)))
+               (if view
+                   (second view)
+                   (symbolicate$ pkg-witness name "-VIEW"))))
+       ((unless (legal-variablep view))
+        (mv-er 2 hard 'defstruct$abs
+               "~x0 is not a legal variable name." view))
+       (copy (let ((copy (assoc-keyword :copy kvl)))
+               (if copy
+                   (second copy)
+                   (symbolicate$ pkg-witness name "-COPY"))))
+       ((unless (legal-variablep copy))
+        (mv-er 2 hard 'defstruct$abs
+               "~x0 is not a legal variable name." copy))
+       (export (let ((export (assoc-keyword :export kvl)))
+                 (if export
+                     (second export)
+                     (symbolicate$ pkg-witness name "-EXPORT"))))
+       ((unless (legal-variablep export))
+        (mv-er 2 hard 'defstruct$abs
+               "~x0 is not a legal variable name." export))
+       (import (let ((import (assoc-keyword :import kvl)))
+                 (if import
+                     (second import)
+                     (symbolicate$ pkg-witness name "-IMPORT"))))
+       ((unless (legal-variablep import))
+        (mv-er 2 hard 'defstruct$abs
+               "~x0 is not a legal variable name." import))
+
+       (debug (let ((debug (assoc-keyword :debug kvl)))
+                (and debug
+                     (second debug))))
+       ((unless (booleanp debug))
+        (mv-er 2 hard 'defstruct$abs
+               "If provided, ~x0 must be boolean." :debug))
+       (executable (let ((executable (assoc-keyword :executable kvl)))
+                     (and executable
+                          (second executable))))
+       ((unless (booleanp executable))
+        (mv-er 2 hard 'defstruct$abs
+               "If provided, ~x0 must be boolean." :executable))
+       (attachable (let ((attachable (assoc-keyword :attachable kvl)))
+                     (and attachable
+                          (second attachable))))
+       ((unless (booleanp attachable))
+        (mv-er 2 hard 'defstruct$abs
+               "If provided, ~x0 must be boolean." :attachable))
+
+       (logic (let ((logic (assoc-keyword :logic kvl)))
+                (if logic
+                    (second logic)
+                    (symbolicate$ pkg-witness name "$A"))))
+       (stobj$a-property (stobj$a-property logic world))
+       ((unless (and stobj$a-property
+                     (struct$a-property-p stobj$a-property)))
+        (mv-er 2 hard 'defstruct$abs
+               "~x0 is not the name of a known logical struct interface."
+               logic))
+       (exec (let ((exec (assoc-keyword :exec kvl)))
+               (if exec
+                   (second exec)
+                   (symbolicate$ pkg-witness name "$C"))))
+       (stobj$c-property (stobj$c-property exec world))
+       ((unless (and stobj$c-property
+                     (struct$c-property-p stobj$c-property)))
+        (mv-er 2 hard 'defstruct$abs
+               "~x0 is not the name of a known concrete struct."
+               exec))
+
+       ((mv fields accessors updaters)
+        (defstruct$abs/parse-field-descriptors fds name pkg-witness state))
+
+       (field-types (access struct$a-property stobj$a-property :field-types))
+       (field-stobj-properties (loop$ :for field-type :in field-types
+                                     :collect (getprop field-type 'acl2::stobj
+                                                       nil 'acl2::current-acl2-world
+                                                       world)))
+       (field-absstobj-infos (loop$ :for field-type :in field-types
+                                   :as field-stobj-property :in field-stobj-properties
+                                   :when field-stobj-property
+                                   :collect (getprop field-type 'acl2::absstobj-info
+                                                     nil 'acl2::current-acl2-world
+                                                     world)))
+       (field-stobj$abs-properties (loop$ :for field-type :in field-types
+                                         :collect (stobj$abs-property field-type world)))
+       (fields$a (loop$ :for field-stobj$abs-property :in field-stobj$abs-properties
+                       :collect (access stobj$abs-property field-stobj$abs-property :name$a)))
+       (field-stobj$a-properties (loop$ :for field$a :in fields$a
+                                       :collect (stobj$a-property field$a world)))
+       (recognizers (loop$ :for field-stobj$abs-property :in field-stobj$abs-properties
+                          :as recognizer :in (access struct$a-property stobj$a-property :recognizers)
+                          :collect (if field-stobj$abs-property
+                                       (access stobj$abs-property field-stobj$abs-property :recognizer)
+                                       recognizer)))
+       (creators (loop$ :for field-stobj$abs-property :in field-stobj$abs-properties
+                       :collect (and field-stobj$abs-property
+                                     (access stobj$abs-property field-stobj$abs-property :creator))))
+       (fixers (loop$ :for field-stobj$abs-property :in field-stobj$abs-properties
+                     :as fixer :in (access struct$a-property stobj$a-property :fixers)
+                     :collect (if field-stobj$abs-property
+                                  (access stobj$abs-property field-stobj$abs-property :fixer)
+                                  fixer)))
+       (equivs (loop$ :for field-stobj$abs-property :in field-stobj$abs-properties
+                     :as equiv :in (access struct$a-property stobj$a-property :equivs)
+                     :collect (if field-stobj$abs-property
+                                  (access stobj$abs-property field-stobj$abs-property :equiv)
+                                  equiv)))
+       (field-copiers (loop$ :for field-stobj$abs-property :in field-stobj$abs-properties
+                            :collect (and field-stobj$abs-property
+                                          (access stobj$abs-property field-stobj$abs-property :copy))))
+       (field-export-recognizers (loop$ :for field-stobj$a-property :in field-stobj$a-properties
+                                       :collect (and field-stobj$a-property
+                                                     (access stobj$a-property field-stobj$a-property :exportp))))
+       (field-exports (loop$ :for field-stobj$abs-property :in field-stobj$abs-properties
+                            :collect (and field-stobj$abs-property
+                                          (access stobj$abs-property field-stobj$abs-property :export))))
+       (field-imports (loop$ :for field-stobj$abs-property :in field-stobj$abs-properties
+                            :collect (and field-stobj$abs-property
+                                          (access stobj$abs-property field-stobj$abs-property :import))))
+
+       (%name (symbolicate$ pkg-witness "%" name)))
+
+    (mv (list (cons :field-stobj-properties field-stobj-properties)
+              (cons :field-absstobj-infos field-absstobj-infos)
+              (cons :field-stobj$abs-properties field-stobj$abs-properties)
+              (cons :field-stobj$a-properties field-stobj$a-properties)
+              (cons :field-export-recognizers field-export-recognizers)
+              (cons :fields fields)
+              (cons :recognizers recognizers)
+              (cons :creators creators)
+              (cons :fixers fixers)
+              (cons :equivs equivs)
+              (cons :field-copiers field-copiers)
+              (cons :field-exports field-exports)
+              (cons :field-imports field-imports)
+              (cons :executable executable)
+              (cons :attachable attachable)
+              (cons :debug debug)
+              (cons :property$a stobj$a-property)
+              (cons :property$c stobj$c-property)
+              (cons :%name %name)
+              (cons :%recognizer (symbolicate$ pkg-witness %name (make-predicate-suffix %name)))
+              (cons :%creator (symbolicate$ pkg-witness "CREATE-" %name))
+              (cons :%accessors (loop$ :for field :in fields
+                                      :collect (symbolicate$ pkg-witness %name "-" field)))
+              (cons :%updaters (loop$ :for field :in fields
+                                     :collect (symbolicate$ pkg-witness %name "-" field "-SET"))))
+        (make struct$abs-property
+              :name name
+              :name$a logic
+              :name$c exec
+              :corr (symbolicate$ pkg-witness name "$CORR")
+              :recognizer recognizer
+              :creator creator
+              :clear clear
+              :fixer fixer
+              :equiv equiv
+              :accessors accessors
+              :updaters updaters
+              :view view
+              :copy copy
+              :export export
+              :import import
+
+              :theory (symbolicate$ pkg-witness name "-THEORY")
+              :pkg-witness pkg-witness))))
+
+
+;;;; `DEFSTRUCT$ABS/FIELD-CONSTRAINTS'
+(defun defstruct$abs/field-constraints (tmp property$c property$a property$abs)
+  (declare (xargs :mode :program
+                  :guard (and (alistp tmp)
+                              (struct$c-property-p property$c)
+                              (struct$a-property-p property$a)
+                              (struct$abs-property-p property$abs)))
+           (ignore property$c property$abs))
+  (b* ((recognizers (access struct$a-property property$a :recognizers))
+       (creators (access struct$a-property property$a :creators))
+       (fixers (access struct$a-property property$a :fixers))
+       (equivs (access struct$a-property property$a :equivs))
+       (initial-values (access struct$a-property property$a :initial-values))
+       (field-export-recognizers (cdr (assoc :field-export-recognizers tmp)))
+       (fields (cdr (assoc :fields tmp)))
+       (len-fields (len fields))
+       (field-copiers (cdr (assoc :field-copiers tmp)))
+       (exports (cdr (assoc :field-exports tmp)))
+       (imports (cdr (assoc :field-imports tmp))))
+    (append
+     (loop$ :for recognizer :in recognizers
+           :as creator :in creators
+           :as initial-value :in initial-values
+           :as fixer :in fixers
+           :as equiv :in equivs
+           :as i :from 0 :to (1- len-fields)
+           :when (and recognizer
+                      fixer
+                      equiv)
+           :append `((local
+                       (defthm ,(symbolicate$ "ATOMIC-STOBJS" recognizer "-OF-INITIAL-VALUE-" i)
+                         (,recognizer ,(if creator
+                                           `(,creator)
+                                           initial-value))
+                         :rule-classes
+                         ,(and creator
+                               `((:forward-chaining :trigger-terms ((,creator)))))))
+
+                     (local
+                       (defthm ,(symbolicate$ "ATOMIC-STOBJS" recognizer "-OF-" fixer "-" i)
+                         (,recognizer (,fixer field))
+                         :rule-classes
+                         ((:forward-chaining :trigger-terms ((,fixer field))))))
+
+                     (local
+                       (defthm ,(symbolicate$ "ATOMIC-STOBJS" fixer "-WHEN-" recognizer "-" i)
+                         (implies (,recognizer field)
+                                  (equal (,fixer field)
+                                         field))))
+
+                     (local
+                       (defthm ,(symbolicate$ "ATOMIC-STOBJS" equiv "-RW-" i)
+                         (equal (,equiv field1 field2)
+                                (equal (,fixer field1)
+                                       (,fixer field2)))))
+
+                     (local
+                       (defequiv ,equiv))
+
+                     (local
+                       (defthm ,(symbolicate$ "ATOMIC-STOBJS" fixer "-MOD-" equiv "-" i)
+                         (,equiv (,fixer field) (double-rewrite field))))))
+
+     (loop$ :for copy :in field-copiers
+           :as fixer :in fixers
+           :as i :from 0 :to (1- len-fields)
+           :when (and copy
+                      fixer)
+           :collect `(local
+                       (defthm ,(symbolicate$ "ATOMIC-STOBJS" copy "-RW-" i)
+                         (equal (,copy field1 field2)
+                                (,fixer field2)))))
+
+     (loop$ :for recognizer :in recognizers
+           :as fixer :in fixers
+           :as equiv :in equivs
+           :as exportp :in field-export-recognizers
+           :as export :in exports
+           :as import :in imports
+           :as i :from 0 :to (1- len-fields)
+           :when (and recognizer
+                      fixer
+                      equiv
+                      exportp
+                      export
+                      import)
+           :append `((local
+                       (defthm ,(symbolicate$ "ATOMIC-STOBJS" exportp "-OF-" export "-" i)
+                         (,exportp (,export field))
+                         :rule-classes
+                         ((:forward-chaining :trigger-terms ((,export field))))))
+
+                     (local
+                       (defcong ,equiv equal (,export field) 1))
+
+                     (local
+                       (defthm ,(symbolicate$ "ATOMIC-STOBJS" recognizer "-OF-" import "-" i)
+                         (,recognizer (,import export field))
+                         :rule-classes
+                         ((:forward-chaining :trigger-terms ((,import export field))))))
+
+                     (local
+                       (defcong ,equiv equal (,import export field) 2))
+
+                     (local
+                       (defthm ,(symbolicate$ "ATOMIC-STOBJS" import "-IGNORES-2-" i)
+                         (equal (,import export field)
+                                (,import export :ignore))
+                         :rule-classes
+                         ((:rewrite :corollary (implies (syntaxp (not (equal field '':ignore)))
+                                                        (equal (,import export field)
+                                                               (,import export :ignore)))))))
+
+                     (local
+                       (defthm ,(symbolicate$ "ATOMIC-STOBJS" export "-OF-" import "-" i)
+                         (implies (,exportp export)
+                                  (equal (,export (,import export field))
+                                         export))))
+
+                     (local
+                       (defthm ,(symbolicate$ "ATOMIC-STOBJS" import "-OF-" export "-" i)
+                         (equal (,import (,export field1) field2)
+                                (,fixer field1)))))))))
+
+
+;;;; `DEFSTRUCT$ABS/MAKE-CORR'
+(defun defstruct$abs/make-corr (property$c property$a property$abs)
+  (declare (xargs :mode :program
+                  :guard (and (struct$c-property-p property$c)
+                              (struct$a-property-p property$a)
+                              (struct$abs-property-p property$abs))))
+  (b* ((name$c (access struct$c-property property$c :name))
+       (recognizer$c (access struct$c-property property$c :recognizer))
+       (accessors$c (access struct$c-property property$c :accessors))
+
+       (name$a (access struct$a-property property$a :name))
+       (recognizer$a (access struct$a-property property$a :recognizer))
+       (accessors$a (access struct$a-property property$a :accessors))
+
+       (corr (access struct$abs-property property$abs :corr)))
+
+    `((defun-nx ,corr (,name$c ,name$a)
+        (declare (xargs :stobjs ,name$c
+                        :guard (,recognizer$a ,name$a)))
+        (and (,recognizer$c ,name$c)
+             (,recognizer$a ,name$a)
+             ,@(loop$ :for accessor$c :in accessors$c
+                     :as accessor$a :in accessors$a
+                     :collect `(non-exec (equal (,accessor$c ,name$c)
+                                                (,accessor$a ,name$a))))
+             t)))))
+
+
+;;;; `DEFSTRUCT$ABS/MAKE-DEFABSSTOBJ-FORM'
+(defun defstruct$abs/make-defabsstobj-form (tmp property$c property$a property$abs)
+  (declare (xargs :mode :program
+                  :guard (and (alistp tmp)
+                              (struct$c-property-p property$c)
+                              (struct$a-property-p property$a)
+                              (struct$abs-property-p property$abs))))
+  (b* ((name$c (access struct$c-property property$c :name))
+       (recognizer$c (access struct$c-property property$c :recognizer))
+       (creator$c (access struct$c-property property$c :creator))
+       (accessors$c (access struct$c-property property$c :accessors))
+       (updaters$c (access struct$c-property property$c :updaters))
+
+       (recognizer$a (access struct$a-property property$a :recognizer))
+       (creator$a (access struct$a-property property$a :creator))
+       (accessors$a (access struct$a-property property$a :accessors))
+       (updaters$a (access struct$a-property property$a :updaters))
+
+       (name (access struct$abs-property property$abs :name))
+       (corr (access struct$abs-property property$abs :corr))
+       (recognizer (access struct$abs-property property$abs :recognizer))
+       (creator (access struct$abs-property property$abs :creator))
+       (accessors (access struct$abs-property property$abs :accessors))
+       (updaters (access struct$abs-property property$abs :updaters))
+
+       (%name (cdr (assoc :%name tmp)))
+       (%recognizer (cdr (assoc :%recognizer tmp)))
+       (%creator (cdr (assoc :%creator tmp)))
+       (%accessors (cdr (assoc :%accessors tmp)))
+       (%updaters (cdr (assoc :%updaters tmp)))
+       (executable (cdr (assoc :executable tmp)))
+       (attachable (cdr (assoc :attachable tmp)))
+       (field-stobj-properties (cdr (assoc :field-stobj-properties tmp))))
+
+    `((defabsstobj-events ,name
+        :foundation ,name$c
+        :recognizer (,recognizer :logic ,recognizer$a
+                                 :exec ,recognizer$c)
+        :creator (,creator :logic ,creator$a
+                           :exec ,creator$c)
+        :corr-fn ,corr
+        :non-executable ,(not executable)
+        :attachable ,attachable
+        :exports (,@(loop$ :for accessor :in accessors
+                          :as accessor$c :in accessors$c
+                          :as accessor$a :in accessors$a
+                          :as stobj-property :in field-stobj-properties
+                          :as updater :in updaters
+                          :collect `(,accessor :logic ,accessor$a
+                                               :exec ,accessor$c
+                                               ,@(and stobj-property
+                                                      `(:updater ,updater))))
+                    ,@(loop$ :for updater :in updaters
+                            :as updater$c :in updaters$c
+                            :as updater$a :in updaters$a
+                            :collect `(,updater :logic ,updater$a
+                                                :exec ,updater$c))))
+
+      (defabsstobj ,%name
+        :foundation ,name$c
+        :recognizer (,%recognizer :logic ,recognizer$a
+                                  :exec ,recognizer$c)
+        :creator (,%creator :logic ,creator$a
+                            :exec ,creator$c)
+        :corr-fn ,corr
+        :congruent-to ,name
+        :non-executable t
+        :exports (,@(loop$ :for %accessor :in %accessors
+                          :as accessor$c :in accessors$c
+                          :as accessor$a :in accessors$a
+                          :as stobj-property :in field-stobj-properties
+                          :as %updater :in %updaters
+                          :collect `(,%accessor :logic ,accessor$a
+                                                :exec ,accessor$c
+                                                ,@(and stobj-property
+                                                       `(:updater ,%updater))))
+                    ,@(loop$ :for %updater :in %updaters
+                            :as updater$c :in updaters$c
+                            :as updater$a :in updaters$a
+                            :collect `(,%updater :logic ,updater$a
+                                                 :exec ,updater$c)))))))
+
+
+;;;; `DEFSTRUCT$ABS/MAKE-DEFUNS'
+(defun defstruct$abs/make-defuns (tmp property$c property$a property$abs)
+  (declare (xargs :mode :program
+                  :guard (and (alistp tmp)
+                              (struct$c-property-p property$c)
+                              (struct$a-property-p property$a)
+                              (struct$abs-property-p property$abs)))
+           (ignore property$c))
+  (b* ((pkg-witness (access struct$abs-property property$abs :pkg-witness))
+       (name (access struct$abs-property property$abs :name))
+       (name1 (symbolicate$ pkg-witness name 1))
+       (name2 (symbolicate$ pkg-witness name 2))
+       (recognizer (access struct$abs-property property$abs :recognizer))
+       (accessors (access struct$abs-property property$abs :accessors))
+       (updaters (access struct$abs-property property$abs :updaters))
+
+       (clear (access struct$abs-property property$abs :clear))
+       (fixer (access struct$abs-property property$abs :fixer))
+       (equiv (access struct$abs-property property$abs :equiv))
+       (copy (access struct$abs-property property$abs :copy))
+       (export (access struct$abs-property property$abs :export))
+       (import (access struct$abs-property property$abs :import))
+
+       (%name (cdr (assoc :%name tmp)))
+
+       (name$a (access struct$a-property property$a :name))
+       (pkg-witness$a (access struct$a-property property$a :pkg-witness))
+       (creator$a (access struct$a-property property$a :creator))
+       (fixer$a (access struct$a-property property$a :fixer))
+       (equiv$a (access struct$a-property property$a :equiv))
+       (copy$a (access struct$a-property property$a :copy))
+       (exportp$a (access struct$a-property property$a :exportp))
+       (export$a (access struct$a-property property$a :export))
+       (import$a (access struct$a-property property$a :import))
+
+       (fields (cdr (assoc :fields tmp)))
+       (len-fields (len fields))
+       (fixers (cdr (assoc :fixers tmp)))
+       (equivs (cdr (assoc :equivs tmp)))
+       ;; (field-copiers (cdr (assoc :field-copiers tmp)))
+       (exports (cdr (assoc :field-exports tmp)))
+       ;; (field-imports (cdr (assoc :field-imports tmp)))
+
+       (import$a-ignores-2 (symbolicate$ pkg-witness$a import$a "-IGNORES-2"))
+
+       (clear-rw (symbolicate$ pkg-witness clear "-RW"))
+       (fixer-rw (symbolicate$ pkg-witness fixer "-RW"))
+       (equiv-rw (symbolicate$ pkg-witness equiv "-RW"))
+       (copy-rw (symbolicate$ pkg-witness copy "-RW"))
+       (copy$a-rw (symbolicate$ pkg-witness$a copy$a "-RW"))
+       (export-rw (symbolicate$ pkg-witness export "-RW"))
+       (import-rw (symbolicate$ pkg-witness import "-RW"))
+
+       (field (symbolicate$ pkg-witness "FIELD"))
+       (field1 (symbolicate$ pkg-witness field 1))
+       (field2 (symbolicate$ pkg-witness field 2))
+       (x (symbolicate$ pkg-witness "X")))
+
+    `((defun-inline ,clear (,name)
+        (declare (xargs :stobjs ,name
+                        :type-prescription :none))
+        (with-local-stobj ,%name
+          (mv-let (,%name ,name)
+                  (swap-stobjs ,%name ,name)
+            ,name)))
+
+      (defthm ,clear-rw
+        (equal (,clear ,name)
+               (,creator$a)))
+
+      (local
+        (in-theory
+          (disable (:d ,clear)
+                   (:e ,clear))))
+
+      (defun-inline ,fixer (,name)
+        (declare (xargs :stobjs ,name
+                        :type-prescription :none))
+        (mbe :logic (if (,recognizer ,name)
+                        ,name
+                        (,clear ,name))
+             :exec ,name))
+
+      (defthm ,fixer-rw
+        (equal (,fixer ,name)
+               (,fixer$a ,name))
+        :rule-classes
+        ((:rewrite :corollary (equal (,fixer ,name)
+                                     (,fixer$a (double-rewrite ,name))))))
+
+      (local
+        (in-theory
+          (disable ,fixer)))
+
+      (defun ,equiv (,%name ,name)
+        (declare (xargs :stobjs (,%name ,name)
+                        :type-prescription :none))
+        (and ,@(loop$ :for accessor :in accessors
+                     :as equiv :in equivs
+                     :collect `(,(or equiv 'equal)
+                                 (,accessor ,%name)
+                                 (,accessor ,name)))
+             t))
+
+      (defthm ,equiv-rw
+        (equal (,equiv ,name1 ,name2)
+               (,equiv$a ,name1 ,name2))
+        :rule-classes
+        ((:rewrite :corollary (equal (,equiv ,name1 ,name2)
+                                     (,equiv$a (double-rewrite ,name1)
+                                               (double-rewrite ,name2)))))
+        :hints
+        (("Goal"
+          :in-theory (enable ,equiv$a))))
+
+      (local
+        (in-theory
+          (disable ,equiv)))
+
+      (defun ,copy (,%name ,name)
+        (declare (xargs :stobjs (,%name ,name)
+                        :type-prescription :none)
+                 ,@(and (zp len-fields)
+                        `((ignorable ,name))))
+        ,(loop$ :with body := `(,fixer ,%name)
+               :with fields := (reverse fields)
+               :with fixers := (reverse fixers)
+               :with accessors := (reverse accessors)
+               :with updaters := (reverse updaters)
+               :do
+               (progn
+                 (cond
+                   ((endp fields)
+                    (return body))
+                   (t
+                    (setq body (let ((accessor (car accessors))
+                                     (updater (car updaters))
+                                     (fixer (car fixers)))
+                                 `(let* ((,field2 (,accessor ,name))
+                                         (,field1 ,(if fixer
+                                                       `(mbe :logic (,fixer ,field2)
+                                                             :exec ,field2)
+                                                       field2))
+                                         (,%name (,updater ,field1 ,%name)))
+                                    ,body)))))
+                 (setq fields (cdr fields))
+                 (setq fixers (cdr fixers))
+                 (setq accessors (cdr accessors))
+                 (setq updaters (cdr updaters)))))
+
+      (defthm ,copy-rw
+        (equal (,copy ,%name ,name)
+               (,copy$a ,%name ,name))
+        :rule-classes
+        ((:rewrite :corollary (equal (,copy ,%name ,name)
+                                     (,copy$a (double-rewrite ,%name)
+                                              (double-rewrite ,name)))))
+        :hints
+        (("Goal"
+          :in-theory (e/d (,copy$a
+                           ,(symbolicate$ pkg-witness$a name$a "-EXTENSIONALITY"))
+                          (,copy$a-rw)))))
+
+      (local
+        (in-theory
+          (disable ,copy)))
+
+      (defun ,export (,name)
+        (declare (xargs :stobjs ,name
+                        :type-prescription :none))
+        (list ',name$a
+              ,@(loop$ :for field :in fields
+                      :as accessor :in accessors
+                      :as export :in exports
+                      :collect `(let ((,field (,accessor ,name)))
+                                  ,(if export
+                                       `(,export ,field)
+                                       field)))))
+
+      (defthm ,export-rw
+        (equal (,export ,name)
+               (,export$a ,name))
+        :rule-classes
+        ((:rewrite :corollary (equal (,export ,name)
+                                     (,export$a (double-rewrite ,name)))))
+        :hints
+        (("Goal"
+          :in-theory (enable ,export$a))))
+
+      (local
+        (in-theory
+          (disable ,export)))
+
+      (defun ,import (,x ,name)
+        (declare (xargs :stobjs ,name
+                        :guard (,exportp$a ,x)
+                        :verify-guards nil
+                        :type-prescription :none))
+        (if (mbt (,exportp$a ,x))
+            (let ((,x (cdr ,x)))
+              ,@(and (zp len-fields)
+                     `((declare (ignore ,x))))
+              ,(loop$ :with i := (1- len-fields)
+                     :with body := `(,fixer ,name)
+                     :with fields := (reverse fields)
+                     :with updaters := (reverse updaters)
+                     :do
+                     (progn
+                       (cond
+                         ((endp fields)
+                          (return body))
+                         (t
+                          (setq body `(let* ((,(car fields) (nth ,i ,x))
+                                             (,name (,(car updaters) ,(car fields) ,name)))
+                                        ,body))))
+                       (setq fields (cdr fields))
+                       (setq updaters (cdr updaters))
+                       (setq i (1- i)))))
+            (,clear ,name)))
+
+      (defthm ,import-rw
+        (equal (,import ,x ,name)
+               (,import$a ,x ,name))
+        :rule-classes
+        ((:rewrite :corollary (equal (,import ,x ,name)
+                                     (,import$a ,x (double-rewrite ,name)))))
+        :hints
+        (("Goal"
+          :in-theory (e/d (,import$a
+                           ,exportp$a)
+                          (,import$a-ignores-2)))))
+
+      (verify-guards ,import
+        :hints
+        (("Goal"
+          :in-theory (enable ,exportp$a))))
+
+      (local
+        (in-theory
+          (disable ,import))))))
+
+
+;;;; `DEFSTRUCT$ABS-FN'
+(defun defstruct$abs-fn (form debug)
+  (declare (xargs :mode :program
+                  :guard (true-listp form)))
   `(with-output
      ,@(and (not debug)
             *constructor-output*)
-
      (make-event
-       (let* ((struct ',struct)
-              (logic ',logic)
-              (exec ',exec)
-              (pkg-witness (pkg-witness-fix (if ',pkg-witness-supplied-p
-                                                ',pkg-witness
-                                                (current-package state))))
-              (pkg-witness$a (pkg-witness-fix (if ',pkg-witness$a-supplied-p
-                                                  ',pkg-witness$a
-                                                  pkg-witness)))
-              (pkg-witness$c (pkg-witness-fix (if ',pkg-witness$c-supplied-p
-                                                  ',pkg-witness$c
-                                                  pkg-witness)))
+       (b* (((mv tmp property$abs) (defstruct$abs/parse-form ',form state))
+            (property$a (cdr (assoc :property$a tmp)))
+            (property$c (cdr (assoc :property$c tmp)))
 
-              (struct$corr (symbolicate$ pkg-witness struct "$CORR"))
+            (name (access struct$abs-property property$abs :name))
+            (pkg-witness (access struct$abs-property property$abs :pkg-witness))
 
-              (struct$a (or logic
-                           (symbolicate$ pkg-witness$a struct "$A")))
-              (struct$c (or exec
-                           (symbolicate$ pkg-witness$c struct "$C")))
-
-              (stobj$c-property (stobj$c-property struct$c (w state)))
-              (recognizer$c (access struct$c-property
-                                    stobj$c-property
-                                    :recognizer))
-              (accessors$c (access struct$c-property
-                                   stobj$c-property
-                                   :accessors))
-
-              (stobj$a-property (stobj$a-property struct$a (w state)))
-              (recognizer$a (access struct$a-property stobj$a-property :recognizer))
-              (accessors$a (access struct$a-property stobj$a-property :accessors)))
+            (begin-label (symbolicate$ pkg-witness name "-BEGIN"))
+            (end-label (symbolicate$ pkg-witness name "-END"))
+            (theory (access struct$abs-property property$abs :theory)))
 
          `(progn
-            (defun-nx ,struct$corr (,struct$c ,struct$a)
-              (declare (xargs :stobjs ,struct$c
-                              :guard (,recognizer$a ,struct$a)
-                              :verify-guards nil))
-              (and (,recognizer$c ,struct$c)
-                   (,recognizer$a ,struct$a)
-                   ,@(loop$ :for accessor$c :in accessors$c
-                           :as accessor$a :in accessors$a
-                           :collect `(equal (,accessor$c ,struct$c)
-                                            (,accessor$a ,struct$a)))))
+            (deflabel ,begin-label)
 
-            (table corr ',struct ',struct$corr))))))
+            (encapsulate ()
 
-
-;;;; `STRUCT$ABS' Predicates
-(defun struct$abs-descriptor-p (descriptor)
-  (declare (xargs :guard t))
-  (and (consp descriptor)
-       (let ((name (car descriptor))
-             (kvl (cdr descriptor)))
-         (and (symbolp name)
-              (keyword-value-listp kvl)
-              (subsetp (evens kvl) *field-keywords$abs* :test 'eq)
-              (let ((accessor (cadr (assoc-keyword :accessor kvl)))
-                    (updater (cadr (assoc-keyword :updater kvl)))
-                    (stobj (cadr (assoc-keyword :stobj kvl))))
-                (and (symbolp accessor)
-                     (symbolp updater)
-                     (symbolp stobj)))))))
-
-(defun struct$abs-descriptor-list-p (fds)
-  (declare (xargs :guard t))
-  (if (atom fds)
-      (null fds)
-      (and (struct$abs-descriptor-p (car fds))
-           (struct$abs-descriptor-list-p (cdr fds)))))
-
-(defun struct$abs-body-p (body)
-  (declare (xargs :guard t))
-  (and (true-listp body)
-       (if (consp (car body))
-           (and (struct$abs-descriptor-p (car body))
-                (struct$abs-body-p (cdr body)))
-           (and (keyword-value-listp body)
-                (subsetp (evens body) *body-keywords$abs* :test 'eq)
-                (let ((struct$a (cadr (assoc-keyword :logic body)))
-                      (struct$c (cadr (assoc-keyword :exec body)))
-                      (recognizer (cadr (assoc-keyword :recognizer body)))
-                      (creator (cadr (assoc-keyword :creator body)))
-                      (fixer (cadr (assoc-keyword :fixer body)))
-                      (executable (cadr (assoc-keyword :executable body)))
-                      (pkg-witness (pkg-witness-fix (cadr (assoc-keyword :pkg-witness body))))
-                      (pkg-witness$a (pkg-witness-fix (cadr (assoc-keyword :pkg-witness$a body))))
-                      (pkg-witness$c (pkg-witness-fix (cadr (assoc-keyword :pkg-witness$c body))))
-                      (debug (cadr (assoc-keyword :debug body))))
-                  (and (symbolp struct$a)
-                       (symbolp struct$c)
-                       (symbolp recognizer)
-                       (symbolp creator)
-                       (symbolp fixer)
-                       (booleanp executable)
-                       (pkg-witness-p pkg-witness)
-                       (pkg-witness-p pkg-witness$a)
-                       (pkg-witness-p pkg-witness$c)
-                       (booleanp debug)))))))
-
-(defthm struct$abs-body-p-when-struct$abs-descriptor-list-p
-  (implies (struct$abs-descriptor-list-p fds)
-           (struct$abs-body-p fds))
-  :hints
-  (("Goal"
-    :induct (len fds))))
-
-(defun struct$abs-form-p (form)
-  (declare (xargs :guard t))
-  (and (true-listp form)
-       (eq (car form) 'defstruct$abs)
-       (symbolp (cadr form))
-       (struct$abs-body-p (cddr form))))
-
-
-;;;; `DEFSTRUCT$ABS' Parser
-(with-books (("std/lists/rev" :dir :system))
-  (defun split-body$abs (fds body)
-    (declare (xargs :guard (and (struct$abs-descriptor-list-p fds)
-                                (struct$abs-body-p body))))
-    (if (or (endp body)
-            (atom (car body)))
-        (mv (reverse fds) body)
-        (split-body$abs (cons (car body) fds) (cdr body))))
-
-  (local
-    (defthm struct$abs-descriptor-list-p-of-rev
-      (implies (struct$abs-descriptor-list-p fds)
-               (struct$abs-descriptor-list-p (acl2::rev fds)))
-      :hints
-      (("Goal"
-        :in-theory (disable struct$abs-descriptor-p)))))
-
-  (defthm split-body$abs-values
-    (implies (and (struct$abs-descriptor-list-p fds)
-                  (struct$abs-body-p body))
-             (mv-let (fds kvl)
-                     (split-body$abs fds body)
-               (and (struct$abs-descriptor-list-p fds)
-                    (struct$abs-body-p kvl)
-                    (keyword-value-listp kvl))))))
-
-(defun parse-fds$abs (fds fields accessors updaters stobjs)
-  (declare (xargs :guard (and (struct$abs-descriptor-list-p fds)
-                              (symbol-listp fields)
-                              (symbol-listp accessors)
-                              (symbol-listp updaters)
-                              (symbol-listp stobjs))))
-  (if (endp fds)
-      (mv (reverse fields)
-          (reverse accessors)
-          (reverse updaters)
-          (reverse stobjs))
-      (let* ((descriptor (car fds))
-             (field (car descriptor))
-             (kvl (cdr descriptor))
-             (accessor (cadr (assoc-keyword :accessor kvl)))
-             (updater (cadr (assoc-keyword :updater kvl)))
-             (stobj (cadr (assoc-keyword :stobj kvl))))
-        (parse-fds$abs (cdr fds)
-                       (cons field fields)
-                       (cons accessor accessors)
-                       (cons updater updaters)
-                       (cons stobj stobjs)))))
-
-(defun parse-kvl$abs (kvl)
-  (declare (xargs :guard (and (struct$abs-body-p kvl)
-                              (keyword-value-listp kvl))))
-  (let* ((executable (cadr (assoc-keyword :executable kvl)))
-         (logic (cadr (assoc-keyword :logic kvl)))
-         (exec (cadr (assoc-keyword :exec kvl)))
-         (recognizer (cadr (assoc-keyword :recognizer kvl)))
-         (creator (cadr (assoc-keyword :creator kvl)))
-         (fixer (cadr (assoc-keyword :fixer kvl)))
-         (pkg-witness-supplied-p (assoc-keyword :pkg-witness kvl))
-         (pkg-witness (cadr pkg-witness-supplied-p))
-         (pkg-witness-supplied-p (and pkg-witness-supplied-p
-                                      t))
-         (pkg-witness$a-supplied-p (assoc-keyword :pkg-witness$a kvl))
-         (pkg-witness$a (cadr pkg-witness$a-supplied-p))
-         (pkg-witness$a-supplied-p (and pkg-witness$a-supplied-p
-                                        t))
-         (pkg-witness$c-supplied-p (assoc-keyword :pkg-witness$c kvl))
-         (pkg-witness$c (cadr pkg-witness$c-supplied-p))
-         (pkg-witness$c-supplied-p (and pkg-witness$c-supplied-p
-                                        t))
-         (debug (cadr (assoc-keyword :debug kvl))))
-    (mv logic exec
-        recognizer creator fixer
-        executable
-        pkg-witness pkg-witness-supplied-p
-        pkg-witness$a pkg-witness$a-supplied-p
-        pkg-witness$c pkg-witness$c-supplied-p
-        debug)))
-
-(defun parse-form$abs (form)
-  (declare (xargs :guard (struct$abs-form-p form)))
-  (let ((body (cddr form)))
-    (mv-let (fds kvl)
-            (split-body$abs () body)
-      (mv-let (fields accessors updaters stobjs)
-              (parse-fds$abs fds () () () ())
-        (mv-let (logic exec
-                       recognizer creator fixer
-                       executable
-                       pkg-witness pkg-witness-supplied-p
-                       pkg-witness$a pkg-witness$a-supplied-p
-                       pkg-witness$c pkg-witness$c-supplied-p
-                       debug)
-                (parse-kvl$abs kvl)
-          (mv fields accessors updaters stobjs
-              logic exec
-              recognizer creator fixer
-              executable
-              pkg-witness pkg-witness-supplied-p
-              pkg-witness$a pkg-witness$a-supplied-p
-              pkg-witness$c pkg-witness$c-supplied-p
-              debug))))))
-
-
-;;;; `DEFSTRUCT$ABS'
-(defun struct$abs-updater$c-guards (updaters$c acc state)
-  (declare (xargs :mode :program
-                  :stobjs state
-                  :guard (and (symbol-listp updaters$c)
-                              (true-listp acc))))
-  (if (endp updaters$c)
-      (reverse acc)
-      (struct$abs-updater$c-guards (cdr updaters$c)
-                                  (cons (cadr (untranslate (getpropc (car updaters$c) 'acl2::guard)
-                                                           nil
-                                                           (w state)))
-                                        acc)
-                                  state)))
-
-(defun struct$abs-updater$c-fields (updaters$c acc state)
-  (declare (xargs :mode :program
-                  :stobjs state
-                  :guard (and (symbol-listp updaters$c)
-                              (true-listp acc))))
-  (if (endp updaters$c)
-      (reverse acc)
-      (struct$abs-updater$c-fields (cdr updaters$c)
-                                  (cons (car (getpropc (car updaters$c) 'acl2::formals))
-                                        acc)
-                                  state)))
-
-(defmacro defstruct$abs (&whole form struct &body body)
-  (declare (xargs :guard (struct$abs-form-p form))
-           (ignore body))
-  (mv-let (fields accessors updaters stobjs
-                  logic exec
-                  recognizer creator fixer
-                  executable
-                  pkg-witness pkg-witness-supplied-p
-                  pkg-witness$a pkg-witness$a-supplied-p
-                  pkg-witness$c pkg-witness$c-supplied-p
-                  debug)
-          (parse-form$abs form)
-
-    `(with-output
-       ,@(and (not debug)
-              *constructor-output*)
-
-       (make-event
-         (let* ((struct ',struct)
-                (logic ',logic)
-                (exec ',exec)
-                (recognizer ',recognizer)
-                (creator ',creator)
-                (fixer ',fixer)
-                (fields ',fields)
-                (accessors ',accessors)
-                (updaters ',updaters)
-                (stobjs ',stobjs)
-                (executable ',executable)
-                (pkg-witness (pkg-witness-fix (if ',pkg-witness-supplied-p
-                                                  ',pkg-witness
-                                                  (current-package state))))
-                (pkg-witness$a (pkg-witness-fix (if ',pkg-witness$a-supplied-p
-                                                    ',pkg-witness$a
-                                                    pkg-witness)))
-                (pkg-witness$c (pkg-witness-fix (if ',pkg-witness$c-supplied-p
-                                                    ',pkg-witness$c
-                                                    pkg-witness)))
-
-                ;; Interface Symbols
-                (struct$a (or logic
-                             (symbolicate$ pkg-witness$a struct "$A")))
-                (struct$c (or exec
-                             (symbolicate$ pkg-witness$c struct "$C")))
-                (recognizer (or recognizer
-                                (symbolicate$ pkg-witness struct (make-predicate-suffix struct))))
-                (creator (or creator
-                             (symbolicate$ pkg-witness "CREATE-" struct)))
-                (fixer (or fixer
-                           (symbolicate$ pkg-witness struct "-FIX")))
-                (accessors (loop$ :for field :in fields
-                                 :as accessor :in accessors
-                                 :collect (or accessor
-                                              (symbolicate$ pkg-witness struct "-" field))))
-                (updaters (loop$ :for field :in fields
-                                :as updater :in updaters
-                                :collect (or updater
-                                             (symbolicate$ pkg-witness struct "-" field "-SET"))))
-
-                (world (w state))
-                (struct$corr (cdr (assoc struct (table-alist 'corr world))))
-
-                ;; `STRUCT$C'
-                (stobj$c-property (stobj$c-property struct$c (w state)))
-                (recognizer$c (access struct$c-property
-                                      stobj$c-property
-                                      :recognizer))
-                (creator$c (access struct$c-property
-                                   stobj$c-property
-                                   :creator))
-                (fixer$c (access struct$c-property
-                                 stobj$c-property
-                                 :fixer))
-                (fixer$c$inline (or (cdr (assoc fixer$c (table-alist 'acl2::macro-aliases-table world)))
-                                    fixer$c))
-                (recognizers$c (access struct$c-property
-                                       stobj$c-property
-                                       :recognizers))
-                (accessors$c (access struct$c-property
-                                     stobj$c-property
-                                     :accessors))
-                (updaters$c (access struct$c-property
-                                    stobj$c-property
-                                    :updaters))
-
-                ;; `STRUCT$A'
-                (stobj$a-property (stobj$a-property struct$a world))
-                (recognizer$a (access struct$a-property stobj$a-property :recognizer))
-                (creator$a (access struct$a-property stobj$a-property :creator))
-                (fixer$a (access struct$a-property stobj$a-property :fixer))
-                (struct$a-theory (symbolicate$ struct$a struct$a "-THEORY"))
-                (stobj-property-list (loop$ :for stobj :in stobjs
-                                           :collect (and stobj
-                                                         (getprop stobj
-                                                                  'acl2::stobj
-                                                                  nil
-                                                                  'acl2::current-acl2-world
-                                                                  world))))
-
-                (recognizers (loop$ :for stobj-property :in stobj-property-list
-                                   :as recognizer$a :in (access struct$a-property stobj$a-property :recognizers)
-                                   :collect (if stobj-property
-                                                (caadr stobj-property)
-                                                recognizer$a)))
-                (absstobj-info-list (loop$ :for stobj :in stobjs
-                                          :collect (and stobj
-                                                        (getprop stobj
-                                                                 'acl2::absstobj-info
-                                                                 nil
-                                                                 'acl2::current-acl2-world
-                                                                 world))))
-                (recognizers$a (access struct$a-property stobj$a-property :recognizers))
-                (stobj$a-property-list (loop$ :for stobj :in stobjs
-                                             :collect (and stobj
-                                                           (stobj$a-property stobj world))))
-                (creators$a (loop$ :for stobj$a-property :in stobj$a-property-list
-                                  :collect (and stobj$a-property
-                                                (access stobj$a-property stobj$a-property :creator))))
-                (initial-element-names (access struct$a-property stobj$a-property :initial-elements))
-                (fixers$a (access struct$a-property stobj$a-property :fixers))
-                (equivs$a (access struct$a-property stobj$a-property :equivs))
-                (accessors$a (access struct$a-property stobj$a-property :accessors))
-                (updaters$a (access struct$a-property stobj$a-property :updaters))
-
-                ;; Theorem Names
-                (len-of-cons (symbolicate$ "ATOMIC-STOBJS" "LEN-OF-CONS"))
-                (nth-of-cons (symbolicate$ "ATOMIC-STOBJS" "NTH-OF-CONS"))
-
-                (creator{correspondence} (symbolicate$ pkg-witness creator "{CORRESPONDENCE}"))
-                (creator{preserved} (symbolicate$ pkg-witness creator "{PRESERVED}"))
-                (fixer{correspondence} (symbolicate$ pkg-witness fixer "{CORRESPONDENCE}"))
-                (fixer{preserved} (symbolicate$ pkg-witness fixer "{PRESERVED}"))
-
-                ;; Exports
-                (exports `((,fixer :logic ,fixer$a
-                                   :exec ,fixer$c$inline)
-                           ,@(loop$ :for accessor :in accessors
-                                   :as accessor$a :in accessors$a
-                                   :as accessor$c :in accessors$c
-                                   :as updater :in updaters
-                                   :as stobj :in stobjs
-                                   :collect `(,accessor :logic ,accessor$a
-                                                        :exec ,accessor$c
-                                                        ,@(and stobj
-                                                               `(:updater ,updater))))
-                           ,@(loop$ :for updater :in updaters
-                                   :as updater$a :in updaters$a
-                                   :as updater$c :in updaters$c
-                                   :collect `(,updater :logic ,updater$a
-                                                       :exec ,updater$c))))
-
-                ;; Miscellaneous
-                (updater$c-guards (struct$abs-updater$c-guards updaters$c () state))
-
-                (updater$c-fields (struct$abs-updater$c-fields updaters$c () state)))
-
-           `(encapsulate ()
-
-              (local
-                (deflabel start-of-prologue))
-
-              (local
-                (defthm ,len-of-cons
-                  (equal (len (cons a d))
-                         (1+ (len d)))))
-
-              (local
-                (defthm ,nth-of-cons
-                  (equal (nth n (cons a d))
-                         (if (zp n)
-                             a
-                             (nth (1- n) d)))))
-
-              ,@(loop$ :for i :from 1 :to (len fields)
-                      :as field :in fields
-                      :as recognizer$c :in recognizers$c
-                      :as recognizer$a :in recognizers$a
-                      :as updater$c-guard :in updater$c-guards
-                      :as updater$c-field :in updater$c-fields
-                      :as creator :in creators$a
-                      :as initial-element-name :in initial-element-names
-                      :when recognizer$a
-                      :collect `(local
-                                  (defthm ,(symbolicate$ "ATOMIC-STOBJS" recognizer$a "-CONSTRAINTS-" i)
-                                    (and (booleanp (,recognizer$a ,field))
-                                         (,recognizer$a ,(or initial-element-name
-                                                             `(,creator)))
-                                         (implies (,recognizer$a ,updater$c-field)
-                                                  (,recognizer$c ,updater$c-field))
-                                         ;; This is an ugly hack for the
-                                         ;; situation that the field has
-                                         ;; concrete type `T'
-                                         ,@(and (not (eq updater$c-guard struct$c))
-                                                `((implies (,recognizer$a ,updater$c-field)
-                                                           ,updater$c-guard))))
-                                    :rule-classes
-                                    ((:rewrite :corollary
-                                               (booleanp (,recognizer$a ,field)))
-                                     ,@(and (not initial-element-name)
-                                            `((:rewrite :corollary
-                                                        (,recognizer$a (,creator)))))
-                                     (:rewrite :corollary
-                                               (implies (,recognizer$a ,updater$c-field)
-                                                        (,recognizer$c ,updater$c-field)))
-                                     ,@(and (not (eq updater$c-guard struct$c))
-                                            `((:forward-chaining :corollary
-                                                                 (implies (,recognizer$a ,updater$c-field)
-                                                                          ,updater$c-guard))))))))
-
-              ,@(loop$ :for i :from 1 :to (len fields)
-                      :as field :in fields
-                      :as recognizer :in recognizers$a
-                      :as creator :in creators$a
-                      :as initial-element-name :in initial-element-names
-                      :as fixer :in fixers$a
-                      :when (and recognizer
-                                 fixer)
-                      :collect `(local
-                                  (defthm ,(symbolicate$ "ATOMIC-STOBJS" fixer "-CONSTRAINTS-" i)
-                                    (equal (,fixer ,field)
-                                           (if (,recognizer ,field)
-                                               ,field
-                                               ,(or initial-element-name
-                                                    `(,creator)))))))
-
-              ,@(loop$ :for i :from 1 :to (len fields)
-                      :as equiv :in equivs$a
-                      :as field :in fields
-                      :as fixer :in fixers$a
-                      :when fixer
-                      :collect (let ((%field (symbolicate$ "ATOMIC-STOBJS" "%" field)))
-                                 `(local
-                                    (defthm ,(symbolicate$ "ATOMIC-STOBJS" equiv "-CONSTRAINTS-" i)
-                                      (equal (,equiv ,%field ,field)
-                                             (equal (,fixer ,%field)
-                                                    (,fixer ,field)))
-                                      :hints
-                                      (("Goal"
-                                        :in-theory (enable ,equiv)))))))
+              ,@(defstruct$abs/field-constraints tmp property$c property$a property$abs)
 
               (local
                 (deflabel end-of-prologue))
@@ -567,135 +886,100 @@
 
               (local
                 (in-theory
-                  (union-theories
-                   (union-theories (current-theory 'acl2::ground-zero)
-                                   (theory ',struct$a-theory))
-                   (set-difference-theories (universal-theory 'end-of-prologue)
-                                            (universal-theory 'start-of-prologue)))))
+                  (union-theories (current-theory 'acl2::ground-zero)
+                                  (set-difference-theories
+                                   (current-theory 'end-of-prologue)
+                                   (current-theory ',begin-label)))))
 
-              ,@(loop$ :for stobj-property :in stobj-property-list
-                      :as recognizer :in recognizers$a
-                      :as fixer :in fixers$a
-                      :as equiv :in equivs$a
-                      :when (and (not stobj-property)
-                                 recognizer
-                                 fixer
-                                 equiv)
-                      :collect `(local
-                                  (in-theory
-                                    (disable ,recognizer
-                                             ,fixer
-                                             ,equiv))))
+              ,@(let ((field-absstobj-infos (cdr (assoc :field-absstobj-infos tmp))))
+                  (loop$ :for field-absstobj-info :in field-absstobj-infos
+                        :when field-absstobj-info
+                        :collect `(local
+                                    (in-theory
+                                      (enable ,@(strip-cars (cdr field-absstobj-info)))))))
 
               (local
                 (in-theory
-                  (enable ,recognizer$c
-                          ,creator$c
-                          ,@(loop$ :for recognizer$c :in recognizers$c
-                                  :collect `(:e ,recognizer$c))
-                          ,@accessors$c
-                          ,@updaters$c
-                          ,struct$corr
-                          ,@(loop$ :for stobj$a-property :in stobj$a-property-list
-                                  :when stobj$a-property
-                                  :collect (let ((stobj$a (access stobj$a-property stobj$a-property :name)))
-                                             (symbolicate$ stobj$a stobj$a "-THEORY"))))))
-
-              ,@(loop$ :for absstobj-info :in absstobj-info-list
-                      :when absstobj-info
-                      :collect `(local
-                                  (in-theory
-                                    (enable ,@(strip-cars (cdr absstobj-info))))))
+                  (enable ,(access struct$a-property property$a :theory)
+                          ,(access struct$c-property property$c :theory))))
 
               (local
                 (in-theory
-                  (disable len
-                           nth
-                           update-nth
-                           signed-byte-p
-                           unsigned-byte-p)))
+                  (e/d ,(let* ((fields (cdr (assoc :fields tmp)))
+                               (len-fields (len fields))
+                               (recognizers (cdr (assoc :recognizers tmp)))
+                               (creators (cdr (assoc :creators tmp)))
+                               (fixers (cdr (assoc :fixers tmp)))
+                               (equivs (cdr (assoc :equivs tmp))))
+                          (append
+                           (loop$ :for i :from 0 :to (1- len-fields)
+                                 :as recognizer :in recognizers
+                                 :as creator :in creators
+                                 :when creator
+                                 :collect (symbolicate$ "ATOMIC-STOBJS"
+                                                        recognizer "-OF-INITIAL-VALUE-" i))
+                           (loop$ :for i :from 0 to (1- len-fields)
+                                 :as recognizer :in recognizers
+                                 :as fixer :in fixers
+                                 :when fixer
+                                 :collect (symbolicate$ "ATOMIC-STOBJS"
+                                                        recognizer "-OF-" fixer "-" i))
+                           (loop$ :for i :from 0 to (1- len-fields)
+                                 :as recognizer :in recognizers
+                                 :as fixer :in fixers
+                                 :when fixer
+                                 :collect (symbolicate$ "ATOMIC-STOBJS" fixer
+                                                        "-WHEN-" recognizer "-" i))
+                           (loop$ :for i :from 0 to (1- len-fields)
+                                 :as fixer :in fixers
+                                 :as equiv :in equivs
+                                 :when equiv
+                                 :collect (symbolicate$ "ATOMIC-STOBJS" fixer
+                                                        "-MOD-" equiv "-" i))))
+                       (,@(let ((recognizers (access struct$a-property property$a :recognizers))
+                                (fixers (access struct$a-property property$a :fixers))
+                                (equivs (access struct$a-property property$a :equivs)))
+                            (loop$ :for recognizer :in recognizers
+                                  :as fixer :in fixers
+                                  :as equiv :in equivs
+                                  :when (and recognizer
+                                             fixer
+                                             equiv)
+                                  :append (list recognizer
+                                                fixer
+                                                equiv)))))))
 
-              (local
-                (progn
-                  (defthm ,creator{correspondence}
-                    (,struct$corr (,creator$c) (,creator$a))
-                    :rule-classes ())
+              ,@(defstruct$abs/make-corr property$c property$a property$abs)
 
-                  (defthm ,creator{preserved}
-                    (,recognizer$a (,creator$a))
-                    :rule-classes ())
+              ,@(defstruct$abs/make-defabsstobj-form tmp property$c property$a property$abs)
 
-                  (defthm ,fixer{correspondence}
-                    (implies (and (,struct$corr ,struct$c ,struct)
-                                  (,recognizer$a ,struct))
-                             (,struct$corr (,fixer$c ,struct$c)
-                                          (,fixer$a ,struct)))
-                    :rule-classes ()
-                    :hints
-                    (("Goal"
-                      :in-theory (enable ,fixer$c))))
+              ,@(defstruct$abs/make-defuns tmp property$c property$a property$abs))
 
-                  (defthm ,fixer{preserved}
-                    (implies (,recognizer$a ,struct)
-                             (,recognizer$a (,fixer$a ,struct)))
-                    :rule-classes ())
+            (deflabel ,end-label)
 
-                  ,@(loop$ :for accessor :in accessors
-                          :as accessor$c :in accessors$c
-                          :as accessor$a :in accessors$a
-                          :collect `(defthm ,(symbolicate$ pkg-witness accessor "{CORRESPONDENCE}")
-                                      (implies (and (,struct$corr ,struct$c ,struct)
-                                                    (,recognizer$a ,struct))
-                                               (equal (,accessor$c ,struct$c)
-                                                      (,accessor$a ,struct)))
-                                      :rule-classes ()))
+            (deftheory-static ,theory
+              (strip-theory
+               (set-difference-theories
+                (current-theory ',end-label)
+                (current-theory ',begin-label))))
 
-                  ,@(loop$ :for updater :in updaters
-                          :as updater$c :in updaters$c
-                          :as updater$a :in updaters$a
-                          :as updater$c-field :in updater$c-fields
-                          :as field-recognizer :in recognizers
-                          :collect `(defthm ,(symbolicate$ pkg-witness updater "{CORRESPONDENCE}")
-                                      (implies (and (,struct$corr ,struct$c ,struct)
-                                                    ,@(and field-recognizer
-                                                           `((,field-recognizer ,updater$c-field)))
-                                                    (,recognizer$a ,struct))
-                                               (,struct$corr (,updater$c ,updater$c-field ,struct$c)
-                                                            (,updater$a ,updater$c-field ,struct)))
-                                      :rule-classes ()))
+            (in-theory
+              (union-theories (current-theory ',begin-label)
+                              (theory ',theory)))
 
-                  ,@(loop$ :for updater :in updaters
-                          :as updater$c-guard :in updater$c-guards
-                          :as updater$c-field :in updater$c-fields
-                          :as field-recognizer :in recognizers
-                          :collect `(defthm ,(symbolicate$ pkg-witness updater "{GUARD-THM}")
-                                      (implies (and (,struct$corr ,struct$c ,struct)
-                                                    ,@(and field-recognizer
-                                                           `((,field-recognizer ,updater$c-field)))
-                                                    (,recognizer$a ,struct))
-                                               ,updater$c-guard)
-                                      :rule-classes ()))
+            (table stobj$abs ',name ',property$abs))))))
 
-                  ,@(loop$ :for updater :in updaters
-                          :as updater$a :in updaters$a
-                          :as updater$c-field :in updater$c-fields
-                          :as field-recognizer :in recognizers
-                          :collect `(defthm ,(symbolicate$ pkg-witness updater "{PRESERVED}")
-                                      (implies ,(if field-recognizer
-                                                    `(and (,field-recognizer ,updater$c-field)
-                                                          (,recognizer$a ,struct))
-                                                    `(,recognizer$a ,struct))
-                                               (,recognizer$a (,updater$a ,updater$c-field ,struct)))
-                                      :rule-classes ()))))
-
-              (defabsstobj ,struct
-                :foundation ,struct$c
-                :recognizer (,recognizer :logic ,recognizer$a
-                                         :exec ,recognizer$c)
-                :creator (,creator :logic ,creator$a
-                                   :exec ,creator$c)
-                :corr-fn ,struct$corr
-                :non-executable ,(not executable)
-                :exports ,exports)
-
-              (table stobj$a ',struct ',stobj$a-property)))))))
+
+;;;; `DEFSTRUCT$ABS'
+(defmacro defstruct$abs
+    (&whole form
+       name
+     &body body)
+  (declare (xargs :guard t)
+           (ignore name))
+  (b* (((mv kvl &)
+        (defstruct$abs/split-body body))
+       (debug (let ((debug (assoc-keyword :debug kvl)))
+                (and debug
+                     (second debug)))))
+    (defstruct$abs-fn form debug)))

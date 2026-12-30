@@ -83,31 +83,39 @@
 
 (atomic-stobjs::defstruct$c fr$c
   (f0 :element-type unsigned-byte
-      :initial-element 0)
+      :initial-value 0)
   (f1 :element-type symbol)
   (f2 :element-type string
-      :initial-element ""))
+      :initial-value ""))
 
 (atomic-stobjs::defstruct$a fr$a
   (f0 :recognizer natp
       :fixer nfix
       :equiv nat-equiv
-      :initial-element 0)
+      :initial-value 0)
   (f1 :recognizer symbolp
       :fixer null-symbol-fix
       :equiv null-symbol-equiv
-      :initial-element nil)
+      :initial-value nil)
   (f2 :recognizer stringp
       :fixer string-fix
       :equiv string-equiv
-      :initial-element ""))
-
-(atomic-stobjs::defstruct$corr fr)
+      :initial-value ""))
 
 (atomic-stobjs::defstruct$abs fr
   (f0)
   (f1)
   (f2))
+
+
+(atomic-stobjs::defstruct$c fr/small$c
+  (f0) (f1) (f2) (f3))
+
+(atomic-stobjs::defstruct$a fr/small$a
+  (f0) (f1) (f2) (f3))
+
+(atomic-stobjs::defstruct$abs fr/small
+  (f0) (f1) (f2) (f3))
 
 
 (atomic-stobjs::defstruct$c fr/big$c
@@ -129,8 +137,6 @@
   (f20) (f21) (f22) (f23)
   (f24) (f25) (f26) (f27)
   (f28) (f29) (f30) (f31))
-
-(atomic-stobjs::defstruct$corr fr/big)
 
 (atomic-stobjs::defstruct$abs fr/big
   (f0) (f1) (f2) (f3)

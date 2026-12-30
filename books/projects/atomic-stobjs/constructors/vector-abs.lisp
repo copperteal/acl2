@@ -484,12 +484,12 @@
           (("Goal"
             :use ,corr-contents-necc))))
 
-      (defun ,corr (,name$c ,name$a)
+      (defun-nx ,corr (,name$c ,name$a)
         (declare (xargs :stobjs ,name$c
                         :guard (,recognizer$a ,name$a)))
         (and (,recognizer$c ,name$c)
              (,recognizer$a ,name$a)
-             ;; This is a harmless condition for fixed-length vectors
+             ;; A harmless condition for fixed-length vectors
              (equal (,length$c ,name$c)
                     (,length$a ,name$a))
              (,corr-contents ,name$c ,name$a)))
