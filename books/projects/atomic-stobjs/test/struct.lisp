@@ -79,23 +79,25 @@
 (defequiv string-equiv)
 
 
-(atomic-stobjs::defstruct fr/empty)
-
 (atomic-stobjs::defstruct fr
-  (f0 :element-type unsigned-byte
+  (f0 :field-type unsigned-byte
       :recognizer natp
       :fixer nfix
       :equiv nat-equiv
-      :initial-element 0)
-  (f1 :element-type symbol
+      :initial-value 0)
+  (f1 :field-type symbol
       :recognizer symbolp
       :fixer null-symbol-fix
       :equiv null-symbol-equiv)
-  (f2 :element-type string
+  (f2 :field-type string
       :recognizer stringp
       :fixer string-fix
       :equiv string-equiv
-      :initial-element ""))
+      :initial-value ""))
+
+
+(atomic-stobjs::defstruct fr/small
+  (f0) (f1) (f2) (f3))
 
 
 (atomic-stobjs::defstruct fr/big

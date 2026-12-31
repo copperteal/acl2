@@ -91,7 +91,7 @@
      element-type
      default-value
 
-     ;; HASH-TABLE Construction Variables
+     ;; TABLE Construction Variables
      hash-table
      test
      size
@@ -108,6 +108,9 @@
      default-val
      set
      %set
+
+     ;; STRUCT Construction Variables
+     defstruct
 
      contents
      contents-recognizer
@@ -128,14 +131,10 @@
      keys
      keys-set
 
-     ;; Table Names
-     copy
-     corr
-     equality
-     fixer
-     pkg-witness
-     stobj$a-property
-     view
+     ;; ACL2::TABLE Names
+     stobj$c
+     stobj$a
+     stobj$abs
      )))
 
 (defpkg "LEM/VECTOR$C"

@@ -35,12 +35,15 @@
 (defconst *exports*
   '(defvector$c
     defvector$a
+    defvector$abs
     defvector
 
     deftable$c
     deftable$a
+    deftable$abs
     deftable
 
     defstruct$c
     defstruct$a
+    defstruct$abs
     defstruct))
