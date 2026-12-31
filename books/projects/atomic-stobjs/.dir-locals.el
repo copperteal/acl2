@@ -47,6 +47,7 @@
                (eval . (put 'make-event 'common-lisp-indent-function 0))
                (eval . (put 'mv-let 'common-lisp-indent-function '(8 8 &body)))
                (eval . (put 'non-exec 'common-lisp-indent-function 0))
+               (eval . (put 'prog2$ 'common-lisp-indent-function 0))
                (eval . (put 'stobj-let 'common-lisp-indent-function '(11 11 11 &body)))
                (eval . (put 'thm 'common-lisp-indent-function 0))
                (eval . (put 'verify-guards 'common-lisp-indent-function 1))

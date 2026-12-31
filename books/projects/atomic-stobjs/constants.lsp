@@ -46,4 +46,6 @@
     defstruct$c
     defstruct$a
     defstruct$abs
-    defstruct))
+    defstruct
+
+    defcongruent))
